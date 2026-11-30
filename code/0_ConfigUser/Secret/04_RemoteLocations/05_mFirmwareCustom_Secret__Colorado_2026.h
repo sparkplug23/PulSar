@@ -682,6 +682,8 @@ while the thought is in my head, can you also use the node discovery we did on t
 
   #ifdef FIRMWARE_DEVBUILD___LIGHTING_DEPLOYED
 
+  #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X16
+
       #define USE_LIGHTING_TEMPLATE__OVERRIDE
       #define USE_LIGHTING_TEMPLATE
       DEFINE_PGM_CTR(LIGHTING_TEMPLATE) 
@@ -689,71 +691,71 @@ while the thought is in my head, can you also use the node discovery we did on t
       {
         "BusConfig":[
           {
-            "Pin":4,
-            "ColourOrder":"RGB",
+            "real_pin":4,
+            "Pin":13,
+            "ColourOrder":"GBR",
             "BusType":"WS2812_RGB",
             "Start":0,
             "Length":300
           },
           {
             "Pin":18,
-            "ColourOrder":"RGB",
+            "ColourOrder":"GBR",
             "BusType":"WS2812_RGB",
             "Start":300,
             "Length":300
           },
           {
             "Pin":19,
-            "ColourOrder":"RGB",
+            "ColourOrder":"GBR",
             "BusType":"WS2812_RGB",
             "Start":600,
             "Length":300
           },
           {
             "Pin":21,
-            "ColourOrder":"RGB",
+            "ColourOrder":"GBR",
             "BusType":"WS2812_RGB",
             "Start":900,
             "Length":300
           },
           {
             "Pin":16,
-            "ColourOrder":"RGB",
+            "ColourOrder":"GBR",
             "BusType":"WS2812_RGB",
             "Start":1200,
             "Length":300
           },
           {
             "Pin":17,
-            "ColourOrder":"RGB",
+            "ColourOrder":"GBR",
             "BusType":"WS2812_RGB",
             "Start":1500,
             "Length":300
           },
           {
             "Pin":22,
-            "ColourOrder":"RGB",
+            "ColourOrder":"GBR",
             "BusType":"WS2812_RGB",
             "Start":1800,
             "Length":300
           }
         ],
-        "Segment0": {
-          "PixelRange": [
-            0,
-            2100
-          ],
-          "ColourPalette":"Snowy 02",
-          "Effects": {
-            "Function":"Static",
-            "Speed":127,
-            "Intensity":127,
-            "Grouping":1,
-            "RateMs": 1000
-          },
-          "BrightnessRGB": 100,
-          "Preset":{"Load":208}
-        },
+        "Segments":[
+          {
+            "PixelRange":[0,2100],
+            "ColourPalette":"Snowy 02",
+            "Effects": {
+              "Function":"Static",
+              "Speed":127,
+              "Intensity":127,
+              "Grouping":1,
+              "RateMs": 1000
+            },
+            "BrightnessRGB": 100,
+            "Preset":{"Load":208}
+          }
+        ],
         "BrightnessRGB": 100
       }
       )=====";
@@ -764,7 +766,7 @@ while the thought is in my head, can you also use the node discovery we did on t
         "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
         "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
         "\"" D_GPIO_NUMBER "\":{"    
-          "\"13\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
+          // "\"13\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
           "\"12\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
           "\"26\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
           "\"32\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
@@ -869,10 +871,10 @@ while the thought is in my head, can you also use the node discovery we did on t
               "Grouping":1,
               "RateMs": 20
             },
-            "BrightnessRGB": 100
+            "BrightnessRGB": 100,
+            "Preset":{"Load":20207}
           }
         ],
-        "Preset":{"Load":20207},
         "BrightnessRGB": 100
       }
       )=====";
