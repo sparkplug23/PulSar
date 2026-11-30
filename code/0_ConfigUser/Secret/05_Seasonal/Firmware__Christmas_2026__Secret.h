@@ -2222,7 +2222,7 @@
 
   #ifdef FIRMWARE_DEVBUILD___LIGHTING_DEPLOYED
 
-  #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X16
+  // #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X16
 
       #define USE_LIGHTING_TEMPLATE__OVERRIDE
       #define USE_LIGHTING_TEMPLATE
@@ -2239,51 +2239,30 @@
             "Length":300
           },
           {
-            "Pin":18,
+            "Pin":5,
             "ColourOrder":"GBR",
             "BusType":"WS2812_RGB",
             "Start":300,
             "Length":300
           },
           {
-            "Pin":19,
+            "Pin":18,
             "ColourOrder":"GBR",
             "BusType":"WS2812_RGB",
             "Start":600,
             "Length":300
           },
           {
-            "Pin":21,
+            "Pin":19,
             "ColourOrder":"GBR",
             "BusType":"WS2812_RGB",
             "Start":900,
-            "Length":300
-          },
-          {
-            "Pin":16,
-            "ColourOrder":"GBR",
-            "BusType":"WS2812_RGB",
-            "Start":1200,
-            "Length":300
-          },
-          {
-            "Pin":17,
-            "ColourOrder":"GBR",
-            "BusType":"WS2812_RGB",
-            "Start":1500,
-            "Length":300
-          },
-          {
-            "Pin":22,
-            "ColourOrder":"GBR",
-            "BusType":"WS2812_RGB",
-            "Start":1800,
             "Length":300
           }
         ],
         "Segments":[
           {
-            "PixelRange":[0,2100],
+            "PixelRange":[0,1200],
             "ColourPalette":"Snowy 02",
             "Effects": {
               "Function":"Static",
