@@ -1898,7 +1898,7 @@
  */
 
 
-#ifdef DEVICE_XMAS26__MEADOWS__FRONT_TREE_ESP32S3_N16R8_03 // 5v protoboard
+#ifdef DEVICE_XMAS26__DININGROOM__TREE // 5v protoboard
   #ifndef DEVICENAME_CTR
   #define DEVICENAME_CTR          "coxmas24__redboard_01"
   #endif
@@ -2180,6 +2180,261 @@
   #endif // ENABLE_BUSCONFG__OUTPUTS_TESTING_FOR_S3_BUILD
 
 #endif // DEVICE_XMAS26__MEADOWS__FRONT_TREE_ESP32S3_N16R8
+
+
+
+/////////////////////////////////////////////////////////////////////// xmas testers now
+
+
+
+
+#ifdef DEVICE_COLORADO26__LIGHT01__WHITEHALL_FRONT
+  #ifndef DEVICENAME_CTR
+    #define DEVICENAME_CTR "col26__light01__halloween"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+    #define DEVICENAME_FRIENDLY_CTR "Colorado Halloween 100 LEDs#Outside"
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+    #define DEVICENAME_DESCRIPTION_CTR "Colorado Halloween;Optional SoftAP"
+  #endif
+
+  #define DEVICENAME_ROOMHINT_CTR "Colorado"
+
+// making show as physically there, or, in test in full compile method
+  // #define FIRMWARE_DEVBUILD___LIGHTING_DEPLOYED
+  // #define FIRMWARE_DEVBUILD___LIGHTING_TEST_100LEDS
+
+  
+  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+  #define FIRMWARE_DEFAULT__LIGHTING_WEBUI__ADVANCED
+  #define FIRMWARE_DEFAULT__WEBSERVER__ADVANCED
+  #define FIRMWARE_DEFAULT__LIGHTING_EFFECTS__ALL
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+
+
+
+  // =========================================================
+  // Lighting: 100 WS2812 LEDs, GPIO13
+  // =========================================================
+
+
+  #ifdef FIRMWARE_DEVBUILD___LIGHTING_DEPLOYED
+
+  #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X16
+
+      #define USE_LIGHTING_TEMPLATE__OVERRIDE
+      #define USE_LIGHTING_TEMPLATE
+      DEFINE_PGM_CTR(LIGHTING_TEMPLATE) 
+      R"=====(
+      {
+        "BusConfig":[
+          {
+            "real_pin":4,
+            "Pin":13,
+            "ColourOrder":"GBR",
+            "BusType":"WS2812_RGB",
+            "Start":0,
+            "Length":300
+          },
+          {
+            "Pin":18,
+            "ColourOrder":"GBR",
+            "BusType":"WS2812_RGB",
+            "Start":300,
+            "Length":300
+          },
+          {
+            "Pin":19,
+            "ColourOrder":"GBR",
+            "BusType":"WS2812_RGB",
+            "Start":600,
+            "Length":300
+          },
+          {
+            "Pin":21,
+            "ColourOrder":"GBR",
+            "BusType":"WS2812_RGB",
+            "Start":900,
+            "Length":300
+          },
+          {
+            "Pin":16,
+            "ColourOrder":"GBR",
+            "BusType":"WS2812_RGB",
+            "Start":1200,
+            "Length":300
+          },
+          {
+            "Pin":17,
+            "ColourOrder":"GBR",
+            "BusType":"WS2812_RGB",
+            "Start":1500,
+            "Length":300
+          },
+          {
+            "Pin":22,
+            "ColourOrder":"GBR",
+            "BusType":"WS2812_RGB",
+            "Start":1800,
+            "Length":300
+          }
+        ],
+        "Segments":[
+          {
+            "PixelRange":[0,2100],
+            "ColourPalette":"Snowy 02",
+            "Effects": {
+              "Function":"Static",
+              "Speed":127,
+              "Intensity":127,
+              "Grouping":1,
+              "RateMs": 1000
+            },
+            "BrightnessRGB": 100,
+            "Preset":{"Load":208}
+          }
+        ],
+        "BrightnessRGB": 100
+      }
+      )=====";
+
+      #define USE_MODULE_TEMPLATE
+      DEFINE_PGM_CTR(MODULE_TEMPLATE) 
+      "{"
+        "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+        "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+        "\"" D_GPIO_NUMBER "\":{"    
+          // "\"13\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
+          "\"12\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
+          "\"26\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
+          "\"32\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
+          "\"14\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
+          "\"27\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
+          "\"25\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
+          "\"33\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\","
+          "\"28\":\"" D_GPIO_UNUSED_FORCED_HIGH_CTR   "\"," // Bus8
+          #ifdef USE_MODULE_SENSORS_BUTTONS
+          "\"35\":\"" D_GPIO_KEY1_INV_CTR  "\","
+          "\"34\":\"" D_GPIO_KEY2_INV_CTR  "\","
+          "\"0\":\"" D_GPIO_KEY3_INV_CTR  "\""
+          #endif
+        "},"
+        "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+        "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+      "}";
+
+  #endif
+
+  
+  #ifdef FIRMWARE_DEVBUILD___LIGHTING_TEST_100LEDS
+
+      #define USE_LIGHTING_TEMPLATE__OVERRIDE
+      #define USE_LIGHTING_TEMPLATE
+      DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+      R"=====(
+      {
+        "BusConfig":[
+          {
+            "Pin":13,
+            "ColourOrder":"GBR",
+            "BusType":"WS2812_RGB",
+            "Start":0,
+            "Length":100
+          }
+        ],
+        "Segments":[
+          {
+            "PixelRange":[0,100],
+            "ColourPalette":"Snowy 02",
+            "ColourType":3,
+            "Effects":{
+              "Function":"Candles",
+              "Speed":88,
+              "Intensity":255,
+              "Grouping":1,
+              "RateMs":20
+            },
+            "BrightnessRGB":100
+          }
+        ],
+        "BrightnessRGB":100
+      }
+      )=====";
+
+      #define USE_MODULE_TEMPLATE
+      DEFINE_PGM_CTR(MODULE_TEMPLATE) 
+      "{"
+        "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+        "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+        "\"" D_GPIO_NUMBER "\":{"
+          "\"0\":\"" D_GPIO_KEY1_INV_CTR  "\""
+        "},"
+        "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+        "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+      "}";
+
+
+  #endif
+
+  
+  #ifdef FIRMWARE_DEVBUILD___LIGHTING_TEST_1000LEDS
+
+      #define USE_LIGHTING_TEMPLATE__OVERRIDE
+      #define USE_LIGHTING_TEMPLATE
+      DEFINE_PGM_CTR(LIGHTING_TEMPLATE) 
+      R"=====(
+      {
+        "BusConfig":[      
+          {
+            "Pin":13,
+            "ColourOrder":"GBR",
+            "BusType":"WS2812_RGB",
+            "Start":0,
+            "Length":1000
+          }
+        ],
+        "Segments":[
+          {
+            "Name":"Bus 1",
+            "PixelRange": [
+              0,
+              1000
+            ],
+            "ColourPalette":"Snowy 02",
+            "ColourType":3,
+            "Effects": {
+              "Function":"Static",
+              "Speed":255,
+              "Intensity":127,
+              "Grouping":1,
+              "RateMs": 20
+            },
+            "BrightnessRGB": 100,
+            "Preset":{"Load":20207}
+          }
+        ],
+        "BrightnessRGB": 100
+      }
+      )=====";
+      
+      #define USE_MODULE_TEMPLATE
+      DEFINE_PGM_CTR(MODULE_TEMPLATE) 
+      "{"
+        "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+        "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+        "\"" D_GPIO_NUMBER "\":{"
+          "\"0\":\"" D_GPIO_KEY1_INV_CTR  "\""
+        "},"
+        "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+        "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+      "}";
+
+  #endif
+
+#endif
+
 
 
 #endif
