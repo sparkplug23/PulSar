@@ -314,6 +314,42 @@ void mAnimatorLight::subparse_JSONCommand(JsonParserObject obj, uint8_t segment_
     return; 
   }
 
+  /****
+   * Oneshot transitions need to be set before modifying the setup, so states can be saved as part of transition mode
+   */  
+  if(jtok_sub = obj[PM_OVERRIDE])
+  {
+    if(jtok = jtok_sub.getObject()["Animation"].getObject()["TimeMs"])
+    {
+      ALOG_WRN(PSTR("Deprecated: Override.Animation.TimeMs; use OneshotTransitionTimeMs"));
+      data_buffer.isserviced++;
+    }
+
+    if(jtok = jtok_sub.getObject()["Animation_Off"].getObject()["TimeMs"])
+    {
+      SEGMENT_I(segment_index).single_animation_override_turning_off.time_ms = jtok.getInt();
+      ALOG_INF(PSTR(D_LOG_PIXEL D_COMMAND_SVALUE_NVALUE_K("Animation_Off","TimeMs")), SEGMENT_I(segment_index).single_animation_override_turning_off.time_ms);
+      data_buffer.isserviced++;
+    }
+  }
+  
+  if(jtok = obj["OneshotTransitionTimeMs"])
+  {
+    const uint16_t duration = jtok.getInt();
+    Segment& seg = SEGMENT_I(segment_index);
+
+    if(duration > 0)
+    {
+      seg.oneshot_transition_time_ms = 0;
+      seg.startTransition(duration, true);
+      if(seg.isInTransition()) seg.oneshot_transition_time_ms = duration;
+    }
+
+    data_buffer.isserviced++;
+  }
+
+
+
   if (jtok = obj["ABLMax"])
   {
     uint16_t ma_max = jtok.getInt();
@@ -478,15 +514,26 @@ void mAnimatorLight::subparse_JSONCommand(JsonParserObject obj, uint8_t segment_
    *************************************************************************/
   if(jtok_sub = getTokenIncludingAlias(obj, PM_EFFECTS, "EF"))//obj[PM_EFFECTS])
   {    
+    ALOG_INF(PSTR("EFFECTS COMMAND"));
     JsonParserObject jobj = jtok_sub.getObject();
 
     if(jtok = getTokenIncludingAlias(jobj, PM_FUNCTION, "FX"))
     { 
+    ALOG_INF(PSTR("FX COMMAND"));
       if(jtok.isStr())
       {
-        if((tmp_id=GetFlasherFunctionIDbyName(jtok.getStr()))>=0)
+        const char* fx_name = jtok.getStr();
+        tmp_id = GetFlasherFunctionIDbyName(fx_name);
+
+        ALOG_INF(PSTR("FX lookup: '%s' -> %d"), fx_name, tmp_id);
+
+        if(tmp_id >= 0)
         {
           CommandSet_Flasher_FunctionID(tmp_id, segment_index);
+        }
+        else
+        {
+          ALOG_ERR(PSTR("FX NOT FOUND: '%s'"), fx_name);
         }
       }else
       if(jtok.isNum())
@@ -540,33 +587,58 @@ void mAnimatorLight::subparse_JSONCommand(JsonParserObject obj, uint8_t segment_
     }
 
 
+        
+    /*******************************************************************************************************************************************************************************************************************
+     * Grouping:
+     *   Grouping      / GP  = Absolute pixels per group
+     *   GroupingPerc  / GPP = Percentage of segment length per group
+     *   GroupingBands / GPB = Requested number of bands across segment
+     *
+     * All commands pass through grouping_set(), which enforces:
+     *   0 for empty segments
+     *   1..min(255, segment length) for non-empty segments
+     *   Optional debug caps
+     *
+     * If multiple commands are supplied, precedence is GPB > GPP > GP.
+     *******************************************************************************************************************************************************************************************************************/
+
     if(jtok = getTokenIncludingAlias(jobj, PM_GROUPING, "GP"))
-    { 
-      SEGMENT_I(segment_index).grouping = jtok.getInt();  
-      ALOG_INF( PSTR(D_LOG_PIXEL  D_COMMAND_NVALUE_K(D_EFFECTS D_GROUPING)), SEGMENT_I(segment_index).grouping);
-      #ifdef ENABLE_DEVFEATURE_LIGHTS__PRESET_TESTING_GROUPING_OVERRIDE_RESCALE_TO_STRIP
-      if(SEGMENT_I(segment_index).grouping > (SEGMENT_I(segment_index).length()/4)){
-        SEGMENT_I(segment_index).grouping = SEGMENT_I(segment_index).length()/4;
-        ALOG_WRN(PSTR(D_LOG_PIXEL "Grouping overridden to %d to fit segment length"), SEGMENT_I(segment_index).grouping);
-      }
-      #endif
-      #ifdef ENABLE_DEVFEATURE_LIGHTS__PRESET_TESTING_GROUPING_OVERRIDE_RESCALE_TO_MAX_COUNT
-      if(SEGMENT_I(segment_index).grouping > (SEGMENT_I(segment_index).length()/ENABLE_DEVFEATURE_LIGHTS__PRESET_TESTING_GROUPING_OVERRIDE_RESCALE_TO_MAX_COUNT)){
-        SEGMENT_I(segment_index).grouping = SEGMENT_I(segment_index).length()/ENABLE_DEVFEATURE_LIGHTS__PRESET_TESTING_GROUPING_OVERRIDE_RESCALE_TO_MAX_COUNT;
-        ALOG_WRN(PSTR(D_LOG_PIXEL "Grouping overridden to %d to fit segment length"), SEGMENT_I(segment_index).grouping);
-      }
-      #endif
+    {
+      int32_t requested = jtok.getInt();
+      if(requested < 1) requested = 1;
+      SEGMENT_I(segment_index).grouping_set((uint32_t)requested);
+      ALOG_INF(PSTR(D_LOG_PIXEL "Grouping GP: requested=%ld applied=%u"), (long)requested, SEGMENT_I(segment_index).grouping_get());
       data_buffer.isserviced++;
     }
 
-    
-    if(jtok = jobj["GroupingPerc"])
+    if(jtok = getTokenIncludingAlias(jobj, "GroupingPerc", "GPP"))
     {
-      uint8_t percentage = jtok.getInt(); 
-      SEGMENT_I(segment_index).grouping = map(percentage,0,100,0,SEGMENT_I(segment_index).length());    
-      ALOG_COM( PSTR(D_LOG_PIXEL  D_COMMAND_NVALUE_K(D_EFFECTS D_GROUPING)), SEGMENT_I(segment_index).grouping);
+      int32_t percentage = jtok.getInt();
+      if(percentage < 0) percentage = 0;
+      if(percentage > 100) percentage = 100;
+
+      const uint32_t segment_length = SEGMENT_I(segment_index).length();
+      const uint32_t calculated = ((uint32_t)percentage * segment_length + 50U) / 100U;
+
+      SEGMENT_I(segment_index).grouping_set(calculated);
+      ALOG_INF(PSTR(D_LOG_PIXEL "Grouping GPP: percentage=%ld length=%lu applied=%u"), (long)percentage, (unsigned long)segment_length, SEGMENT_I(segment_index).grouping_get());
       data_buffer.isserviced++;
     }
+
+    if(jtok = getTokenIncludingAlias(jobj, "GroupingBands", "GPB"))
+    {
+      int32_t requested_bands = jtok.getInt();
+      if(requested_bands < 1) requested_bands = 1;
+
+      const uint32_t segment_length = SEGMENT_I(segment_index).length();
+      const uint32_t bands = (uint32_t)requested_bands;
+      const uint32_t calculated = segment_length / bands + (segment_length % bands != 0);
+
+      SEGMENT_I(segment_index).grouping_set(calculated);
+      ALOG_INF(PSTR(D_LOG_PIXEL "Grouping GPB: bands=%ld length=%lu applied=%u"), (long)requested_bands, (unsigned long)segment_length, SEGMENT_I(segment_index).grouping_get());
+      data_buffer.isserviced++;
+    }
+
 
 
     if(jtok = getTokenIncludingAlias(jobj, PM_DECIMATE, "DC"))
@@ -1920,30 +1992,11 @@ if (jtok_pwi && jtok_pwi.isArray())
   #endif // FIRMWARE_VERSION_MIN
   
 
-  if(jtok_sub = obj[PM_OVERRIDE])
-  {  
-
-    // Needs added into the new animation
-
-
-    if(jtok = jtok_sub.getObject()["Animation"].getObject()["TimeMs"])
-    {
-      SEGMENT_I(segment_index).single_animation_override.time_ms = jtok.getInt();
-      data_buffer.isserviced++;
-    }
-
-    if(jtok = jtok_sub.getObject()["Animation_Off"].getObject()["TimeMs"])
-    {
-      SEGMENT_I(segment_index).single_animation_override_turning_off.time_ms = jtok.getInt();
-      ALOG_INF(PSTR(D_LOG_PIXEL D_COMMAND_SVALUE_NVALUE_K("Animation_Off","TimeMs")), SEGMENT_I(segment_index).single_animation_override_turning_off.time_ms);
-      data_buffer.isserviced++;
-    }
-
-  }
 
 
   if(jtok = obj["Preset"].getObject()["Load"]){
-    uint8_t ps = jtok.getInt();
+    uint16_t ps = jtok.getInt();
+    ALOG_INF(PSTR(D_LOG_LIGHT D_COMMAND_2KEY_NVALUE_K("Preset","Load")), ps);
     // b) preset ID only or preset that does not change state (use embedded cycling limits if they exist in getVal())
     #ifdef ENABLE_FEATURE_LIGHTING__CORE__PLAYLISTS
     unloadPlaylist();          // applying a preset unloads the playlist, to stop any already running playlist
@@ -2175,11 +2228,13 @@ if (jtok_pwi && jtok_pwi.isArray())
 
     }
 
+    #ifdef ENABLE_DEVFEATURE_LIGHTS__PRESET_NAME_SCANNING
     if(jtok = jObj_debug["PlaylistsPSFromPSN"])
-    { 
+    {
       ALOG_INF(PSTR("Debug: forcing ScanPresetsFile_GeneratePlaylistIDsFromPSN_2()"));
       ScanPresetsFile_GeneratePlaylistIDsFromPSN_2();
     }
+    #endif
 
 
   } // end Debug options
@@ -2249,142 +2304,342 @@ if (jtok = obj["Standby"])
 }
 
 #endif
+
+
+
 #ifdef ENABLE_FEATURE_LIGHTING__STANDBY_NEW
 
 if (jtok = obj["Standby"])
 {
+  /********************************************************************
+   * Standby Commands
+   *
+   * MQTT Topic: <DeviceName>/set
+   * Configuration: /standby.json
+   *
+   * RUNTIME COMMANDS
+   * These commands do not modify the saved configuration.
+   *
+   * {"Standby":{"Enabled":true}}
+   * Enter standby immediately. Select the first eligible standby preset
+   * or playlist according to the configured time windows.
+   * If already active, re-evaluate the current standby target.
+   *
+   * {"Standby":{"Enabled":false}}
+   * Leave standby immediately using the configured LeaveMode.
+   * Starts the awake timer when automatic standby is armed.
+   *
+   * {"Standby":{"Sleep":1}}
+   * Enter standby immediately. Equivalent to Enabled:true.
+   * Does not require automatic standby to be armed.
+   *
+   * {"Standby":{"Wake":1}}
+   * Leave standby using the configured LeaveMode.
+   * If already awake, refresh the awake timer without restarting an
+   * existing wake target. On first target-mode wake after boot,
+   * apply LeaveTargetID.
+   *
+   * PERSISTENT CONFIGURATION COMMANDS
+   * These commands update RAM configuration and save /standby.json.
+   *
+   * {"Standby":{"Arm":1}}
+   * Arm automatic standby operation.
+   * Starts the appropriate awake or standby timer.
+   *
+   * {"Standby":{"Arm":0}}
+   * Disarm automatic standby operation and stop both timers.
+   * If standby is active, attempt to leave using LeaveMode.
+   *
+   * {"Standby":{"AwakeSecs":60}}
+   * Set the awake duration to 60 seconds.
+   * After expiry, automatically enter standby when armed.
+   * Also restarts the awake countdown if currently awake and armed.
+   *
+   * {"Standby":{"AwakeSecs":10}}
+   * Set the awake duration to 10 seconds for testing.
+   * Automatically enter standby after the countdown expires.
+   *
+   * {"Standby":{"AwakeSecs":0}}
+   * Disable automatic entry into standby based on awake timeout.
+   * Explicit Sleep and Enabled:true commands remain available.
+   *
+   * {"Standby":{"StandbySecs":120}}
+   * Set the active standby duration to 120 seconds.
+   * After expiry, automatically leave standby when armed.
+   * Restarts the standby countdown if currently active and armed.
+   *
+   * {"Standby":{"StandbySecs":0}}
+   * Disable automatic standby expiry.
+   * Standby remains active until explicitly left, while scheduled
+   * standby targets may continue switching according to time windows.
+   *
+   * {"Standby":{"WakeTransitionSecs":2}}
+   * Set the transition duration when leaving standby to 2 seconds.
+   * Applies when loading the leave target or restoring a snapshot.
+   *
+   * {"Standby":{"StandbyTransitionSecs":5}}
+   * Set the transition duration when entering standby to 5 seconds.
+   * Also applies when switching between scheduled standby targets.
+   *
+   * {"Standby":{"LeaveMode":"Snapshot"}}
+   * Restore the RAM snapshot captured immediately before entering
+   * standby. The snapshot is runtime-only and is not saved to flash.
+   *
+   * {"Standby":{"LeaveMode":"Target"}}
+   * Leave standby by applying the configured LeaveTargetID.
+   * Target may reference either a preset or a playlist.
+   *
+   * {"Standby":{"LeaveTargetID":10}}
+   * Set preset 10 as the target to apply when leaving standby.
+   * Used when LeaveMode is Target.
+   *
+   * {"Standby":{"LeaveTargetID":20}}
+   * Set playlist 20 as the target to apply when leaving standby.
+   * Presets and playlists share the same target ID space.
+   *
+   * STANDBY TARGET SCHEDULE COMMANDS
+   * Targets replaces the COMPLETE existing target list.
+   * These commands are persistent and overwrite the previous schedule.
+   * First enabled matching target wins.
+   *
+   * {"Standby":{"Targets":[{"Enabled":true,"Start":"00:00","End":"00:00","TargetID":1}]}}
+   * Set preset 1 as the standby target throughout the entire day.
+   * Identical Start and End expressions mean unrestricted time.
+   *
+   * {"Standby":{"Targets":[{"Enabled":true,"Start":"**:00","End":"**:10","TargetID":1}]}}
+   * Enable preset 1 during minutes 00-10 of every hour.
+   * Wildcard * matches any digit in the HH:MM expression.
+   *
+   * {"Standby":{"Targets":[{"Enabled":true,"Start":"**:10","End":"**:20","TargetID":20}]}}
+   * Enable playlist 20 during minutes 10-20 of every hour.
+   * Playlist entry durations and transitions are defined separately
+   * inside /presets.json.
+   *
+   * {"Standby":{"Targets":[{"Enabled":true,"Start":"**:00","End":"**:10","TargetID":1},{"Enabled":true,"Start":"**:10","End":"**:20","TargetID":2}]}}
+   * Configure two repeating hourly windows.
+   * Preset 1 is selected during minutes 00-10.
+   * Preset 2 is selected during minutes 10-20.
+   * No standby target is eligible during minutes 20-60.
+   *
+   * {"Standby":{"Targets":[{"Enabled":false,"Start":"00:00","End":"00:00","TargetID":1}]}}
+   * Replace the schedule with one disabled target.
+   * Does not disarm standby; it removes all eligible active targets.
+   *
+   * {"Standby":{"Targets":[]}}
+   * Remove all configured standby targets.
+   * Entering standby will fail until eligible targets are configured.
+   *
+   * COMBINED CONFIGURATION COMMANDS
+   * Multiple configuration fields can be updated in one MQTT message.
+   *
+   * {"Standby":{"Arm":true,"AwakeSecs":60,"StandbySecs":0}}
+   * Enable automatic standby with a 60-second awake timeout.
+   * Remain in standby indefinitely until a wake event.
+   *
+   * {"Standby":{"LeaveMode":"Target","LeaveTargetID":10,"WakeTransitionSecs":1}}
+   * Select preset 10 as the wake target with a 1-second transition.
+   *
+   * {"Standby":{"LeaveMode":"Snapshot","AwakeSecs":30,"StandbyTransitionSecs":2}}
+   * Restore the previous animation on leaving standby.
+   * Return to standby after 30 seconds with a 2-second transition.
+   *
+   * NOTES
+   * - All duration fields are seconds.
+   * - Runtime Enabled is not the same as persistent Arm.
+   * - Arm enables/disables automatic timer operation.
+   * - Enabled, Wake and Sleep control immediate runtime transitions.
+   * - Runtime commands do not write /standby.json.
+   * - Configuration changes are persisted automatically.
+   * - Targets always replaces the complete schedule, never appends.
+   * - Standby time windows support digit wildcards in HH:MM.
+   * - Standby target selection is evaluated while standby is active.
+   * - Target IDs must exist in /presets.json.
+   * - Presets and playlists use the same numeric ID namespace.
+   * - TemplateID and Version are loaded/saved via /standby.json;
+   *   they are not directly exposed as MQTT configuration commands.
+   ********************************************************************/
+
   JsonParserObject jobj_standby = jtok.getObject();
   JsonParserToken jtok_standby = 0;
 
+  bool config_changed = false;
 
-  if (jtok_standby = jobj_standby["Enabled"])
+  // Persistent configuration: arm/disarm
+  if (jtok_standby = jobj_standby["Arm"])
   {
-    if (jtok_standby.getBool())
-    {
-      Standby_Enter(CALL_MODE_NO_NOTIFY);
-    }
-    else
-    {
-      Standby_Leave(CALL_MODE_NO_NOTIFY);
-    }
-
+    Standby_SetArm(jtok_standby.getBool() || jtok_standby.getInt() != 0);
+    config_changed = true;
     data_buffer.isserviced++;
   }
 
+  if (jtok_standby = jobj_standby["AwakeSecs"])
+  {
+    standby.awake_secs = (uint32_t)jtok_standby.getInt();
+    if (standby.armed && !standby.enabled) Standby_StartAwakeTimer();
+    config_changed = true;
+    data_buffer.isserviced++;
+  }
+
+  if (jtok_standby = jobj_standby["StandbySecs"])
+  {
+    standby.standby_secs = (uint32_t)jtok_standby.getInt();
+    if (standby.armed && standby.enabled) Standby_StartStandbyTimer();
+    config_changed = true;
+    data_buffer.isserviced++;
+  }
 
   if (jtok_standby = jobj_standby["WakeTransitionSecs"])
   {
-    standby.wake_transition_secs = jtok_standby.getInt();
-
+    standby.wake_transition_secs = (uint16_t)jtok_standby.getInt();
+    config_changed = true;
     data_buffer.isserviced++;
   }
-
 
   if (jtok_standby = jobj_standby["StandbyTransitionSecs"])
   {
-    standby.standby_transition_secs = jtok_standby.getInt();
+    standby.standby_transition_secs = (uint16_t)jtok_standby.getInt();
+    config_changed = true;
+    data_buffer.isserviced++;
+  }
+
+  if (jtok_standby = jobj_standby["LeaveMode"])
+  {
+    const char* mode = jtok_standby.getStr();
+
+    if (mode && !strcmp(mode, "Snapshot"))
+    {
+      standby.leave_mode = STANDBY_LEAVE_MODE_SNAPSHOT;
+      config_changed = true;
+    }
+    else if (mode && !strcmp(mode, "Target"))
+    {
+      standby.leave_mode = STANDBY_LEAVE_MODE_TARGET;
+      config_changed = true;
+    }
+    else
+    {
+      ALOG_ERR(PSTR("Standby: invalid LeaveMode"));
+    }
 
     data_buffer.isserviced++;
   }
 
+  if (jtok_standby = jobj_standby["LeaveTargetID"])
+  {
+    standby.leave_target_id = (uint16_t)jtok_standby.getInt();
+    standby.wake_target_started = false;
+    config_changed = true;
+    data_buffer.isserviced++;
+  }
 
+  // Replace the complete scheduled target list.
   if (jtok_standby = jobj_standby["Targets"])
   {
     if (jtok_standby.isArray())
     {
       JsonParserArray targets_array = jtok_standby;
-
       std::vector<STANDBY_TARGET> new_targets;
+      bool targets_valid = true;
 
       for (auto target_token : targets_array)
       {
         JsonParserObject target_obj = target_token.getObject();
-
         STANDBY_TARGET target;
+        JsonParserToken value = 0;
 
-        JsonParserToken target_value = 0;
+        if (value = target_obj["Enabled"])
+          target.enabled = value.getBool();
 
+        if (value = target_obj["TargetID"])
+          target.target_id = (uint16_t)value.getInt();
 
-        if (target_value = target_obj["Enabled"])
+        if (value = target_obj["Start"])
         {
-          target.enabled = target_value.getBool();
-        }
-
-
-        if (target_value = target_obj["TargetID"])
-        {
-          target.target_id = target_value.getInt();
-        }
-
-
-        if (target_value = target_obj["Start"])
-        {
-          if (target_value.isStr())
+          if (!value.isStr() || strlen(value.getStr()) != 5)
           {
-            strlcpy(
-              target.start,
-              target_value.getStr(),
-              sizeof(target.start)
-            );
+            targets_valid = false;
+            break;
           }
+          strlcpy(target.start, value.getStr(), sizeof(target.start));
         }
 
-
-        if (target_value = target_obj["End"])
+        if (value = target_obj["End"])
         {
-          if (target_value.isStr())
+          if (!value.isStr() || strlen(value.getStr()) != 5)
           {
-            strlcpy(
-              target.end,
-              target_value.getStr(),
-              sizeof(target.end)
-            );
+            targets_valid = false;
+            break;
           }
+          strlcpy(target.end, value.getStr(), sizeof(target.end));
         }
 
-
-        if (!Standby_CompileTargetSchedule(target))
+        if (!Standby_CompileTargetSchedule(target) ||
+            (target.enabled && !target.target_id))
         {
-          ALOG_WRN(
-            PSTR(
-              "Standby: rejected target "
-              "Enabled=%u Start=%s End=%s TargetID=%u"
-            ),
-            target.enabled,
-            target.start,
-            target.end,
-            target.target_id
-          );
-
-          continue;
+          targets_valid = false;
+          break;
         }
-
 
         new_targets.push_back(target);
       }
 
-
-      standby.targets = std::move(new_targets);
-
-      standby.active_target_index = -1;
-      standby.active_target_id = 0;
+      if (targets_valid)
+      {
+        standby.targets = std::move(new_targets);
+        standby.active_target_index = -1;
+        standby.active_target_id = 0;
+        config_changed = true;
+      }
+      else
+      {
+        ALOG_ERR(PSTR("Standby: rejected invalid target list"));
+      }
 
       data_buffer.isserviced++;
     }
   }
 
-
-  Standby_SaveConfig();
-
-
-  if (standby.enabled)
+  // Persist only configuration changes, not every Wake/Sleep event.
+  if (config_changed)
   {
-    Standby_Update(CALL_MODE_NO_NOTIFY);
+    Standby_SaveConfig();
+
+    if (standby.enabled)
+    {
+      Standby_Update(CALL_MODE_NO_NOTIFY);
+    }
+  }
+
+  // Existing WebUI runtime command compatibility.
+  if (jtok_standby = jobj_standby["Enabled"])
+  {
+    if (jtok_standby.getBool())
+      Standby_Enter(CALL_MODE_NO_NOTIFY);
+    else
+      Standby_Leave(CALL_MODE_NO_NOTIFY);
+
+    data_buffer.isserviced++;
+  }
+
+  // PIR / OpenHAB / rules commands.
+  if (jtok_standby = jobj_standby["Wake"])
+  {
+    if (jtok_standby.getBool() || jtok_standby.getInt() != 0)
+      Standby_Wake(CALL_MODE_NO_NOTIFY);
+
+    data_buffer.isserviced++;
+  }
+
+  if (jtok_standby = jobj_standby["Sleep"])
+  {
+    if (jtok_standby.getBool() || jtok_standby.getInt() != 0)
+      Standby_Sleep(CALL_MODE_NO_NOTIFY);
+
+    data_buffer.isserviced++;
   }
 }
 
-#endif
-
+#endif // ENABLE_FEATURE_LIGHTING__STANDBY_NEW
 
 
 

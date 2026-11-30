@@ -49,6 +49,7 @@ void mAnimatorLight::unloadPlaylist()
   playlistDefaultPreset = 0;
 
   playlistFallbackActive = false;
+  playlistUsesEffects = false;
 
   ALOG_INF(PSTR("unloadPlaylist"));
 }
@@ -201,25 +202,25 @@ int32_t mAnimatorLight::loadPlaylist(JsonObject playlistObj, uint16_t presetId)
   unloadPlaylist();
 
 
-  // ==================================================================
+    // ==================================================================
   // Determine playlist length
   // ==================================================================
 
-  JsonArray presets;
+  JsonArray presets = playlistObj["ps"];
   JsonArray psn = playlistObj["psn"];
+  JsonArray pse = playlistObj["pse"];
+  JsonArray psen = playlistObj["psen"];
 
-  bool useNames = false;
+  bool useNames = !psn.isNull() && psn.size() > 0;
+  bool useEffectIndices = !pse.isNull() && pse.size() > 0;
+  bool useEffectNames = !psen.isNull() && psen.size() > 0;
 
-  if (!psn.isNull() && psn.size() > 0)
-  {
-    useNames = true;
-    playlistLen = psn.size();
-  }
-  else
-  {
-    presets = playlistObj["ps"];
-    playlistLen = presets.size();
-  }
+  playlistUsesEffects = useEffectIndices || useEffectNames;
+
+  if (useEffectNames) playlistLen = psen.size();
+  else if (useEffectIndices) playlistLen = pse.size();
+  else if (useNames) playlistLen = psn.size();
+  else playlistLen = presets.size();
 
   if (playlistLen == 0)
   {
@@ -227,10 +228,7 @@ int32_t mAnimatorLight::loadPlaylist(JsonObject playlistObj, uint16_t presetId)
     return -1;
   }
 
-  if (playlistLen > 100)
-  {
-    playlistLen = 100;
-  }
+  if (playlistLen > 100) playlistLen = 100;
 
 
   // ==================================================================
@@ -260,70 +258,113 @@ int32_t mAnimatorLight::loadPlaylist(JsonObject playlistObj, uint16_t presetId)
   }
 
 
-  // ==================================================================
-  // Preset IDs
+    // ==================================================================
+  // Resolve playlist entries
   // ==================================================================
 
   uint8_t it = 0;
 
-  #ifdef ENABLE_FEATURE_LIGHTING__PLAYLISTS__LOAD_BY_NAME
-
-  if (useNames)
+  if (useEffectNames)
   {
+    #ifdef ENABLE_DEVFEATURE_LIGHTS__PRESET_NAME_SCANNING
+    ALOG_INF(PSTR("Loading playlist via effect names (psen)"));
+
+    for (const char* name : psen)
+    {
+      if (it >= playlistLen) break;
+
+      int16_t fx = GetFlasherFunctionIDbyName(name);
+
+      if (fx < 0 || fx >= getEffectCount())
+      {
+        ALOG_ERR(PSTR("Playlist: psen[%u] '%s' not found"), it, name ? name : "(null)");
+        unloadPlaylist();
+        return -1;
+      }
+
+      playlistEntries[it].preset = (uint16_t)fx;
+
+      ALOG_INF(PSTR("Playlist: psen[%u] '%s' -> effect %u"), it, name, (unsigned)fx);
+      it++;
+    }
+    #else
+      ALOG_ERR(PSTR("Playlist: psen disabled"));
+      unloadPlaylist();
+      return -1;
+    #endif
+  }
+  else if (useEffectIndices)
+  {
+    ALOG_INF(PSTR("Loading playlist via effect indices (pse)"));
+
+    for (uint32_t fx : pse)
+    {
+      if (it >= playlistLen) break;
+
+      if (fx >= getEffectCount())
+      {
+        ALOG_ERR(PSTR("Playlist: pse[%u] invalid effect %lu"), it, (unsigned long)fx);
+        unloadPlaylist();
+        return -1;
+      }
+
+      playlistEntries[it].preset = (uint16_t)fx;
+
+      ALOG_INF(PSTR("Playlist: pse[%u] -> effect %u"), it, (unsigned)fx);
+      it++;
+    }
+  }
+  else if (useNames)
+  {
+    #if defined(ENABLE_DEVFEATURE_LIGHTS__PRESET_NAME_SCANNING) && defined(ENABLE_FEATURE_LIGHTING__PLAYLISTS__LOAD_BY_NAME)
+
     ALOG_INF(PSTR("Loading playlist via preset names (psn)"));
 
     for (const char* name : psn)
     {
-      if (it >= playlistLen)
-      {
-        break;
-      }
+      if (it >= playlistLen) break;
 
       uint16_t foundIndex = PRESET_ID_NONE;
 
-      for (byte p = 1; p < 251; p++)
+      for (uint16_t p = 1; p < 251; p++)
       {
         String pname;
 
-        if (getPresetName(p, pname))
+        if (getPresetName(p, pname) && pname.equalsIgnoreCase(name))
         {
-          if (pname.equalsIgnoreCase(name))
-          {
-            foundIndex = p;
-            break;
-          }
+          foundIndex = p;
+          break;
         }
       }
 
-      if (!foundIndex)
+      if (foundIndex == PRESET_ID_NONE)
       {
-        ALOG_ERR(PSTR("Playlist: preset name '%s' not found"), name ? name : "(null)");
+        ALOG_ERR(PSTR("Playlist: psn[%u] '%s' not found"), it, name ? name : "(null)");
       }
 
       playlistEntries[it].preset = foundIndex;
 
       ALOG_INF(PSTR("Playlist: psn[%u] '%s' -> preset %u"), it, name ? name : "(null)", foundIndex);
-
       it++;
     }
+
+    #else
+    ALOG_ERR(PSTR("Playlist: psn requires ENABLE_FEATURE_LIGHTING__PLAYLISTS__LOAD_BY_NAME"));
+    unloadPlaylist();
+    return -1;
+    #endif
   }
   else
-
-  #endif
   {
     ALOG_INF(PSTR("Loading playlist via preset indices (ps)"));
 
     for (uint32_t ps : presets)
     {
-      if (it >= playlistLen)
-      {
-        break;
-      }
+      if (it >= playlistLen) break;
 
       playlistEntries[it].preset = (ps > 0 && ps < PRESET_ID_TEMP) ? (uint16_t)ps : PRESET_ID_NONE;
 
       ALOG_INF(PSTR("Playlist: ps[%u] -> %u"), it, playlistEntries[it].preset);
-
       it++;
     }
   }
@@ -610,6 +651,30 @@ void mAnimatorLight::SubTask_Playlist()
 
   uint32_t nowMs = millis();
 
+  #ifdef ENABLE_FEATURE_PLAYLIST__DEBUG_MESSAGES
+  if ((uint32_t)(nowMs - tSaved_playlist_debug) >= 1000UL)
+  {
+    tSaved_playlist_debug = nowMs;
+
+    if (playlistIndex >= 0 && playlistIndex < playlistLen)
+    {
+      const PlaylistEntry& entry = playlistEntries[playlistIndex];
+      const uint32_t durationMs = playlistEntryDur * 100UL;
+      const uint32_t elapsedMs = nowMs - presetCycledTime;
+      const uint32_t remainingMs = elapsedMs < durationMs ? durationMs - elapsedMs : 0;
+
+      ALOG_INF(PSTR("PLAYLIST %u | Entry %d/%u | Preset %u | Elapsed %lus | Remaining %lus | Duration %lus"),
+        (unsigned)currentPlaylist,
+        (int)playlistIndex + 1,
+        (unsigned)playlistLen,
+        (unsigned)entry.preset,
+        (unsigned long)(elapsedMs / 1000UL),
+        (unsigned long)(remainingMs / 1000UL),
+        (unsigned long)(durationMs / 1000UL));
+    }
+  }
+  #endif
+
   bool forceCycle = false;
 
 
@@ -819,18 +884,41 @@ void mAnimatorLight::SubTask_Playlist()
 
   playlistEntryDur = entry.dur;
 
-  jsonTransitionOnce = true;
-
-  // Transition value is now uint32_t.
-  // Your transition engine can be updated separately.
-  if (entry.tr)
+  /**
+   * @brief Apply the playlist entry's one-shot transition override.
+   *
+   * A non-zero transition value requests a forced preset transition.
+   * The preset loader captures the previous segment states before applying
+   * the incoming preset, irrespective of which properties have changed.
+   *
+   * Zero means no explicit override; retain the normal transition duration.
+   */
+  if (entry.tr > 0)
   {
     tkr_anim->setTransition(entry.tr);
+    jsonTransitionOnce = true;
+
+    ALOG_INF(PSTR("Playlist Transition: preset=%u override=%lu ms"),
+            entry.preset, (unsigned long)entry.tr);
   }
 
   ALOG_INF(PSTR("Playlist%d index=%d/%u preset=%u dur=%lu transition=%lu"), currentPlaylist, playlistIndex, playlistLen, entry.preset, (unsigned long)entry.dur, (unsigned long)entry.tr);
 
-  applyPreset(entry.preset);
+    if (playlistUsesEffects)
+  {
+    ALOG_INF(PSTR("Playlist: applying effect %u with defaults"), entry.preset);
+
+    for (uint8_t i = 0; i < getSegmentsNum(); i++)
+    {
+      SEGMENT_I(i).setEffect(entry.preset, true);
+    }
+
+    force_update();
+  }
+  else
+  {
+    applyPreset(entry.preset);
+  }
 }
 
 
@@ -839,8 +927,16 @@ void mAnimatorLight::SubTask_Playlist()
  ********************************************************************************************************************************************************************************************************************/
 void mAnimatorLight::serializePlaylist(JsonObject sObj)
 {
-  JsonObject playlist = sObj.createNestedObject(F("playlist"));
+  
+  if (playlistUsesEffects)
+  {
+    ALOG_WRN(PSTR("serializePlaylist: effect playlists not yet supported"));
+    return;
+  }
 
+
+  JsonObject playlist = sObj.createNestedObject(F("playlist"));
+  
   JsonArray ps = playlist.createNestedArray("ps");
   JsonArray dur = playlist.createNestedArray("dur");
   JsonArray transition = playlist.createNestedArray("transition");

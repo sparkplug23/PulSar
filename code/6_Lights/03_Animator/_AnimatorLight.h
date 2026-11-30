@@ -19,6 +19,9 @@
 
 #include "dynarray.h"
 
+#define ENABLE_FEATURE_PLAYLIST__DEBUG_MESSAGES
+#define ENABLE_DEBUGFEATURE_LIGHTING__PIXEL_OUT_OF_BOUNDS
+
 #if !(defined(WLED_DISABLE_PARTICLESYSTEM2D) && defined(WLED_DISABLE_PARTICLESYSTEM1D))
   #include "ParticleSystem.h" // include particle system code only if at least one system is enabled
   #ifdef WLED_DISABLE_PARTICLESYSTEM2D
@@ -76,8 +79,8 @@
 #endif
 
 
-    #define PRESET_ID_NONE 0
-    #define PRESET_ID_TEMP 65535
+#define PRESET_ID_NONE 0
+#define PRESET_ID_TEMP 65535
 
 
 
@@ -127,6 +130,8 @@
   #endif
 #endif // ENABLE_DEVFEATURE_CREATE_MINIMAL_BUSSES_SINGLE_OUTPUT
 
+
+#define ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Palette wrap behaviour flag (used by *_ModeWrap APIs)
@@ -1300,6 +1305,7 @@ uint32_t playlistEntryDur = 0;
 int32_t currentPlaylist = -1;
 
 bool playlistFallbackActive = false;
+bool playlistUsesEffects = false;
 
 uint32_t tSaved_playlist_debug = 0;
 
@@ -1445,6 +1451,7 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__Colour_Sweep_Palette();
     void EffectAnim__Dynamic();
     void EffectAnim__TriColour_Wipe();
+    void EffectAnim__TriPalette_Wipe();
     void EffectAnim__Android();
     void EffectAnim__Base_RunningWaves(bool saw, bool dual=false);
     void EffectAnim__Running_Colour();
@@ -1676,14 +1683,31 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__2D__DriftRose();
     void EffectAnim__2D__DistortionWaves();
     void EffectAnim__2D__Soap();
-    void     EffectAnim__2D__Soap_Base(bool isRow, uint8_t *noise3d, CRGB *pixels);
+    void EffectAnim__2D__Soap_Base(bool isRow, uint8_t *noise3d, CRGB *pixels);
     void EffectAnim__2D__Octopus();
-    void EffectAnim__2D__WavingCell();
     void EffectAnim__2D__ScrollingText();
     void EffectAnim__2D__ScrollingText_With_Baseline();
     void EffectAnim__2D__DigitalClock();
     void EffectAnim__2D__PlasmaRotoZoom();
+    void EffectAnim__2D__WavingCell();
+
+    void EffectAnim__2D__HaloSparkle();
+    void EffectAnim__2D__AuroraCurtains();
+    void EffectAnim__2D__ForkLightning();
+    void EffectAnim__2D__FallingComets();
+    void EffectAnim__2D__MeltingDrips();
+    void EffectAnim__2D__MeltingDroplets();
+    void EffectAnim__2D__SequencedWaveDrips();
+    void EffectAnim__2D__FrozenMelt();
     #endif
+    
+
+    #if defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX) && defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW)
+    void EffectAnim__2D__SnowFall();
+    void EffectAnim__2D__SnowFlakes();
+    void EffectAnim__2D__SnowGlow();
+    #endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX && ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
+
     /****************************************************************************************************************************************************************************
     *** Specialised: 1D (Audio Reactive) ****************************************************************************************************************************************
     **  Requires:     ***********************************************************************************************************************************************************
@@ -1962,6 +1986,7 @@ static const uint8_t kPresetMetaParserVersion = 2;
       EFFECTS_FUNCTION__PERCENT__ID,
       EFFECTS_FUNCTION__RANDOM_COLOR__ID,       
       EFFECTS_FUNCTION__TRICOLOR_WIPE__ID,
+      EFFECTS_FUNCTION__TRIPALETTE_WIPE__ID,
       /**
        * Wipe/Sweep/Runners 
        **/
@@ -2244,14 +2269,31 @@ static const uint8_t kPresetMetaParserVersion = 2;
       EFFECTS_FUNCTION__2D__DISTORTION_WAVES__ID,       
       EFFECTS_FUNCTION__2D__SOAP__ID,   
       EFFECTS_FUNCTION__2D__OCTOPUS__ID,    
-      EFFECTS_FUNCTION__2D__WAVING_CELL__ID,  
-      EFFECTS_FUNCTION__2D__SCROLLING_TEXT__ID,         
+      EFFECTS_FUNCTION__2D__WAVING_CELL__ID, 
+
+
+      EFFECTS_FUNCTION__2D__SCROLLING_TEXT__ID,     
       EFFECTS_FUNCTION__2D__SCROLLING_TEXT_WITH_BASELINE__ID,
       EFFECTS_FUNCTION__2D__DIGITAL_CLOCK__ID,    
       // NEw effect idea, lava lamp, both 1D and matrix. Have lgihting "gravity" then also "heating" for uplifting of random colours.
 
+        
+      EFFECTS_FUNCTION__2D__FORK_LIGHTNING,
+      EFFECTS_FUNCTION__2D__HALO_SPARKLE,
+      EFFECTS_FUNCTION__2D__AURORA_CURTAINS,
+      EFFECTS_FUNCTION__2D__FALLING_COMETS,
+      EFFECTS_FUNCTION__2D__MELTING_DRIPS,
+      EFFECTS_FUNCTION__2D__MELTING_DROPLETS,
+      EFFECTS_FUNCTION__2D__SEQUENCED_WAVE_DRIPS,
+      EFFECTS_FUNCTION__2D__FROZEN_MELT,
       #endif
       
+      #if defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX) && defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW)
+      EFFECTS_FUNCTION__2D__SNOW_FALL,
+      EFFECTS_FUNCTION__2D__SNOW_FLAKES,
+      EFFECTS_FUNCTION__2D__SNOW_GLOW,
+      #endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX && ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
+            
 
       /**
        * Audio Reactive 1D
@@ -3458,12 +3500,48 @@ class Segment
      * Decimate is a multiplier, so 0 means none, with each value being a divisor. Decimate 10 would be only generate 10% of the leds, then repeat it 10 times on the output
      */
     uint8_t decimate = 0;
-    uint8_t grouping = 1;
     uint8_t  spacing = 0;
     uint8_t  opacity = 255,  cct;       // 0==1900K, 255==10091K
 
-    inline void grouping_set(uint8_t g){ grouping = g > 0 ? g : 1; } // Can never be ZERO
-    inline uint8_t grouping_get(void){ return grouping; } // Can never be ZERO
+    
+    uint8_t grouping = 1;
+    /**
+     * @brief Set grouping with segment-length, storage-width and optional debug limits.
+     * A non-empty segment always has grouping >= 1.
+     * An empty segment has grouping = 0.
+     */
+    inline void grouping_set(uint32_t g)
+    {
+      const uint32_t segment_length = length();
+      if(segment_length == 0) {
+        grouping = 0;
+        return;
+      }
+
+      uint32_t maximum = segment_length;
+      if(maximum > 255) maximum = 255;
+
+      #ifdef ENABLE_DEVFEATURE_LIGHTS__PRESET_TESTING_GROUPING_OVERRIDE_RESCALE_TO_STRIP
+        uint32_t limit = segment_length / 4;
+        if(limit < 1) limit = 1;
+        if(maximum > limit) maximum = limit;
+      #endif
+
+      #ifdef ENABLE_DEVFEATURE_LIGHTS__PRESET_TESTING_GROUPING_OVERRIDE_RESCALE_TO_MAX_COUNT
+        #if ENABLE_DEVFEATURE_LIGHTS__PRESET_TESTING_GROUPING_OVERRIDE_RESCALE_TO_MAX_COUNT > 0
+          uint32_t limit = segment_length / ENABLE_DEVFEATURE_LIGHTS__PRESET_TESTING_GROUPING_OVERRIDE_RESCALE_TO_MAX_COUNT;
+          if(limit < 1) limit = 1;
+          if(maximum > limit) maximum = limit;
+        #endif
+      #endif
+
+      if(g < 1) g = 1;
+      if(g > maximum) g = maximum;
+      grouping = (uint8_t)g;
+    }
+
+    inline uint8_t grouping_get(void) { return grouping; }
+
 
     /**
      * @brief
@@ -3637,6 +3715,8 @@ class Segment
       uint16_t cycle_time__rate_ms__save_state = 0;
       // uint16_t cycle_time__rate_ms = 1000;
     }single_animation_override; // ie "oneshot" variables that get checked and executed one time only
+    uint16_t oneshot_transition_time_ms = 0;
+
 
     /**
      * @brief These should be moved elsewhere as the optional defaults for times, that are loaded into the above override when needed
@@ -4573,6 +4653,8 @@ name = nullptr;
     bool transition_owned_by_effect = false; // The currently active Segment transition was started by the effect itself.
     inline uint16_t startPeriodTransition(bool segmentCopy = true)
     {
+      if (oneshot_transition_time_ms > 0 && isInTransition()) return 0;
+
       const uint16_t transition_time_ms = static_cast<uint16_t>(
         (static_cast<uint32_t>(cycle_time__rate_ms) *
         static_cast<uint32_t>(255U - speed)) / 255U
@@ -5166,6 +5248,8 @@ inline uint32_t HueSatBrt(uint16_t hue, uint8_t sat, uint8_t brt, bool white_fro
     // - The remaining entries are ordered by their stage value (Release=0 … Unstable=4), stable within ties.
     void sortEffects(Effect_DevStage promote_first);
     #endif
+
+    int16_t GetEffectIndexByID(uint16_t effect_id) const;
 
     void waitForIt();                                // wait until frame is over (service() has finished or time for 1 frame has passed)
 
@@ -6116,58 +6200,77 @@ void EverySecond_Standby();
 
 
 
+
+
 #ifdef ENABLE_FEATURE_LIGHTING__STANDBY_NEW
+
+#include "Decounter.h"
 
 struct STANDBY_TARGET
 {
   bool enabled = false;
   uint16_t target_id = 0;
-
   char start[6] = "00:00";
   char end[6] = "00:00";
-
-  // One bit per minute of the day:
-  // 1440 minutes / 8 = 180 bytes.
   uint8_t allowed_minutes[180] = {0};
+};
+
+enum STANDBY_LEAVE_MODE : uint8_t
+{
+  STANDBY_LEAVE_MODE_SNAPSHOT = 0,
+  STANDBY_LEAVE_MODE_TARGET = 1
 };
 
 struct STANDBY
 {
-  // Runtime only. Does not survive reboot.
-  bool enabled = false;
-
-  // Persistent configuration loaded from /standby.json.
+  // Persistent configuration - /standby.json
+  uint16_t version = 3;
+  uint16_t template_id = 0;
+  bool armed = false;
+  uint32_t awake_secs = 0;
+  uint32_t standby_secs = 0;
+  uint16_t wake_transition_secs = 1;
+  uint16_t standby_transition_secs = 2;
+  STANDBY_LEAVE_MODE leave_mode = STANDBY_LEAVE_MODE_SNAPSHOT;
+  uint16_t leave_target_id = 0;
   std::vector<STANDBY_TARGET> targets;
 
-  uint16_t wake_transition_secs = 1;
-  uint16_t standby_transition_secs = 30;
-
-  // Runtime selected standby target.
+  // Runtime only
+  bool enabled = false;
+  bool wake_target_started = false;
   int16_t active_target_index = -1;
   uint16_t active_target_id = 0;
-
-  // RAM-only snapshot of the lighting state before entering standby.
   char* resumeRAM = nullptr;
   size_t resumeLen = 0;
+  Decounter<uint32_t> tick__awake;
+  Decounter<uint32_t> tick__standby;
 };
 
 STANDBY standby;
 
 bool Standby_Init();
-
 bool Standby_LoadConfig();
 bool Standby_SaveConfig();
+bool Standby_ReadConfig(JsonObject root);
+bool Standby_ProvisionTemplate();
 
+bool Standby_SetArm(bool armed);
 bool Standby_Enter(uint8_t callMode = CALL_MODE_NO_NOTIFY);
 bool Standby_Leave(uint8_t callMode = CALL_MODE_NO_NOTIFY);
+bool Standby_Wake(uint8_t callMode = CALL_MODE_NO_NOTIFY);
+bool Standby_Sleep(uint8_t callMode = CALL_MODE_NO_NOTIFY);
 bool Standby_Update(uint8_t callMode = CALL_MODE_NO_NOTIFY);
+
+void Standby_StartAwakeTimer();
+void Standby_StartStandbyTimer();
+void Standby_CancelTimers();
 
 bool Standby_CaptureResumeToRAM();
 bool Standby_RestoreResumeFromRAM(uint8_t callMode);
 void Standby_ClearResumeRAM();
 
 void Standby_ApplyTransition(uint16_t seconds);
-
+bool Standby_ApplyLeaveTarget(uint8_t callMode);
 bool Standby_SelectTarget(int16_t& target_index, uint16_t& target_id);
 bool Standby_ApplyTarget(int16_t target_index, uint16_t target_id, uint8_t callMode);
 
@@ -6178,10 +6281,12 @@ bool Standby_TargetTimeAllowed(const STANDBY_TARGET& target, uint16_t minute);
 
 void Standby_SetWakeTransition(uint16_t seconds);
 void Standby_SetStandbyTransition(uint16_t seconds);
-
 void EverySecond_Standby();
 
-#endif
+#endif // ENABLE_FEATURE_LIGHTING__STANDBY_NEW
+
+
+
 
 // static PRNG prng = PRNG();//();//hw_random()); // pseudo-random number generator class, seed = hardware random number
 

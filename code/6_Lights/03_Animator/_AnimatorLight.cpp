@@ -187,7 +187,7 @@ void mAnimatorLight::Handle_FileSave_Edits()
   // If nothing pending, bail early (paranoid guard; optional if caller already checks)
   if (!FileEditor::Check_AnyFilesEdited()) return;
 
-  #ifdef ENABLE_FEATURE_LIGHTS__SCAN_PRESET_FILE_ON_UPDATE_FOR_PLAYLIST_TO_PRESET_LINKED_LIST
+  #if defined(ENABLE_DEVFEATURE_LIGHTS__PRESET_NAME_SCANNING) && defined(ENABLE_FEATURE_LIGHTS__SCAN_PRESET_FILE_ON_UPDATE_FOR_PLAYLIST_TO_PRESET_LINKED_LIST)
 
   if (FileEditor::Check_FileEditedIs(F("presets.json"))) {
     static bool use_new_parser = false;   // toggles each time
@@ -1307,20 +1307,31 @@ uint16_t mAnimatorLight::approximateKelvinFromRGB(uint32_t rgb) {
  *
  * @returns Packed RGBW colour.
  */
+// uint32_t mAnimatorLight::Segment::color_from_palette_wled(uint16_t i, bool mapping, bool moving, uint8_t mcol, uint8_t pbri)
+// {
+//   uint32_t color = getCurrentColor(mcol);
+//   if ((palette_id == 0 && mcol < NUM_COLORS) || !_isRGB) return color_fade(color, pbri, true);
+//   uint16_t palette_index = i;
+//   if (mapping) palette_index = min((i * 255U) / vLength(), 255U);
+//   TBlendType blend = NOBLEND;
+//   if (tkr_anim->paletteBlend == 0) blend = moving ? LINEARBLEND : LINEARBLEND_NOWRAP;
+//   if (tkr_anim->paletteBlend == 1) blend = LINEARBLEND;
+//   if (tkr_anim->paletteBlend == 2) blend = LINEARBLEND_NOWRAP;
+//   uint32_t palcol = tkr_anim->ColorFromPalette_wled(pSEGPALETTE, palette_index, pbri, blend);
+//   return RGBW32(R(palcol), G(palcol), B(palcol), W(color));
+// }
 uint32_t mAnimatorLight::Segment::color_from_palette_wled(uint16_t i, bool mapping, bool moving, uint8_t mcol, uint8_t pbri)
 {
-  uint32_t color = getCurrentColor(mcol);
-  if ((palette_id == 0 && mcol < NUM_COLORS) || !_isRGB) return color_fade(color, pbri, true);
+  const bool use_segment_colour = (palette_id == 0 && mcol < NUM_COLORS);
+  if (use_segment_colour) return color_fade(getCurrentColor(mcol), pbri, true);
   uint16_t palette_index = i;
   if (mapping) palette_index = min((i * 255U) / vLength(), 255U);
   TBlendType blend = NOBLEND;
   if (tkr_anim->paletteBlend == 0) blend = moving ? LINEARBLEND : LINEARBLEND_NOWRAP;
   if (tkr_anim->paletteBlend == 1) blend = LINEARBLEND;
   if (tkr_anim->paletteBlend == 2) blend = LINEARBLEND_NOWRAP;
-  uint32_t palcol = tkr_anim->ColorFromPalette_wled(pSEGPALETTE, palette_index, pbri, blend);
-  return RGBW32(R(palcol), G(palcol), B(palcol), W(color));
+  return tkr_anim->ColorFromPalette_wled(pSEGPALETTE, palette_index, pbri, blend);
 }
-
 
 
 void mAnimatorLight::Init_Segments()
@@ -1390,6 +1401,15 @@ void mAnimatorLight::Segment_AppendNew(
   }
 }
 
+int16_t mAnimatorLight::GetEffectIndexByID(uint16_t effect_id) const
+{
+  for (size_t i = 0; i < effects.id.size(); i++)
+  {
+    if (effects.id[i] == effect_id) return static_cast<int16_t>(i);
+  }
+
+  return -1;
+}
 
 #ifdef ENABLE_EFFECT_DESCRIPTIONS
 void mAnimatorLight::addEffect(uint16_t id, EffectFunction function, const char* effect_config, const char* effect_description, uint8_t development_stage)
@@ -1636,8 +1656,22 @@ void mAnimatorLight::SubTask_Effects()
         // ALOG_INF(PSTR("FX CALL: index=%u registered_id=%u fn=%p"), seg.effect_id, effects.id[seg.effect_id], *(void**)(&effects.function[seg.effect_id]));
         // (this->*effects.function[seg.effect_id])();
 
-        (this->*effects.function[seg.effect_id])(); // Call Effect Function (passes and returns nothing)
         
+        #ifdef ENABLE_DEVFEATURE_LIGHTS__EFFECTS_IDS_FIXED
+        const int16_t effect_index = GetEffectIndexByID(seg.effect_id);
+        if (effect_index >= 0)
+        {
+          (this->*effects.function[effect_index])();
+        }
+        else
+        {
+          ALOG_ERR(PSTR("Effect not registered: id=%u"), seg.effect_id);
+        }
+        #else
+        (this->*effects.function[seg.effect_id])(); // Call Effect Function (passes and returns nothing)
+        #endif
+
+
         seg.call++;
 
         /*
@@ -1653,7 +1687,21 @@ void mAnimatorLight::SubTask_Effects()
           segO->beginDraw(prog);            // set up palette & colors (also sets draw dimensions), parent segment has transition progress
           _currentSegment = segO;           // set current segment
           // workaround for on/off transition to respect blending style
+
+          #ifdef ENABLE_DEVFEATURE_LIGHTS__EFFECTS_IDS_FIXED
+          const int16_t segO_effect_index = GetEffectIndexByID(segO->effect_id);
+          if (segO_effect_index >= 0)
+          {
+            (this->*effects.function[segO_effect_index])();
+          }
+          else
+          {
+            ALOG_ERR(PSTR("Effect not registered: id=%u"), segO->effect_id);
+          }
+          #else
           (this->*effects.function[segO->effect_id])();
+          #endif
+
           segO->call++;                     // increment old mode run counter
           Segment::modeBlend(false);        // unset flag
         }
@@ -3327,14 +3375,14 @@ int16_t mAnimatorLight::GetFlasherFunctionIDbyName(const char* f)
     strncpy_P(lineBuffer, getModeData_Config(i), sizeof(lineBuffer) - 1);
     lineBuffer[sizeof(lineBuffer) - 1] = '\0'; // terminate string
 
-    ALOG_DBM(PSTR("lineBuffer i%d id%d %s"), i, effects.id[i], lineBuffer);
+    // ALOG_INF(PSTR("lineBuffer i%d id%d %s"), i, effects.id[i], lineBuffer);
 
     char* dataPtr = strchr(lineBuffer, '@');
     if (dataPtr) *dataPtr = '\0'; // replace name divider with null termination. Escape "name@data"
 
     // Check for a match with the provided name
     if (strcmp(f, lineBuffer) == 0) {
-      ALOG_DBM(PSTR("GetFlasherFunctionIDbyName %s->%d"), f, i);
+      ALOG_INF(PSTR("GetFlasherFunctionIDbyName %s->%d"), f, i);
       // return effects.id[i]; 
       return i; // maybe this is wrong, it should not be returning the index of the loop, but the ID of the effect?
     }
@@ -3900,6 +3948,8 @@ void mAnimatorLight::Segment::startTransition(uint16_t dur, bool segmentCopy) {
 
   // ALOG_INF(PSTR("TRANS START seg=%p dur=%u copy=%u active=%u existing=%u fx=%u"), this, dur, segmentCopy, isActive(), isInTransition(), effect_id);
 
+  if (oneshot_transition_time_ms > 0 && isInTransition()) return;
+
   if (dur == 0 || !isActive()) {
 
     // ALOG_ERR(PSTR("TRANS REJECTED seg=%p dur=%u active=%u"), this, dur, isActive());
@@ -3987,6 +4037,8 @@ void mAnimatorLight::Segment::startTransition(uint16_t dur, bool segmentCopy) {
 // }
 void mAnimatorLight::Segment::stopTransition()
 {
+  oneshot_transition_time_ms = 0;
+  
   if (_t == nullptr) // no ongoing transition
   {
     transition_owned_by_effect = false;
@@ -6558,7 +6610,15 @@ void WLED_O2_ATTR mAnimatorLight::Segment::setPixelColor(int i, uint32_t col, bo
     i &= 0xFFFF;    //truncate vstrip index
     if (i >= vL) 
     {
-      ALOG_ERR(PSTR("return %d"),__LINE__);
+      // ALOG_ERR(PSTR("return %d"),__LINE__);
+      #ifdef ENABLE_DEBUGFEATURE_LIGHTING__PIXEL_OUT_OF_BOUNDS
+      static uint32_t lastWarningMs = 0;
+      if ((uint32_t)(millis() - lastWarningMs) >= 1000UL)
+      {
+        lastWarningMs = millis();
+        ALOG_ERR(PSTR("PIXEL OOB: i=%d vL=%d vStrip=%d map1D2D=%d"), i, vL, vStrip, map1D2D);
+      }
+      #endif
       return;  // if pixel would still fall out of segment just exit
     }
     #else

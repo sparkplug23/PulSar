@@ -3,6 +3,8 @@ var loc = false, locip, locproto = "http:";
 var isOn = false, isLv = false, isInfo = false, isNodes = false, isStandby = false, syncSend = false;
 var hasWhite = false, hasRGB = false, hasCCT = false, has2D = false;
 
+var _selFxInterval = null; // interval ID for selected effect position update
+
 var segLmax = 0; // size (in pixels) of largest selected segment
 var selectedFx = 0;
 var selectedPal = 0;
@@ -130,6 +132,19 @@ function tglHex()
 	cfg.comp.colors.hex = !cfg.comp.colors.hex;
 	applyCfg();
 }
+
+
+function tglAllEffectControls()
+{
+  if (!cfg.comp) cfg.comp = {};
+  cfg.comp.fxall = !cfg.comp.fxall;
+
+  localStorage.setItem('wledUiCfg', JSON.stringify(cfg));
+
+  updateSelectedFx();
+  showToast(cfg.comp.fxall ? "All effect controls: ON" : "All effect controls: AUTO", false);
+}
+
 
 function tglTheme()
 {
@@ -2496,7 +2511,13 @@ function setEffectParameters(idx) {
  * Slider 7: Decimate (Not controlled by effect data, toggled separately)
 	 */
 	if (!(Array.isArray(fxdata) && fxdata.length > idx)) return;
+
+	d.querySelectorAll("#sliders .sliderwrap, #sliders .ochkl").forEach(el => {
+	if (!el.dataset.defaultTitle) el.dataset.defaultTitle = el.title;
+	});
+
 	var controlDefined = fxdata[idx].length;
+
 	var effectPar = fxdata[idx];
 	var effectPars = (effectPar == '') ? [] : effectPar.split(";");
 	var slOnOff = (effectPars.length == 0 || effectPars[0] == '') ? [] : effectPars[0].split(",");
@@ -2507,54 +2528,37 @@ function setEffectParameters(idx) {
   
 	// Set HTML slider items on/off (Sliders 0-4 only)
 	d.querySelectorAll("#sliders .sliderwrap").forEach((slider, i) => {
-	  let text = slider.getAttribute("title");
-  
-	  if (i < 5) {
-		// Handle sliders 0-4
-		if ((!controlDefined && i < ((idx < 128) ? 2 : 5)) || (slOnOff.length > i && slOnOff[i] != "")) {
-		  if (slOnOff.length > i && slOnOff[i] != "!") text = slOnOff[i];
-		  else if (i == 0) text = "Speed";
-		  else if (i == 1) text = "Intensity";
-		  else text = "Custom " + (i - 1);
-		  slider.setAttribute("title", text);
-		  slider.parentElement.classList.remove('hide');
+		if (i >= 5) return;
+
+		const label = slOnOff[i];
+		slider.title = label && label !== "!" ? label : slider.dataset.defaultTitle;
+
+		if ((!controlDefined && i < ((idx < 128) ? 2 : 5)) || (slOnOff.length > i && slOnOff[i] !== "")) {
+		slider.parentElement.classList.remove('hide');
 		} else {
-		  slider.parentElement.classList.add('hide');
+		slider.parentElement.classList.add('hide');
 		}
-	  }
 	});
-  
+	
 	// Handle checkboxes (Checkboxes 0-2)
-	if (slOnOff.length > 5) {
-	  gId('fxopt').classList.remove('fade');
-	  d.querySelectorAll("#sliders .ochkl").forEach((check, i) => {
-		let text = check.getAttribute("title");
-		if (5 + i < slOnOff.length && slOnOff[5 + i] !== '') {
-		  if (slOnOff.length > 5 + i && slOnOff[5 + i] != "!") text = slOnOff[5 + i];
-		  check.setAttribute("title", text);
-		  check.classList.remove('hide');
-		} else {
-		  check.classList.add('hide');
-		}
-	  });
-	} else {
-	  gId('fxopt').classList.add('fade');
-	}
-  
-	// Handle sliders 5 (Effect Time Period) and 6 (Grouping)
-	d.querySelectorAll("#sliders .sliderwrap").forEach((slider, i) => {
-		if (i == 5 || i == 6) {
-		let text = slider.getAttribute("title");
-		const dataIndex = i + 3; // Adjust the index to skip the 3 checkboxes
-		if (slOnOff.length > dataIndex && slOnOff[dataIndex] != "") {
-			text = slOnOff[dataIndex] != "!" ? slOnOff[dataIndex] : i == 5 ? "Effect Period" : "Grouping";
-			slider.setAttribute("title", text);
-			slider.parentElement.classList.remove('hide');
-		} else {
-			slider.parentElement.classList.add('hide');
-		}
-		}
+	const fxopt = gId('fxopt');
+	fxopt.classList.toggle('fade', slOnOff.length <= 5);
+
+	d.querySelectorAll("#sliders .ochkl").forEach((check, i) => {
+		const label = slOnOff[5 + i];
+		check.title = label && label !== "!" ? label : check.dataset.defaultTitle;
+		check.classList.toggle('hide', slOnOff.length <= 5 || label === undefined || label === "");
 	});
+
+		
+	// Effect Period and Grouping: prefer effect-defined labels.
+	d.querySelectorAll("#sliders .sliderwrap").forEach((slider, i) => {
+		if (i !== 5 && i !== 6) return;
+		const label = slOnOff[i + 3];
+		slider.title = label && label !== "!" ? label : slider.dataset.defaultTitle;
+		slider.parentElement.classList.toggle('hide', label === undefined || label === "");
+	});
+
 
 	// --------------------------------------------------------------------
 	// Perf controls override (Grouping + Decimate)
@@ -2578,6 +2582,32 @@ function setEffectParameters(idx) {
 		else           decRow.classList.add('hide');
 	}
 
+	
+
+  // Development override: visibility only.
+  const forceAll = !!(cfg.comp && cfg.comp.fxall);
+
+  if (forceAll)
+  {
+    d.querySelectorAll("#sliders .slider").forEach(slider => {
+      slider.classList.remove('hide');
+    });
+
+    gId('fxopt').classList.remove('fade');
+
+    d.querySelectorAll("#sliders .ochkl").forEach(check => {
+      check.classList.remove('hide');
+    });
+  }
+
+  const modeLabel = gId('modeLabel');
+  if (modeLabel) {
+    modeLabel.style.opacity = forceAll ? '1' : '0.7';
+    modeLabel.title = forceAll ? 'Show configured effect controls' : 'Show all effect controls';
+  }
+
+
+
   
   
 	// Set the bottom position of selected effect (sticky) as the top of sliders div
@@ -2590,7 +2620,8 @@ function setEffectParameters(idx) {
 	}
   
 	setSelectedEffectPosition();
-	setInterval(setSelectedEffectPosition, 750);
+	if (_selFxInterval) clearInterval(_selFxInterval);
+	_selFxInterval = setInterval(setSelectedEffectPosition, 750);
   
 	// Set HTML color items on/off
 	var cslLabel = '';
@@ -2935,18 +2966,25 @@ function standbyReadTargetsFromUI()
 }
 
 
+
 function standbyApplyConfig()
 {
-	const targets = standbyReadTargetsFromUI();
+    const targets = standbyReadTargetsFromUI();
 
-	standbyTargets = targets;
+    standbyTargets = targets;
 
-	standbySend({
-		WakeTransitionSecs:parseInt(gId('standbyWakeTransitionSecs').value) || 0,
-		StandbyTransitionSecs:parseInt(gId('standbyStandbyTransitionSecs').value) || 0,
-		Targets:targets
-	});
+    standbySend({
+        Arm:gId('standbyArm').checked,
+        AwakeSecs:parseInt(gId('standbyAwakeSecs').value) || 0,
+        StandbySecs:parseInt(gId('standbyStandbySecs').value) || 0,
+        WakeTransitionSecs:parseInt(gId('standbyWakeTransitionSecs').value) || 0,
+        StandbyTransitionSecs:parseInt(gId('standbyStandbyTransitionSecs').value) || 0,
+        LeaveMode:gId('standbyLeaveMode').value,
+        LeaveTargetID:parseInt(gId('standbyLeaveTargetID').value) || 0,
+        Targets:targets
+    });
 }
+
 
 
 function standbyUpdateFromState(state)
@@ -2986,6 +3024,31 @@ function standbyUpdateFromState(state)
 	{
 		gId('standbyStandbyTransitionSecs').value = state.StandbyTransitionSecs;
 	}
+
+	
+    if (gId('standbyArm') && state.Arm != null)
+        gId('standbyArm').checked = state.Arm;
+
+    if (gId('standbyAwakeSecs') && state.AwakeSecs != null)
+        gId('standbyAwakeSecs').value = state.AwakeSecs;
+
+    if (gId('standbyStandbySecs') && state.StandbySecs != null)
+        gId('standbyStandbySecs').value = state.StandbySecs;
+
+    if (gId('standbyLeaveMode') && state.LeaveMode != null)
+        gId('standbyLeaveMode').value = state.LeaveMode;
+
+    if (gId('standbyLeaveTargetID') && state.LeaveTargetID != null)
+        gId('standbyLeaveTargetID').value = state.LeaveTargetID;
+
+    if (gId('standbyAwakeRemaining'))
+        gId('standbyAwakeRemaining').innerText =
+            state.AwakeTimerRunning ? state.AwakeRemainingSecs + ' s' : 'Stopped';
+
+    if (gId('standbyStandbyRemaining'))
+        gId('standbyStandbyRemaining').innerText =
+            state.StandbyTimerRunning ? state.StandbyRemainingSecs + ' s' : 'Stopped';
+
 
 	if (Array.isArray(state.Targets))
 	{

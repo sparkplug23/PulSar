@@ -163,23 +163,43 @@ void mAnimatorLight::serializeState(JsonObject root, bool forPreset, bool includ
 
   #ifdef ENABLE_FEATURE_LIGHTING__STANDBY_NEW
 
+  
   if (!forPreset)
   {
     JsonObject standby_obj = root.createNestedObject("standby");
 
+    standby_obj["Version"] = standby.version;
+    standby_obj["TemplateID"] = standby.template_id;
+    standby_obj["Arm"] = standby.armed;
     standby_obj["Enabled"] = standby.enabled;
-    standby_obj["ActiveTargetIndex"] = standby.active_target_index;
-    standby_obj["ActiveTargetID"] = standby.active_target_id;
+
+    standby_obj["AwakeSecs"] = standby.awake_secs;
+    standby_obj["StandbySecs"] = standby.standby_secs;
 
     standby_obj["WakeTransitionSecs"] = standby.wake_transition_secs;
     standby_obj["StandbyTransitionSecs"] = standby.standby_transition_secs;
 
+    standby_obj["LeaveMode"] =
+      standby.leave_mode == STANDBY_LEAVE_MODE_TARGET ? "Target" : "Snapshot";
+
+    standby_obj["LeaveTargetID"] = standby.leave_target_id;
+
+    standby_obj["ActiveTargetIndex"] = standby.active_target_index;
+    standby_obj["ActiveTargetID"] = standby.active_target_id;
+
+    standby_obj["AwakeTimerRunning"] = standby.tick__awake.IsRunning();
+    standby_obj["StandbyTimerRunning"] = standby.tick__standby.IsRunning();
+
+    standby_obj["AwakeRemainingSecs"] =
+      standby.tick__awake.IsRunning() ? standby.tick__awake.Value() : 0;
+
+    standby_obj["StandbyRemainingSecs"] =
+      standby.tick__standby.IsRunning() ? standby.tick__standby.Value() : 0;
+
     JsonArray targets = standby_obj.createNestedArray("Targets");
 
-    for (uint16_t i = 0; i < standby.targets.size(); i++)
+    for (const STANDBY_TARGET& target : standby.targets)
     {
-      const STANDBY_TARGET& target = standby.targets[i];
-
       JsonObject target_obj = targets.createNestedObject();
 
       target_obj["Enabled"] = target.enabled;
@@ -188,6 +208,7 @@ void mAnimatorLight::serializeState(JsonObject root, bool forPreset, bool includ
       target_obj["TargetID"] = target.target_id;
     }
   }
+
 
   #endif
 
@@ -548,13 +569,14 @@ bool  mAnimatorLight::deserializeState(JsonObject root, byte callMode, uint16_t 
   //   ps:
   //     The request contains only a preset ID. Load that preset asynchronously
   //     from the preset file and stop any running playlist.
-  byte presetToRestore = 0;
+  uint16_t presetToRestore = 0;
 
   if (!root["pd"].isNull())
   {
-    const byte appliedPreset = root[F("pd")] | 0;
+    ALOG_INF(PSTR("Applying preset from 'pd' parameter"));
+    const uint16_t appliedPreset = root[F("pd")] | 0;
 
-    if (appliedPreset > 0 && appliedPreset < 251)
+    if (appliedPreset > PRESET_ID_NONE && appliedPreset < PRESET_ID_TEMP)
     {
       currentPreset = appliedPreset;
 
@@ -579,9 +601,8 @@ bool  mAnimatorLight::deserializeState(JsonObject root, byte callMode, uint16_t 
     if (
       root["win"].isNull() &&
       getVal(root["ps"], ps, (uint16_t)0, (uint16_t)0) &&
-      ps > 0 &&
-      ps < 251 &&
-      ps != currentPreset
+      ps > PRESET_ID_NONE &&
+      ps < PRESET_ID_TEMP
     )
     {
       presetCycCurr = ps;
@@ -2295,7 +2316,12 @@ constexpr uint16_t VIRTUALVIEW_PIXELS_PER_PACKET = 300;
 constexpr uint16_t VIRTUALVIEW_PIXELS_PER_PACKET = 1000;
 #endif
 
-constexpr uint32_t VIRTUALVIEW_INTERVAL_MS = 100;
+
+#ifndef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW_INTERVAL_MS
+#define ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW_INTERVAL_MS 100
+#endif
+constexpr uint32_t VIRTUALVIEW_INTERVAL_MS = ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW_INTERVAL_MS;
+
 
 struct VirtualViewState
 {
@@ -2691,12 +2717,10 @@ void sendDataWs(AsyncWebSocketClient * client)
   }
   serializeJson(*tkr_jsona->pDoc, (char *)buffer.data(), len);
 
-  ALOG_INF(PSTR("Sending WS data "));
+  ALOG_INF(PSTR("Sending WS data to %d clients"), client ? 1 : tkr_anim->websocket_lights->count());
   if (client) {
-    ALOG_INF(PSTR("to a single client."));
     client->text(std::move(buffer));
   } else {
-    ALOG_INF(PSTR("to multiple clients."));
     tkr_anim->websocket_lights->textAll(std::move(buffer));
   }
 
@@ -4927,8 +4951,6 @@ void mAnimatorLight::WebPage_Root_AddHandlers()
   AddURLtoList(PM_URL_PLAYLIST_VIEWER, HTTP_GET);
 
 
-
-  #ifdef ENABLE_FEATURE_LIGHTING__WEBSOCKETS
   #ifdef ENABLE_FEATURE_LIGHTING__2D_MATRIX
   SPGM_CTR(PM_URL_LIVEVIEW2D) "/liveview2D";
   tkr_web->server->on(PM_URL_LIVEVIEW2D, HTTP_GET, [](AsyncWebServerRequest *request){
@@ -4936,7 +4958,7 @@ void mAnimatorLight::WebPage_Root_AddHandlers()
   });
   AddURLtoList(PM_URL_LIVEVIEW2D, HTTP_GET);
   #endif
-  #endif
+
 
   SPGM_CTR(PM_URL_LIVEVIEW) "/liveview";
   tkr_web->server->on(PM_URL_LIVEVIEW, HTTP_GET, [](AsyncWebServerRequest *request){
@@ -4946,18 +4968,9 @@ void mAnimatorLight::WebPage_Root_AddHandlers()
   
   #ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
   SPGM_CTR(PM_URL_VIRTUALVIEW) "/lights/virtualview";
-
   tkr_web->server->on(PM_URL_VIRTUALVIEW, HTTP_GET, [](AsyncWebServerRequest *request){
-    tkr_web->handleStaticContent(
-      request,
-      "",
-      200,
-      FPSTR(CONTENT_TYPE_HTML),
-      PAGE_virtualview,
-      PAGE_virtualview_length
-    );
+    tkr_web->handleStaticContent(request, "", 200, FPSTR(CONTENT_TYPE_HTML), PAGE_virtualview, PAGE_virtualview_length);
   });
-
   AddURLtoList(PM_URL_VIRTUALVIEW, HTTP_GET);
   #endif
 

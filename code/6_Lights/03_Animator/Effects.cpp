@@ -299,83 +299,72 @@ static const char PM_EFFECT_DESCRI__BANDS_PALETTE_SEGWIDTH[] PROGMEM =
  * transition duration is the static hold time.
  *
  * Palette and setting changes are blended by the segment transition system.
+ * Effect-owned transitions are started once per effect period, independently
+ * of live palette regeneration.
  *******************************************************************************************************************************************************************************************************************/
 void mAnimatorLight::EffectAnim__Gradient_Palette_SegWidth()
 {
   const uint16_t seglen = SEGLEN;
-
   if (seglen == 0) return;
+
+  // Effect-owned transition scheduling. RA controls cycle time, SX controls blend time.
+  // PalIX independently controls when the live palette is regenerated.
+  const uint32_t now_ms = millis();
+  const uint16_t period_ms = SEGMENT.cycle_time__rate_ms;
+
+  if (SEGMENT.call == 0) SEGMENT.step = now_ms + period_ms;
+  else if (period_ms > 0 && static_cast<int32_t>(now_ms - SEGMENT.step) >= 0)
+  {
+    if (!SEGMENT.isInTransition()) SEGMENT.startPeriodTransition(true);
+    SEGMENT.step = now_ms + period_ms;
+  }
 
   const uint8_t width_control = SEGMENT.custom1;
 
   // Minimum repeated gradient width is approximately 5% of the segment.
   uint16_t minimum_width = (seglen * 5U + 99U) / 100U;
-
   if (minimum_width < 1U) minimum_width = 1U;
   if (minimum_width > seglen) minimum_width = seglen;
 
   // C1 maps the gradient width from approximately 5% to the full segment.
-  uint16_t repeat_length =
-    minimum_width +
-    ((static_cast<uint32_t>(seglen - minimum_width) * width_control) / 255U);
-
+  uint16_t repeat_length = minimum_width + ((static_cast<uint32_t>(seglen - minimum_width) * width_control) / 255U);
   if (repeat_length < 1U) repeat_length = 1U;
   if (repeat_length > seglen) repeat_length = seglen;
 
-  const bool wrap_mode = SEGMENT.check1
-    ? PALETTE_WRAP_HARDEDGE
-    : PALETTE_WRAP_SMOOTH;
+  const bool wrap_mode = SEGMENT.check1 ? PALETTE_WRAP_HARDEDGE : PALETTE_WRAP_SMOOTH;
 
   for (uint16_t pixel = 0; pixel < seglen; ++pixel)
   {
     uint16_t palette_position;
 
-    if (repeat_length >= seglen)
-    {
-      // One gradient spans the complete segment.
-      palette_position = pixel;
-    }
-    else if (repeat_length == 1U)
-    {
-      palette_position = 0;
-    }
+    if (repeat_length >= seglen) palette_position = pixel;
+    else if (repeat_length == 1U) palette_position = 0;
     else
     {
-      // Scale the current position within the repeated gradient to the
-      // complete segment range expected by PALETTE_INDEX__IS_SEGLEN_RANGE.
+      // Scale repeated-gradient position into the full segment palette-index range.
       const uint16_t position_in_repeat = pixel % repeat_length;
-
-      palette_position = static_cast<uint16_t>(
-        (static_cast<uint32_t>(position_in_repeat) * (seglen - 1U)) /
-        (repeat_length - 1U)
-      );
+      palette_position = static_cast<uint16_t>((static_cast<uint32_t>(position_in_repeat) * (seglen - 1U)) / (repeat_length - 1U));
     }
 
-    const uint32_t colour = SEGMENT.GetPaletteColour(
-      palette_position,
-      PALETTE_INDEX__IS_SEGLEN_RANGE,
-      PALETTE_MODE__FORCE_GRADIENT,
-      wrap_mode
-    );
-
+    const uint32_t colour = SEGMENT.GetPaletteColour(palette_position, PALETTE_INDEX__IS_SEGLEN_RANGE, PALETTE_MODE__FORCE_GRADIENT, wrap_mode);
     SEGMENT.setPixelColor(pixel, colour);
   }
 }
 static const char PM_EFFECT_CONFIG__GRADIENT_PALETTE_SEGWIDTH[] PROGMEM =
 "Gradient@"                                    // Name
-"!,,Width,,,Hard edge,,,!,"                 // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
-";"                                            // ----------------------------------------- Sliders/SegCols
+"!,,Width,,,Hard edge,,,!,"                    // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
+";"                                            // Sliders/SegCols
 "!,!,!,!,!"                                    // Segment Colour Names
-";"                                            // ----------------------------------------- SegCols/PalPicker
+";"                                            // SegCols/PalPicker
 "!"                                            // Palette picker (primary)
-";"                                            // ----------------------------------------- PalPicker/is1D2D
+";"                                            // PalPicker/is1D2D
 "1"                                            // Icon flags
-";"                                            // ----------------------------------------- is1D2D/Defaults
+";"                                            // is1D2D/Defaults
 "sx=127,"                                      // Transition occupies approximately half the effect period
 "c1=255,"                                      // Default gradient width: full segment
 "o1=0,"                                        // Smooth repeat boundary
 "ep=10000"                                     // Complete effect period
-;                                              // End
+;
 static const char PM_EFFECT_DESCRI__GRADIENT_PALETTE_SEGWIDTH[] PROGMEM =
 "Displays the active palette as a continuous gradient.\n\r"
 "Discrete palettes are interpolated between their colour entries.\n\r"
@@ -9154,6 +9143,139 @@ static const char PM_EFFECT_DESCRI__TRICOLOR_WIPE[] PROGMEM =
 
 
 /*******************************************************************************************************************************************************************************************************************
+ * @description : Tri-Palette Wipe
+ *
+ * Wipes three colours across the segment in sequence, repeating continuously.
+ * Each complete wipe replaces the preceding colour across the segment.
+ *
+ * COLOUR SOURCES
+ *   - Slot 1 : Primary palette.
+ *   - Slot 2 : SEGCOLOR(0), or Palette2 when O2 is enabled.
+ *   - Slot 3 : SEGCOLOR(1), used as the third/background colour.
+ *
+ * O1 controls palette iteration:
+ *   - Disabled : Always use the first colour from each palette.
+ *   - Enabled  : Advance palette colour indices after each three-wipe cycle.
+ *
+ * O2 controls the secondary palette:
+ *   - Disabled : Slot 2 uses SEGCOLOR(0).
+ *   - Enabled  : Slot 2 uses Palette2.
+ *
+ * Discrete palettes iterate through their actual colour entries.
+ * CRGB16 palettes iterate through 16 evenly spaced palette positions.
+ * Primary and secondary palette indices wrap independently.
+ *
+ * SX controls the proportion of each effect period occupied by the wipe:
+ *   - 0   : Wipe occupies the complete period.
+ *   - 255 : Immediate replacement.
+ *   - 1..254 : Wipe followed by a static hold.
+ *
+ * EP defines the complete duration of one wipe. Three wipes form one
+ * complete colour cycle. PALIX remains independent for live palettes.
+ *
+ * STATE
+ *   - aux3 : Effect cycle start timestamp.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__TriPalette_Wipe()
+{
+  const uint16_t seglen = SEGLEN;
+  if (seglen == 0 || SEGMENT.palette_loaded == nullptr) return;
+
+  const bool cycle_palette_colours = SEGMENT.check1;
+  const bool use_palette2 = SEGMENT.check2;
+  if (use_palette2 && !SEGMENT.EnsurePalette2Loaded(SEGMENT.palette2_id)) return;
+
+  const uint32_t now_ms = effect_start_time;
+  const uint32_t period_ms = max<uint32_t>(1UL, SEGMENT.get_effect_period());
+  if (SEGMENT.call == 0) SEGMENT.aux3 = now_ms;
+
+  // Calculate the current wipe phase and the palette cycle index.
+  const uint32_t elapsed_ms = now_ms - SEGMENT.aux3;
+  const uint32_t wipe_number = elapsed_ms / period_ms;
+  const uint8_t wipe_phase = static_cast<uint8_t>(wipe_number % 3U);
+  const uint32_t palette_cycle = cycle_palette_colours ? wipe_number / 3U : 0U;
+  const uint32_t within_ms = elapsed_ms % period_ms;
+
+  // SX determines the moving-wipe duration and the remaining static hold.
+  const uint32_t wipe_duration_ms = (period_ms * static_cast<uint32_t>(255U - SEGMENT.speed)) / 255U;
+  const uint16_t wipe_pixels = wipe_duration_ms == 0 ? seglen : static_cast<uint16_t>((static_cast<uint64_t>(min<uint32_t>(within_ms, wipe_duration_ms)) * seglen) / wipe_duration_ms);
+
+  // Select a palette colour by index, using 16 samples for CRGB16 palettes.
+  const auto sample_primary = [&](uint32_t cycle) -> uint32_t
+  {
+    const bool crgb16 = SEGMENT.palette_loaded->runtime_type == mPaletteLoaded::PALETTE_RUNTIME__CRGB16;
+    const uint16_t count = crgb16 ? 16U : max<uint16_t>(1U, SEGMENT.palette_loaded->colours_in_palette);
+    const uint16_t index = static_cast<uint16_t>(cycle % count);
+    if (crgb16) return SEGMENT.GetPaletteColour(static_cast<uint16_t>((static_cast<uint32_t>(index) * 255U) / (count - 1U)), PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_SMOOTH);
+    return SEGMENT.GetPaletteColour(index, PALETTE_INDEX__IS_EXACT_COLOUR, PALETTE_MODE__FORCE_DISCRETE, PALETTE_WRAP_HARDEDGE);
+  };
+
+  const auto sample_secondary = [&](uint32_t cycle) -> uint32_t
+  {
+    if (!use_palette2) return SEGCOLOR(0);
+    const bool crgb16 = SEGMENT.palette2_loaded->runtime_type == mPaletteLoaded::PALETTE_RUNTIME__CRGB16;
+    const uint16_t count = crgb16 ? 16U : max<uint16_t>(1U, SEGMENT.palette2_loaded->colours_in_palette);
+    const uint16_t index = static_cast<uint16_t>(cycle % count);
+    if (crgb16) return SEGMENT.GetPalette2Colour(static_cast<uint16_t>((static_cast<uint32_t>(index) * 255U) / (count - 1U)), PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_SMOOTH);
+    return SEGMENT.GetPalette2Colour(index, PALETTE_INDEX__IS_EXACT_COLOUR, PALETTE_MODE__FORCE_DISCRETE, PALETTE_WRAP_HARDEDGE);
+  };
+
+  // Resolve the previous and incoming colours for this wipe.
+  uint32_t previous_colour;
+  uint32_t incoming_colour;
+
+  switch (wipe_phase)
+  {
+    case 0:
+      previous_colour = SEGCOLOR(1);
+      incoming_colour = sample_primary(palette_cycle);
+      break;
+
+    case 1:
+      previous_colour = sample_primary(palette_cycle);
+      incoming_colour = sample_secondary(palette_cycle);
+      break;
+
+    default:
+      previous_colour = sample_secondary(palette_cycle);
+      incoming_colour = SEGCOLOR(1);
+      break;
+  }
+
+  // Paint the incoming colour progressively from the start of the segment.
+  for (uint16_t pixel = 0; pixel < seglen; ++pixel) SEGMENT.setPixelColor(pixel, pixel < wipe_pixels ? incoming_colour : previous_colour);
+}
+
+static const char PM_EFFECT_CONFIG__TRIPALETTE_WIPE[] PROGMEM =
+"Tri-Palette Wipe@"                             // Name
+"Wipe Speed,!,,,,Cycle Colours,Use Palette2,,!," // 10 fields after '@': 1sx,2ix,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
+";"
+"Slot 2,Background"                             // Segment Colour Names
+";"
+"!"                                             // Primary palette picker
+";"
+"1p"                                            // 1D icon, dual palette
+";"
+"paln=IceCream Floats,"
+"pal2=Cold White,"
+"sx=0,"
+"o1=1,"
+"o2=0,"
+"ep=3000"
+;
+
+static const char PM_EFFECT_DESCRI__TRIPALETTE_WIPE[] PROGMEM =
+"Three sequential wipes using palette and segment colours.\n\r"
+"Slot 1: Primary palette\n\r"
+"Slot 2: SEGCOLOR(0), or Palette2 when enabled\n\r"
+"Slot 3: SEGCOLOR(1), background colour\n\r"
+"O1: Cycle palette colours after each three-wipe sequence\n\r"
+"O2: Enable Palette2 for slot 2\n\r"
+"SX: Proportion of EP spent wiping\n\r"
+"EP: Complete duration of each wipe";
+
+
+/*******************************************************************************************************************************************************************************************************************
  * @description : Tri-Color Fade — continuously crossfades C0→C1→C2→C0 while preserving palette accents along the strip.
  *
  * Controls
@@ -9788,7 +9910,7 @@ static const char PM_EFFECT_DESCRI__COLORWAVES[] PROGMEM =
  *
  * Behavior
  *   • A base phase (stp) advances with time; each pixel offsets that phase by its index to form stripes.
- *   • Brightness per pixel = sin8(tempo) with a slight per-pixel offset, producing moving/“breathing” stripes.
+ *   • Brightness per pixel = sin8_t(tempo) with a slight per-pixel offset, producing moving/“breathing” stripes.
  *   • Colors are read from the active palette using (phase + index*2) as the palette index.
  *
  * Implementation
@@ -12693,7 +12815,7 @@ static const char PM_EFFECT_DESCRI__FILLNOISE8[] PROGMEM =
  * @description : 16-bit Perlin noise with moving XY offsets and Z-time evolution; index is sine-warped for smoother palette travel.
  *                Mapping
  *                  • real_x = (i + shift_x)*scale, real_y = (i + shift_y)*scale, real_z = step
- *                  • noise = inoise16(x,y,z) >> 8; index = sin8(noise*3)
+ *                  • noise = inoise16(x,y,z) >> 8; index = sin8_t(noise*3)
  *                Controls
  *                  • SX speeds step (Z) advance; higher SX = faster flow.
  *                Look
@@ -12742,7 +12864,7 @@ static const char PM_EFFECT_DESCRI__NOISE16_1[] PROGMEM =
  * @description : 16-bit Perlin noise scrolling along X only; brightness derives from noise, and the palette index is sine-warped for smooth bands.
  *                Mapping
  *                  • real_x = (i + t)*scale, z fixed, y=0
- *                  • noise = inoise16(x,0,4223)>>8; index = sin8(noise*3); bri = noise
+ *                  • noise = inoise16(x,0,4223)>>8; index = sin8_t(noise*3); bri = noise
  *                Controls
  *                  • SX directly increases t advance (faster scroll at higher SX).
  * @note        : Converted from WLED Effects "mode_noise16_2".
@@ -12785,7 +12907,7 @@ static const char PM_EFFECT_DESCRI__NOISE16_2[] PROGMEM =
  * @description : 16-bit Perlin noise with fixed XY offsets and rapidly advancing Z; yields twitchier, sparkly flow.
  *                Mapping
  *                  • real_x = (i+4223)*scale, real_y = (i+1234)*scale, real_z = step*8
- *                  • noise = inoise16(x,y,z)>>8; index = sin8(noise*3); bri = noise
+ *                  • noise = inoise16(x,y,z)>>8; index = sin8_t(noise*3); bri = noise
  *                Controls
  *                  • SX drives step strongly (higher SX = brisk evolution).
  * @note        : Converted from WLED Effects "mode_noise16_3".
@@ -21850,8 +21972,8 @@ static const char PM_EFFECT_DESCRI__2D__GAME_OF_LIFE[] PROGMEM =
  *                spatial frequencies are driven by X/Y scale controls and whose phase evolves
  *                over time. Each pixel (x,y) is palette-mapped from:
  *
- *                    idx = sin8( cos8( x * SX/16 + t/3 )
- *                               + sin8( y * IX/16 + t/4 )
+ *                    idx = sin8_t( cos8( x * SX/16 + t/3 )
+ *                               + sin8_t( y * IX/16 + t/4 )
  *                               + t )
  *
  *                where t advances with a time divisor from C3. The result is a flowing,
@@ -22100,7 +22222,7 @@ static const char PM_EFFECT_DESCRI__2D__JULIA[] PROGMEM =
  *   • Phase/time: `phase` advances with real time and `C3` (Phase speed) so the curve
  *     rotates/evolves smoothly.
  *   • Points: For i = 0..255, we compute:
- *       x = sin8( phase/2 + (i * SX)/32 )
+ *       x = sin8_t( phase/2 + (i * SX)/32 )
  *       y = cos8( phase/2 + i*2 )
  *     then map them into integer pixel coords [0..cols-1], [0..rows-1] with rounding.
  *     Each point is colored from the active palette using an index that drifts with time.
@@ -22604,7 +22726,7 @@ static const char PM_EFFECT_DESCRI__2D__POLAR_LIGHTS[] PROGMEM =
  *     1) The whole matrix is gently faded toward black (trail persistence).
  *     2) A timebase ‘a’ (scaled by Speed) generates:
  *          x = (a / 14) % cols                // slow, stepwise horizontal motion
- *          y = f(a) = sin8(a*5)+sin8(a*4)+sin8(a*2)  // combined vertical wave
+ *          y = f(a) = sin8_t(a*5)+sin8_t(a*4)+sin8_t(a*2)  // combined vertical wave
  *          y is then mapped into 0..rows-1.
  *     3) The dot is colored from the active palette by its vertical position (y),
  *        producing a color banding from top to bottom.
@@ -22672,12 +22794,12 @@ static const char PM_EFFECT_DESCRI__2D__PULSER[] PROGMEM =
  * @how-it-works :
  *   - Timebase:
  *       t1 = effect_start_time / (257 - SX)
- *       t2 = sin8(t1) / 2        (slower, phase-coupled)
+ *       t2 = sin8_t(t1) / 2        (slower, phase-coupled)
  *   - Per-dot offsets:
  *       For i in [0..12]:
  *         phase = i * (IX / 8)
- *         x = map( sin8(t1 + phase), 0..255 -> 0..(cols-1) )
- *         y = map( sin8(t2 + phase), 0..255 -> 0..(rows-1) )
+ *         x = map( sin8_t(t1 + phase), 0..255 -> 0..(cols-1) )
+ *         y = map( sin8_t(t2 + phase), 0..255 -> 0..(rows-1) )
  *         color = palette index evenly across 0..255
  *   - Trails:
  *       fadeToBlackBy( (C1 >> 3) + (CB1 ? 24 : 0) )
@@ -22896,7 +23018,7 @@ static const char PM_EFFECT_DESCRI__2D__SUN_RADIATION[] PROGMEM =
  * @description : Weaves two moving sine “cloths” (one by X, one by Y) and adds them additively to form a tartan/plaid pattern.
  *
  *   How it works
- *   • Horizontal banding: hue = x * slow_osc + offsetY; brightness comes from sin8(x * SX + offsetX), then optionally “sharpened”
+ *   • Horizontal banding: hue = x * slow_osc + offsetY; brightness comes from sin8_t(x * SX + offsetX), then optionally “sharpened”
  *     by multiplying brightness against itself ‘Sharpness’ times to narrow the lines.
  *   • Vertical banding: same idea, but using y with IX as the scaler and offsetX for phase.
  *   • The two passes are added to the pixel (first set, then add), so crossings appear brighter and richer.
@@ -24704,7 +24826,868 @@ static const char PM_EFFECT_CONFIG__2D__WAVING_CELL[] PROGMEM =
 static const char PM_EFFECT_DESCRI__2D__WAVING_CELL[] PROGMEM =
 "2D interference waving cells\n\r"
 "SX: speed  |  IX: blur  |  C1: X amp  |  C2: Y amp  |  C3: Y cos amp  |  CB2: flow toggle";
+
+/*******************************************************************************************************************************************************************************************************************
+ * @function    : EffectAnim__2D__HaloSparkle
+ * @description : Independent sparkling pixels with optional two-dimensional spatial halos over a configurable palette background.
+ *
+ * Each pixel can independently generate a sparkle that appears at full
+ * colour brightness and gradually fades to the background.
+ * Sparkles remain stationary throughout their lifetime.
+ *
+ * An optional 2D halo illuminates the four directly neighbouring pixels.
+ * Halo brightness follows the sparkle's decay and is independently adjustable.
+ *
+ * The background is generated from Palette1 along either the horizontal
+ * or vertical matrix axis. A configurable number of palette repetitions
+ * can be displayed across that axis.
+ *
+ * Discrete palettes may optionally be forced into gradient interpolation.
+ * This applies consistently to the background, sparkle and halo colours.
+ *
+ * Speed     : Sparkle fading speed
+ * Intensity : Sparkle generation density
+ * Custom1   : Background brightness (0-255)
+ * Custom2   : Surrounding halo strength (0-255)
+ * Custom3   : Palette repetitions (0-31, where 0 and 1 mean one repeat)
+ * Check1    : Enable spatial halo around each sparkle
+ * Check2    : Force gradient interpolation for discrete palettes
+ * Check3    : Use vertical instead of horizontal palette mapping
+ *
+ * Palette 0 : Built-in neutral blue-white gradient with white sparkles
+ * Palette 1+: All colours obtained from SEGMENT.GetPaletteColour()
+ *
+ * Sparkle peak brightness is always 255 and is not limited by Custom1.
+ * Each sparkle maintains its own fading state in a per-pixel buffer.
+ * The effect uses the normal PulSar frame scheduler.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__2D__HaloSparkle()
+{
+  if (!isMatrix || !SEGMENT.is2D()) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  const uint16_t cols = SEG_W;
+  const uint16_t rows = SEG_H;
+  if (!cols || !rows) return;
+
+  const size_t data_size = (size_t)cols * rows;
+  if (!SEGENV.allocateData(data_size)) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  uint8_t* sparkles = reinterpret_cast<uint8_t*>(SEGENV.data);
+  if (SEGENV.call == 0) {
+    memset(sparkles, 0, data_size);
+    SEGMENT.fill(BLACK);
+  }
+
+  const uint8_t fade_step = 2 + (SEGMENT.speed >> 3);
+  const uint8_t spawn_chance = SEGMENT.intensity >> 3;
+  const uint8_t background_brightness = SEGMENT.custom1;
+  const uint8_t halo_strength = SEGMENT.custom2;
+  const uint8_t repetitions = max<uint8_t>(1, min<uint8_t>(31, SEGMENT.custom3));
+  const bool enable_halo = SEGMENT.check1;
+  const bool force_gradient = SEGMENT.check2;
+  const bool vertical_gradient = SEGMENT.check3;
+  const bool use_palette = SEGMENT.palette_id != 0;
+  const uint8_t palette_mode = force_gradient ? PALETTE_MODE__FORCE_GRADIENT : PALETTE_MODE__DEFAULT;
+  const uint16_t axis_length = vertical_gradient ? rows : cols;
+
+  // Map each position onto one of the repeated 0-255 palette cycles.
+  auto palette_index_at = [&](uint16_t x, uint16_t y) -> uint8_t {
+    const uint16_t position = vertical_gradient ? y : x;
+    return (uint8_t)(((uint32_t)position * repetitions * 256UL / axis_length) & 0xFFU);
+  };
+
+  // Palette 0 provides a neutral built-in gradient.
+  // All other palettes use the existing palette system.
+  auto palette_colour = [&](uint8_t index) -> uint32_t {
+    if (use_palette) return SEGMENT.GetPaletteColour(index, PALETTE_INDEX__IS_255_RANGE, palette_mode, PALETTE_WRAP_HARDEDGE);
+
+    const uint8_t section = index >> 6;
+    const uint8_t blend = (index & 63U) * 4U;
+
+    uint32_t a;
+    uint32_t b;
+
+    if (section == 0) {
+      a = RGBW32(25, 45, 95, 0);
+      b = RGBW32(45, 115, 190, 0);
+    } else if (section == 1) {
+      a = RGBW32(45, 115, 190, 0);
+      b = RGBW32(100, 175, 235, 0);
+    } else if (section == 2) {
+      a = RGBW32(100, 175, 235, 0);
+      b = RGBW32(165, 205, 245, 0);
+    } else {
+      a = RGBW32(165, 205, 245, 0);
+      b = RGBW32(25, 45, 95, 0);
+    }
+
+    return force_gradient ? color_blend(a, b, blend) : a;
+  };
+
+  // Rebuild the background with independently selectable orientation,
+  // number of repetitions and gradient blending mode.
+  for (uint16_t y = 0; y < rows; y++)
+  {
+    for (uint16_t x = 0; x < cols; x++)
+    {
+      const uint8_t index = palette_index_at(x, y);
+      const uint32_t colour = palette_colour(index);
+      SEGMENT.setPixelColorXY(x, y, color_blend(BLACK, colour, background_brightness));
+    }
+  }
+
+  // Update the independently fading sparkle brightness values.
+  // Newly spawned sparkles always begin at maximum brightness.
+  for (uint16_t y = 0; y < rows; y++)
+  {
+    for (uint16_t x = 0; x < cols; x++)
+    {
+      const size_t index = (size_t)y * cols + x;
+
+      if (sparkles[index] > fade_step) sparkles[index] -= fade_step;
+      else sparkles[index] = 0;
+
+      if (sparkles[index] == 0 && hw_random16(4096) < spawn_chance) {
+        sparkles[index] = 255;
+      }
+    }
+  }
+
+  // Render optional 2D halos before the bright sparkle centres.
+  // Each halo inherits the originating sparkle's palette colour.
+  if (enable_halo && halo_strength)
+  {
+    for (uint16_t y = 0; y < rows; y++)
+    {
+      for (uint16_t x = 0; x < cols; x++)
+      {
+        const uint8_t brightness = sparkles[(size_t)y * cols + x];
+        if (!brightness) continue;
+
+        const uint8_t halo_brightness = ((uint32_t)brightness * halo_strength / 255U) / 4U;
+        if (!halo_brightness) continue;
+
+        const uint8_t index = palette_index_at(x, y);
+        const uint32_t colour = use_palette ? palette_colour(index) : RGBW32(235, 245, 255, 0);
+        const uint32_t halo_colour = color_blend(BLACK, colour, halo_brightness);
+
+        if (x > 0) SEGMENT.addPixelColorXY(x - 1, y, halo_colour);
+        if (x + 1 < cols) SEGMENT.addPixelColorXY(x + 1, y, halo_colour);
+        if (y > 0) SEGMENT.addPixelColorXY(x, y - 1, halo_colour);
+        if (y + 1 < rows) SEGMENT.addPixelColorXY(x, y + 1, halo_colour);
+      }
+    }
+  }
+
+  // Render sparkle centres last, keeping them brighter than their halos.
+  // Custom1 affects only the background, never the sparkle peak colour.
+  for (uint16_t y = 0; y < rows; y++)
+  {
+    for (uint16_t x = 0; x < cols; x++)
+    {
+      const uint8_t brightness = sparkles[(size_t)y * cols + x];
+      if (!brightness) continue;
+
+      const uint8_t index = palette_index_at(x, y);
+      const uint32_t colour = palette_colour(index);
+      const uint32_t sparkle_colour = use_palette ? colour : RGBW32(255, 255, 255, 0);
+      const uint32_t background_colour = color_blend(BLACK, colour, background_brightness);
+
+      SEGMENT.setPixelColorXY(x, y, color_blend(background_colour, sparkle_colour, brightness));
+    }
+  }
+}
+
+static const char PM_EFFECT_CONFIG__2D__HALO_SPARKLE[] PROGMEM =
+"Halo Sparkle@"
+"Fade Speed,Density,Background,Halo Strength,Repeats,Halo,Force Gradient,Vertical,,!"
+";"
+""
+";"
+"!"
+";"
+"2"
+";"
+"sx=127,ix=100,c1=40,c2=100,c3=3,o1=1,o2=1,o3=0,ep=20";
+
+#ifdef ENABLE_EFFECT_DESCRIPTIONS
+static const char PM_EFFECT_DESCRI__2D__HALO_SPARKLE[] PROGMEM =
+"Independent sparkling pixels with optional 2D surrounding glow.\n\r"
+"Sparkles appear at full colour brightness and gradually fade.\n\r"
+"Optional halos illuminate the four directly neighbouring pixels.\n\r"
+"The background supports repeated horizontal or vertical palette gradients.\n\r"
+"SX: Sparkle fading speed\n\r"
+"IX: Sparkle generation density\n\r"
+"C1: Background brightness only (0-255)\n\r"
+"C2: Surrounding halo strength (0-255)\n\r"
+"C3: Number of palette repetitions (0-31, 0 and 1 = one repeat)\n\r"
+"O1: Enable surrounding 2D halo\n\r"
+"O2: Force gradient interpolation for discrete palettes\n\r"
+"O3: Vertical gradient instead of horizontal\n\r"
+"Palette 0: Built-in neutral blue-white gradient with white sparkles\n\r"
+"Palette 1+: Selected palette controls background, sparkle and halo colours\n\r"
+"Sparkle peak brightness is independent of background brightness";
 #endif
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @function    : EffectAnim__2D__ForkLightning
+ * @description : Two-dimensional branching lightning strikes with irregular paths, flickering cores and fading afterglow.
+ *
+ * Lightning originates at the upper edge of the matrix and propagates downwards.
+ * Each strike follows a deterministic jagged path reconstructed from its seed.
+ * Random horizontal branches extend from the main lightning channel.
+ *
+ * Multiple independent strikes may coexist across the matrix.
+ * Lightning cores remain brighter than their surrounding branches.
+ * Each strike flickers during its lifetime and fades progressively.
+ * Previous illumination is retained as a fading afterglow.
+ *
+ * Speed     : Flash duration (higher = shorter strikes)
+ * Intensity : Lightning generation frequency
+ * Custom1   : Horizontal branching frequency
+ * Custom2   : Afterglow persistence
+ * Custom3   : Horizontal displacement strength (0-31)
+ * Check2    : Enable Palette2 for the lightning core
+ *
+ * Palette 0 : Built-in electric-blue branches with a bright white core
+ * Palette 1+: Palette1 supplies lightning core and branch colours
+ * Palette2  : Optionally overrides the lightning core when Check2 is enabled
+ *
+ * Lightning geometry is independent of the selected palette.
+ * No dependencies on the specialised Ice and Snow effects.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__2D__ForkLightning()
+{
+  if (!isMatrix || !SEGMENT.is2D()) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  const uint16_t cols = SEG_W;
+  const uint16_t rows = SEG_H;
+  if (!cols || !rows) return;
+
+  struct LightningStrike {
+    uint16_t x;
+    uint8_t seed;
+    uint8_t colour;
+    uint8_t age;
+    uint8_t duration;
+    uint8_t active;
+  };
+
+  const uint8_t max_strikes = 4;
+  const size_t data_size = max_strikes * sizeof(LightningStrike);
+  if (!SEGENV.allocateData(data_size)) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  LightningStrike* strikes = reinterpret_cast<LightningStrike*>(SEGENV.data);
+  if (SEGENV.call == 0) {
+    memset(strikes, 0, data_size);
+    SEGMENT.fill(BLACK);
+  }
+
+  const uint8_t flash_duration = 2 + ((255U - SEGMENT.speed) / 22U);
+  const uint8_t spawn_chance = 1 + (SEGMENT.intensity >> 3);
+  const uint8_t branching = SEGMENT.custom1;
+  const uint8_t afterglow_fade = 220 - ((uint16_t)SEGMENT.custom2 * 200U / 255U);
+  const uint8_t horizontal_spread = ((uint16_t)SEGMENT.custom3 * 8U) / 31U;
+  const bool use_palette = SEGMENT.palette_id != 0;
+  const bool palette2_ready = SEGMENT.check2 && SEGMENT.EnsurePalette2Loaded(SEGMENT.palette2_id);
+
+  // Preserve previous lightning illumination as a fading afterglow.
+  SEGMENT.fadeToBlackBy(afterglow_fade);
+
+  // Generate a new strike in the first available slot.
+  if (hw_random8() < spawn_chance)
+  {
+    for (uint8_t i = 0; i < max_strikes; i++)
+    {
+      LightningStrike& strike = strikes[i];
+      if (strike.active) continue;
+
+      strike.x = hw_random16(cols);
+      strike.seed = hw_random8();
+      strike.colour = hw_random8();
+      strike.age = 0;
+      strike.duration = flash_duration + hw_random8(3);
+      strike.active = 1;
+      break;
+    }
+  }
+
+  // Render each active lightning strike.
+  for (uint8_t i = 0; i < max_strikes; i++)
+  {
+    LightningStrike& strike = strikes[i];
+    if (!strike.active) continue;
+
+    if (strike.age >= strike.duration) {
+      strike.active = 0;
+      continue;
+    }
+
+    const uint8_t remaining = strike.duration - strike.age;
+    const uint8_t lifetime_brightness = ((uint16_t)remaining * 255U) / strike.duration;
+    const uint8_t flicker = hw_random8(2) ? 255 : 170;
+    const uint8_t brightness = ((uint16_t)lifetime_brightness * flicker) / 255U;
+
+    // Palette 0 uses dedicated lightning colours.
+    // Other palettes use the normal PulSar palette lookup.
+    uint32_t branch_colour;
+    uint32_t core_colour;
+
+    if (use_palette)
+    {
+      branch_colour = SEGMENT.GetPaletteColour(strike.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE);
+      core_colour = branch_colour;
+    }
+    else
+    {
+      if (strike.colour < 85) branch_colour = RGBW32(35, 90, 255, 0);
+      else if (strike.colour < 170) branch_colour = RGBW32(90, 155, 255, 0);
+      else branch_colour = RGBW32(165, 205, 255, 0);
+      core_colour = RGBW32(235, 245, 255, 0);
+    }
+
+    if (palette2_ready) {
+      core_colour = SEGMENT.GetPalette2Colour(strike.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE);
+    }
+
+    // Reconstruct a repeatable jagged path from the strike seed.
+    uint32_t random_state = (uint32_t)strike.seed + 1U;
+    int32_t x = strike.x;
+
+    for (uint16_t y = 0; y < rows; y++)
+    {
+      random_state = random_state * 1664525UL + 1013904223UL;
+      const uint8_t direction = (random_state >> 24) % 3U;
+      const int16_t shift = (direction == 0) ? -1 : (direction == 2) ? 1 : 0;
+
+      // Horizontal spread controls how frequently the main path changes columns.
+      if (((random_state >> 16) & 0xFFU) < (uint16_t)horizontal_spread * 28U) x += shift;
+      if (x < 0) x = 0;
+      if (x >= cols) x = cols - 1;
+
+      // Draw the lightning core at the current row.
+      const uint32_t core = color_blend(BLACK, core_colour, brightness);
+      SEGMENT.addPixelColorXY(x, y, core);
+
+      // Occasionally create short diagonal branches from the main path.
+      random_state = random_state * 1664525UL + 1013904223UL;
+      if (((random_state >> 24) & 0xFFU) < branching)
+      {
+        const int16_t branch_direction = (random_state & 1U) ? 1 : -1;
+        const uint8_t branch_length = 1 + ((random_state >> 8) % 4U);
+
+        for (uint8_t b = 1; b <= branch_length; b++)
+        {
+          const int32_t branch_x = x + branch_direction * b;
+          const int32_t branch_y = y + (b >> 1);
+          if (branch_x < 0 || branch_x >= cols || branch_y >= rows) break;
+
+          const uint8_t branch_brightness = ((uint16_t)brightness * (branch_length - b + 1U)) / (branch_length + 1U);
+          SEGMENT.addPixelColorXY(branch_x, branch_y, color_blend(BLACK, branch_colour, branch_brightness));
+        }
+      }
+    }
+
+    strike.age++;
+  }
+}
+
+static const char PM_EFFECT_CONFIG__2D__FORK_LIGHTNING[] PROGMEM =
+"Fork Lightning@"
+"Flash Speed,Frequency,Branching,Afterglow,Spread,,Pal2 Core,,,!"
+";"
+""
+";"
+"!"
+";"
+"2"
+";"
+"sx=180,ix=60,c1=90,c2=110,c3=16,o2=0,ep=20";
+
+#ifdef ENABLE_EFFECT_DESCRIPTIONS
+static const char PM_EFFECT_DESCRI__2D__FORK_LIGHTNING[] PROGMEM =
+"Random two-dimensional lightning strikes with irregular paths and branching.\n\r"
+"Lightning originates at the upper edge and propagates downwards.\n\r"
+"Individual strikes flicker and leave a fading afterglow.\n\r"
+"Short diagonal branches form along the main lightning channel.\n\r"
+"Multiple strikes can overlap across the matrix.\n\r"
+"SX: Flash speed (higher = shorter strike lifetime)\n\r"
+"IX: Lightning generation frequency\n\r"
+"C1: Horizontal branching frequency\n\r"
+"C2: Afterglow persistence\n\r"
+"C3: Horizontal displacement strength (0-31)\n\r"
+"O2: Use Palette2 for the lightning core\n\r"
+"Palette 0: Built-in blue branches and white lightning core\n\r"
+"Palette 1+: Selected Palette1 colours for branches and core\n\r"
+"Palette2: Optional lightning core colour when O2 is enabled";
+#endif
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @function    : EffectAnim__2D__AuroraCurtains
+ * @description : Flowing aurora curtains formed from overlapping colour waves and smoothly varying brightness.
+ *
+ * Multiple sine-wave fields create broad, layered curtains across the matrix.
+ * Horizontal propagation combines with vertical wave distortion to produce
+ * gently bending curtains rather than a uniform scrolling gradient.
+ *
+ * Three overlapping waves contribute to each pixel's brightness.
+ * Their relative phases vary over time, creating moving regions of
+ * illumination that resemble aurora curtains.
+ *
+ * Palette colours also vary spatially and temporally, allowing different
+ * colour bands to move through the illuminated regions.
+ *
+ * Speed     : Horizontal curtain flow speed
+ * Intensity : Overall brightness
+ * Custom1   : Curtain width
+ * Custom2   : Vertical wave distortion
+ * Custom3   : Number of horizontal colour bands (1-6)
+ * Check2    : Reverse horizontal flow direction
+ *
+ * Palette1 supplies all curtain colours.
+ * Requires a 2D matrix but does not depend on the Ice and Snow effects.
+ * Uses the normal PulSar effect scheduler.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__2D__AuroraCurtains()
+{
+  if (!isMatrix || !SEGMENT.is2D()) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  const uint16_t cols = SEG_W;
+  const uint16_t rows = SEG_H;
+  if (!cols || !rows) return;
+
+  if (SEGENV.call == 0) SEGENV.step = 0;
+
+  const uint8_t flow_speed = 1 + (SEGMENT.speed >> 5);
+  const uint8_t brightness = SEGMENT.intensity;
+  const uint8_t curtain_width = SEGMENT.custom1;
+  const uint8_t distortion = SEGMENT.custom2;
+  const uint8_t band_count = 1 + ((uint16_t)SEGMENT.custom3 * 5U / 31U);
+  const bool reverse = SEGMENT.check2;
+
+  SEGENV.step += flow_speed;
+  const uint8_t phase = (uint8_t)SEGENV.step;
+  const uint8_t phase2 = (uint8_t)(SEGENV.step >> 1);
+  const uint8_t width_scale = 2 + ((uint16_t)curtain_width * 14U / 255U);
+
+  for (uint16_t x = 0; x < cols; x++)
+  {
+    const uint8_t x_phase = ((uint32_t)x * band_count * 256U / cols);
+    const uint8_t flow_phase = reverse ? (uint8_t)(x_phase + phase) : (uint8_t)(x_phase - phase);
+    const uint8_t primary_wave = sin8_t(flow_phase);
+    const uint8_t secondary_wave = sin8_t((uint8_t)(flow_phase * 2U + phase2));
+    const uint8_t wave_height = (primary_wave >> 3) + (secondary_wave >> 4);
+
+    for (uint16_t y = 0; y < rows; y++)
+    {
+      const uint8_t y_phase = ((uint32_t)y * 256U / rows);
+      const uint8_t vertical_wave = sin8_t((uint8_t)(y_phase + phase2 + x_phase));
+      const uint8_t bend = ((int16_t)vertical_wave - 128) * distortion / 255;
+      const uint8_t curtain_phase = (uint8_t)(flow_phase + y_phase / width_scale + bend + wave_height);
+
+      // Combine three differently phased curtains into a smooth envelope.
+      const uint8_t curtain1 = sin8_t(curtain_phase);
+      const uint8_t curtain2 = sin8_t((uint8_t)(curtain_phase + 85U + phase2));
+      const uint8_t curtain3 = sin8_t((uint8_t)(curtain_phase + 170U - phase2));
+
+      // Curtain brightness decreases gradually towards the lower edge.
+      const uint8_t envelope = ((uint16_t)curtain1 * 3U + curtain2 + curtain3) / 5U;
+      const uint8_t vertical_brightness = 255U - ((uint32_t)y * 100U / rows);
+      const uint8_t pixel_brightness = ((uint32_t)envelope * vertical_brightness * brightness) / 65025U;
+
+      // Palette colours move independently of the brightness envelope.
+      const uint8_t palette_index = (uint8_t)(x_phase + y_phase / 3U + phase2 + secondary_wave / 4U);
+      const uint32_t colour = SEGMENT.GetPaletteColour(palette_index, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE);
+
+      SEGMENT.setPixelColorXY(x, y, color_blend(BLACK, colour, pixel_brightness));
+    }
+  }
+}
+
+static const char PM_EFFECT_CONFIG__2D__AURORA_CURTAINS[] PROGMEM =
+"Aurora Curtains@"
+"Flow Speed,Brightness,Width,Distortion,Bands,,Reverse,,,!"
+";"
+""
+";"
+"!"
+";"
+"2"
+";"
+"sx=100,ix=180,c1=160,c2=100,c3=12,o2=0,ep=20";
+
+#ifdef ENABLE_EFFECT_DESCRIPTIONS
+static const char PM_EFFECT_DESCRI__2D__AURORA_CURTAINS[] PROGMEM =
+"Flowing aurora curtains formed from overlapping colour waves.\n\r"
+"Three layered waves create broad areas of smoothly varying brightness.\n\r"
+"Horizontal movement combines with vertical distortion to bend the curtains.\n\r"
+"Palette colours shift independently of the brightness waves.\n\r"
+"No falling particles or independent column activation.\n\r"
+"SX: Horizontal curtain flow speed\n\r"
+"IX: Overall curtain brightness\n\r"
+"C1: Curtain width\n\r"
+"C2: Vertical wave distortion\n\r"
+"C3: Number of horizontal colour bands (1-6)\n\r"
+"O2: Reverse horizontal flow direction\n\r"
+"Palette1: Aurora curtain colours";
+#endif
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @function    : EffectAnim__2D__FallingComets
+ * @description : Independently falling comets with configurable diagonal movement, fading tails and persistent afterglow.
+ *
+ * Multiple comets originate above the upper edge of the matrix and travel
+ * downwards with individually selected positions, velocities and colours.
+ *
+ * Each comet has a bright leading pixel followed by a progressively fading
+ * tail. Horizontal velocity may be enabled to produce diagonal trajectories.
+ * The tail follows the comet's direction of travel rather than remaining
+ * restricted to a single matrix column.
+ *
+ * Previously illuminated pixels gradually fade, producing an additional
+ * persistent afterglow behind each comet's moving tail.
+ *
+ * Comets are generated independently and removed after leaving the matrix.
+ * The maximum number of simultaneous comets scales with matrix width,
+ * with an upper limit of 32 active particles.
+ *
+ * Speed     : Comet falling velocity
+ * Intensity : Comet generation density
+ * Custom1   : Maximum moving tail length (2-12 pixels)
+ * Custom2   : Afterglow fade rate
+ * Custom3   : Horizontal movement strength (0-31)
+ * Check2    : Reverse horizontal movement direction
+ *
+ * Palette1 supplies all comet colours.
+ * All colours are obtained through SEGMENT.GetPaletteColour().
+ *
+ * Requires a 2D matrix.
+ * Uses the normal PulSar effect scheduler.
+ * No dependencies on the specialised Ice and Snow effects.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__2D__FallingComets()
+{
+  if (!isMatrix || !SEGMENT.is2D()) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  const uint16_t cols = SEG_W;
+  const uint16_t rows = SEG_H;
+  if (!cols || !rows) return;
+
+  struct Comet {
+    int32_t x;
+    int32_t y;
+    uint8_t vx;
+    uint8_t vy;
+    uint8_t length;
+    uint8_t colour;
+    uint8_t active;
+  };
+
+  const uint16_t max_comets = min<uint16_t>(32, max<uint16_t>(4, cols / 8U));
+  const size_t data_size = max_comets * sizeof(Comet);
+  if (!SEGENV.allocateData(data_size)) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  Comet* comets = reinterpret_cast<Comet*>(SEGENV.data);
+  if (SEGENV.call == 0) {
+    memset(comets, 0, data_size);
+    SEGMENT.fill(BLACK);
+  }
+
+  const uint8_t base_speed = 1 + (SEGMENT.speed >> 4);
+  const uint8_t spawn_chance = 1 + (SEGMENT.intensity >> 4);
+  const uint8_t max_length = 2 + ((uint16_t)SEGMENT.custom1 * 10U / 255U);
+  const uint8_t fade_amount = 10 + ((uint16_t)SEGMENT.custom2 * 210U / 255U);
+  const uint8_t horizontal_strength = SEGMENT.custom3;
+  const bool reverse = SEGMENT.check2;
+
+  // Preserve previous illumination as a fading afterglow.
+  SEGMENT.fadeToBlackBy(fade_amount);
+
+  for (uint16_t i = 0; i < max_comets; i++)
+  {
+    Comet& comet = comets[i];
+
+    // Generate new comets independently above the matrix.
+    if (!comet.active)
+    {
+      if (hw_random8() >= spawn_chance) continue;
+
+      comet.active = 1;
+      comet.x = (int32_t)hw_random16(cols) * 16;
+      comet.y = -16 * (1 + hw_random8(3));
+      comet.vy = base_speed + hw_random8(max<uint8_t>(1, base_speed / 2U));
+      comet.vx = (horizontal_strength == 0) ? 0 : 1 + ((uint16_t)horizontal_strength * hw_random8(16)) / 31U;
+      comet.length = 2 + hw_random8(max_length - 1U);
+      comet.colour = hw_random8();
+      continue;
+    }
+
+    // Update independent X/Y positions in 1/16-pixel units.
+    const int16_t horizontal_step = reverse ? -(int16_t)comet.vx : (int16_t)comet.vx;
+    comet.x += horizontal_step;
+    comet.y += comet.vy;
+
+    // Remove the comet once its complete tail leaves the matrix.
+    if (comet.y >= (int32_t)(rows + comet.length) * 16 || comet.x < -(int32_t)comet.length * 16 || comet.x >= (int32_t)(cols + comet.length) * 16) {
+      comet.active = 0;
+      continue;
+    }
+
+    const uint32_t colour = SEGMENT.GetPaletteColour(comet.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE);
+
+    // Draw the bright comet head and its progressively fading diagonal tail.
+    for (uint8_t t = 0; t <= comet.length; t++)
+    {
+      const int32_t tail_x = comet.x - ((int32_t)horizontal_step * t * 16 / max<uint8_t>(1, comet.vy));
+      const int32_t tail_y = comet.y - (int32_t)t * 16;
+      const int32_t x = tail_x >> 4;
+      const int32_t y = tail_y >> 4;
+
+      if (x < 0 || x >= cols || y < 0 || y >= rows) continue;
+
+      const uint8_t brightness = (t == 0) ? 255 : ((uint16_t)(comet.length - t + 1U) * 220U) / (comet.length + 1U);
+      SEGMENT.addPixelColorXY(x, y, color_blend(BLACK, colour, brightness));
+    }
+  }
+}
+
+static const char PM_EFFECT_CONFIG__2D__FALLING_COMETS[] PROGMEM =
+"Falling Comets@"
+"Speed,Density,Tail,Fade,Angle,,Reverse,,,!"
+";"
+""
+";"
+"!"
+";"
+"2"
+";"
+"sx=127,ix=150,c1=160,c2=120,c3=20,o2=0,ep=20";
+
+#ifdef ENABLE_EFFECT_DESCRIPTIONS
+static const char PM_EFFECT_DESCRI__2D__FALLING_COMETS[] PROGMEM =
+"Independent falling comets with configurable diagonal movement.\n\r"
+"Comets originate above the matrix and travel downwards.\n\r"
+"Each comet has a bright head, fading tail and independently selected velocity.\n\r"
+"Horizontal movement creates diagonal trajectories across the matrix.\n\r"
+"Previously illuminated pixels retain a gradually fading afterglow.\n\r"
+"SX: Falling velocity\n\r"
+"IX: Comet generation density\n\r"
+"C1: Maximum moving tail length (2-12 pixels)\n\r"
+"C2: Afterglow fade rate (higher = faster fading)\n\r"
+"C3: Horizontal movement strength (0 = vertical)\n\r"
+"O2: Reverse horizontal movement direction\n\r"
+"Palette1: All comet colours";
+#endif
+
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @function    : EffectAnim__2D__FrozenMelt
+ * @description : Independently melting frozen surfaces with falling droplets, configurable trails, background illumination and glistening tips.
+ *
+ * Each matrix column acts as an independently melting frozen surface.
+ * Droplets form near the upper edge and accelerate downwards.
+ * Randomized activation cycles prevent synchronized movement between columns.
+ *
+ * The frozen background provides optional softly illuminated ice colours.
+ * Its brightness is independently controlled and does not limit droplet brightness.
+ *
+ * Each droplet may have a moving trail with progressively fading brightness.
+ * An optional glistening highlight appears at the lower edge after the
+ * droplet completes its descent.
+ *
+ * Speed     : Falling speed
+ * Intensity : Droplet activation probability and cycle frequency
+ * Custom1   : Frozen background brightness (0-255)
+ * Custom2   : Moving trail length (0-8 pixels)
+ * Custom3   : Tip glisten duration (0-31, 0=disabled, 1-31=150-1050 ms)
+ * Check1    : Enable frozen background illumination
+ * Check2    : Enable moving trails
+ * Check3    : Enable tip glistening
+ *
+ * Palette 0 : Built-in ice blue, cyan, pale blue and white colours
+ * Palette 1+: All colours obtained from SEGMENT.GetPaletteColour()
+ *
+ * Movement is derived from millis() and is independent of effect frame rate.
+ * Each column has a deterministic phase and randomized activation per cycle.
+ * No persistent particle buffers or dynamic allocations are required.
+ * Requires a 2D matrix.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__2D__FrozenMelt()
+{
+  if (!isMatrix || !SEGMENT.is2D()) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  const uint16_t cols = SEG_W;
+  const uint16_t rows = SEG_H;
+  if (!cols || !rows) return;
+
+  const uint32_t now = millis();
+  const uint8_t speed = SEGMENT.speed;
+  const uint8_t intensity = SEGMENT.intensity;
+  const uint8_t background_brightness = SEGMENT.custom1;
+  const uint8_t trail_length = ((uint16_t)SEGMENT.custom2 * 8U) / 255U;
+  const uint8_t glisten_setting = min<uint8_t>(31, SEGMENT.custom3);
+  const uint16_t glisten_ms = glisten_setting ? 120U + (uint16_t)glisten_setting * 30U : 0U;
+  const bool enable_background = SEGMENT.check1;
+  const bool enable_trails = SEGMENT.check2;
+  const bool enable_glisten = SEGMENT.check3;
+  const bool use_palette = SEGMENT.palette_id != 0;
+
+  const uint32_t travel_ms = 4200UL - (uint32_t)speed * 12UL;
+  const uint32_t rest_ms = 2800UL - (uint32_t)intensity * 8UL;
+  const uint32_t cycle_ms = travel_ms + rest_ms;
+  const uint8_t effective_trail = enable_trails ? trail_length : 0;
+
+  auto ice_colour = [&](uint8_t index, uint8_t bri) -> uint32_t {
+    uint32_t colour;
+
+    if (use_palette)
+    {
+      colour = SEGMENT.GetPaletteColour(index, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE);
+    }
+    else
+    {
+      if (index < 64) colour = RGBW32(35, 85, 165, 0);
+      else if (index < 128) colour = RGBW32(95, 175, 255, 0);
+      else if (index < 192) colour = RGBW32(175, 225, 255, 0);
+      else colour = RGBW32(235, 250, 255, 0);
+    }
+
+    return color_blend(BLACK, colour, bri);
+  };
+
+  SEGMENT.fill(BLACK);
+
+  for (uint16_t x = 0; x < cols; x++)
+  {
+    // Stable independent seed for each matrix column.
+    uint32_t seed = (uint32_t)x * 2654435761UL + 0x9E3779B9UL;
+    seed ^= seed >> 16;
+    seed *= 2246822519UL;
+    seed ^= seed >> 13;
+
+    const uint8_t palette_index = (uint8_t)(seed >> 8);
+    const uint32_t offset = seed % cycle_ms;
+    const uint32_t local_time = now + offset;
+    const uint32_t cycle_number = local_time / cycle_ms;
+    const uint32_t cycle_position = local_time % cycle_ms;
+
+    // Generate an independent activation decision for each melting cycle.
+    uint32_t event_seed = seed ^ (cycle_number * 747796405UL);
+    event_seed ^= event_seed >> 16;
+    event_seed *= 2246822519UL;
+    event_seed ^= event_seed >> 13;
+
+    const bool active = (event_seed & 255U) < intensity;
+
+    // Optional frozen background, varying gently with depth.
+    if (enable_background && background_brightness)
+    {
+      for (uint16_t y = 0; y < rows; y++)
+      {
+        const uint8_t depth = rows > 1 ? (uint32_t)y * 255U / (rows - 1U) : 255;
+        const uint8_t shimmer = (uint8_t)((now / 80UL + x * 19UL + y * 7UL) & 31U);
+        const uint8_t illumination = 160U + depth / 4U + shimmer;
+        const uint8_t bri = ((uint16_t)background_brightness * illumination) / 255U;
+        SEGMENT.setPixelColorXY(x, y, ice_colour(palette_index, bri));
+      }
+    }
+
+    if (!active) continue;
+
+    // Falling phase: quadratic acceleration and optional moving trail.
+    if (cycle_position < travel_ms)
+    {
+      const uint32_t progress = (uint64_t)cycle_position * 65535ULL / travel_ms;
+      const uint32_t accelerated = (uint64_t)progress * progress / 65535ULL;
+      const int32_t travel_pixels = (int32_t)rows + effective_trail + 1;
+      const int32_t head_y = (int32_t)((uint64_t)accelerated * travel_pixels / 65535ULL) - effective_trail - 1;
+
+      for (uint8_t t = 0; t <= effective_trail; t++)
+      {
+        const int32_t y = head_y - t;
+        if (y < 0 || y >= rows) continue;
+
+        const uint8_t brightness = t == 0 ? 255 : (uint8_t)(180U / (t + 1U));
+        const uint8_t colour_index = t == 0 ? 240 : (uint8_t)(palette_index + t * 13U);
+        SEGMENT.setPixelColorXY(x, y, ice_colour(colour_index, brightness));
+      }
+    }
+    else if (enable_glisten && glisten_ms)
+    {
+      // Tip illumination fades after the droplet finishes its descent.
+      const uint32_t after_travel = cycle_position - travel_ms;
+      if (after_travel >= glisten_ms) continue;
+
+      const uint8_t fade = ((uint32_t)(glisten_ms - after_travel) * 255UL) / glisten_ms;
+      const uint8_t sparkle = ((uint16_t)fade * fade) / 255U;
+
+      SEGMENT.setPixelColorXY(x, rows - 1, ice_colour(240, sparkle));
+      if (rows > 1) SEGMENT.setPixelColorXY(x, rows - 2, ice_colour(190, sparkle / 4U));
+    }
+  }
+}
+
+static const char PM_EFFECT_CONFIG__2D__FROZEN_MELT[] PROGMEM =
+"Frozen Melt@"
+"Fall Speed,Drip Density,Background,Trail Length,Tip Duration,Background,Trails,Tip Glisten,,!"
+";"
+""
+";"
+"!"
+";"
+"2"
+";"
+"sx=100,ix=100,c1=12,c2=127,c3=8,o1=1,o2=1,o3=1,ep=20";
+
+#ifdef ENABLE_EFFECT_DESCRIPTIONS
+static const char PM_EFFECT_DESCRI__2D__FROZEN_MELT[] PROGMEM =
+"Melting frozen surfaces with independent falling droplets and optional glistening tips.\n\r"
+"Each column follows an independently randomized melting cycle.\n\r"
+"Droplets accelerate downwards and can leave a short moving trail.\n\r"
+"Optional frozen background illumination remains visible between droplets.\n\r"
+"Background brightness does not limit droplet brightness.\n\r"
+"SX: Droplet falling speed\n\r"
+"IX: Droplet activation probability and cycle frequency\n\r"
+"C1: Frozen background brightness (0-255)\n\r"
+"C2: Moving trail length (0-8 pixels)\n\r"
+"C3: Tip glisten duration (0=disabled, 1-31=150-1050 ms)\n\r"
+"O1: Enable frozen background illumination\n\r"
+"O2: Enable moving droplet trails\n\r"
+"O3: Enable glistening at the lower tips\n\r"
+"Palette 0: Built-in ice blue, cyan, pale blue and white\n\r"
+"Palette 1+: Selected palette supplies all background and droplet colours";
+#endif
+
+#endif // end 2d matrix
+
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -27204,6 +28187,1457 @@ static const char PM_EFFECT_DESCRI__AUDIOREACTIVE__2D__FFT_AKEMI[] PROGMEM =
 
 
 #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D END SECTION /////////////////////////////////////////////////////////////////////////////
+
+
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * ICICLE 2D EFFECTS
+ *
+ * Designed for vertical icicle strings represented as a 2D matrix.
+ *
+ * Example installation:
+ *   100 columns x 10 rows = 1000 LEDs
+ *   5 physical strings, each containing 20 drops of 10 LEDs
+ *
+ * Each effect will be implemented independently using the existing
+ * PulSar segment, palette, speed, intensity and frame timing systems.
+ *
+ * All functions initially fall back to Static Palette to verify
+ * registration, selection and device stability before implementation.
+ *******************************************************************************************************************************************************************************************************************/
+#if defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX) && defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE)
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @function    : EffectAnim__2D__MeltingDrips
+ * @description : Independently falling vertical drips with configurable moving trails, persistent afterglow and palette-derived colours.
+ *
+ * Multiple droplets fall vertically down individual matrix columns.
+ * Each droplet has an independently selected falling velocity and colour.
+ *
+ * Each column supports up to two active droplets simultaneously.
+ * Droplets originate above the matrix and disappear after leaving the
+ * bottom edge.
+ *
+ * Optional moving trails extend behind each droplet with progressively
+ * decreasing brightness. These trails move with their corresponding droplets.
+ *
+ * Optional framebuffer afterglow preserves previously illuminated pixels,
+ * producing a longer fading trail behind moving droplets.
+ * Moving trails and persistent afterglow can be enabled independently.
+ *
+ * The afterglow fading calculation uses elapsed milliseconds to maintain
+ * consistent decay across different effect frame rates.
+ *
+ * Speed     : Droplet falling speed
+ * Intensity : Droplet generation density
+ * Custom1   : Moving trail length (0-12 pixels)
+ * Custom2   : Persistent afterglow fade rate (0=slow, 255=fast)
+ * Custom3   : Individual velocity variation (0-31)
+ * Check1    : Enable moving droplet trails
+ * Check2    : Enable persistent framebuffer afterglow
+ * Check3    : Enable Palette2 for the leading droplet pixel
+ *
+ * Palette 0 : Built-in blue, cyan, pale blue and white colours
+ * Palette 1+: Palette1 supplies the droplet bodies and moving trails
+ * Palette2  : Optional leading pixel colour when Check3 is enabled
+ *
+ * This effect uses independent vertical particle movement rather than
+ * horizontal sequencing or coordinated column activation.
+ *
+ * Requires a 2D matrix.
+ * No dependency on the specialised Ice and Snow effects.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__2D__MeltingDrips()
+{
+  if (!isMatrix || !SEGMENT.is2D()) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  const uint16_t cols = SEG_W;
+  const uint16_t rows = SEG_H;
+  if (!cols || !rows) return;
+
+  struct Drip {
+    int32_t position;
+    uint8_t velocity;
+    uint8_t colour;
+    uint8_t active;
+  };
+
+  const size_t max_drips = (size_t)cols * 2U;
+  const size_t data_size = max_drips * sizeof(Drip);
+  if (!SEGENV.allocateData(data_size)) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  Drip* drips = reinterpret_cast<Drip*>(SEGENV.data);
+  const uint32_t now = millis();
+
+  if (SEGENV.call == 0) {
+    memset(drips, 0, data_size);
+    SEGMENT.fill(BLACK);
+    SEGENV.step = now;
+  }
+
+  const uint8_t base_speed = 1 + (SEGMENT.speed >> 5);
+  const uint8_t spawn_chance = 1 + (SEGMENT.intensity >> 4);
+  const uint8_t trail_length = ((uint16_t)SEGMENT.custom1 * 12U) / 255U;
+  const uint8_t fade_rate = 2 + ((uint16_t)SEGMENT.custom2 * 78U) / 255U;
+  const uint8_t variation = min<uint8_t>(31, SEGMENT.custom3) * 8U;
+  const bool enable_trails = SEGMENT.check1;
+  const bool enable_afterglow = SEGMENT.check2;
+  const bool enable_palette2_head = SEGMENT.check3;
+  const bool use_palette = SEGMENT.palette_id != 0;
+  const bool palette2_ready = enable_palette2_head && SEGMENT.EnsurePalette2Loaded(SEGMENT.palette2_id);
+  const uint8_t effective_trail = enable_trails ? trail_length : 0;
+
+  // Retain previously illuminated pixels only when afterglow is enabled.
+  // Fade is normalized to a 20 ms reference interval.
+  if (enable_afterglow)
+  {
+    const uint32_t elapsed = now - SEGENV.step;
+    const uint32_t bounded_elapsed = min<uint32_t>(elapsed, 2000UL);
+    const uint32_t full_intervals = bounded_elapsed / 20UL;
+    const uint8_t partial_interval = bounded_elapsed % 20UL;
+
+    uint16_t retained = 255U;
+    const uint16_t retention_per_interval = 255U - fade_rate;
+
+    for (uint32_t i = 0; i < full_intervals && retained; i++) {
+      retained = ((uint32_t)retained * retention_per_interval) / 255U;
+    }
+
+    if (partial_interval && retained) {
+      const uint8_t partial_fade = ((uint16_t)fade_rate * partial_interval) / 20U;
+      retained = ((uint32_t)retained * (255U - partial_fade)) / 255U;
+    }
+
+    SEGMENT.fadeToBlackBy(255U - retained);
+  }
+  else
+  {
+    SEGMENT.fill(BLACK);
+  }
+
+  SEGENV.step = now;
+
+  // Update every independent droplet.
+  for (size_t i = 0; i < max_drips; i++)
+  {
+    Drip& drip = drips[i];
+    const uint16_t x = i % cols;
+
+    // Generate new droplets above each available column.
+    if (!drip.active)
+    {
+      if (hw_random8() >= spawn_chance) continue;
+
+      drip.active = 1;
+      drip.position = -16 * (1 + hw_random8(3));
+      drip.velocity = hw_random8();
+      drip.colour = hw_random8();
+      continue;
+    }
+
+    // Apply individual velocity variation while preserving downward movement.
+    const uint16_t velocity_scale = 256U - (variation / 2U) + ((uint16_t)drip.velocity * variation / 255U);
+    const uint16_t movement = max<uint16_t>(1, ((uint16_t)base_speed * velocity_scale + 128U) >> 8);
+    drip.position += movement;
+
+    // Remove droplets when the head and moving trail leave the matrix.
+    if (drip.position >= ((int32_t)rows + effective_trail) * 16L) {
+      drip.active = 0;
+      continue;
+    }
+
+    // Obtain the moving trail colour from Palette1.
+    uint32_t body_colour;
+    uint32_t head_colour;
+
+    if (use_palette)
+    {
+      body_colour = SEGMENT.GetPaletteColour(drip.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE);
+      head_colour = palette2_ready ? SEGMENT.GetPalette2Colour(drip.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE) : body_colour;
+    }
+    else
+    {
+      if (drip.colour < 64) body_colour = RGBW32(35, 85, 165, 0);
+      else if (drip.colour < 128) body_colour = RGBW32(70, 170, 245, 0);
+      else if (drip.colour < 192) body_colour = RGBW32(150, 215, 255, 0);
+      else body_colour = RGBW32(200, 235, 255, 0);
+
+      head_colour = palette2_ready ? SEGMENT.GetPalette2Colour(drip.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE) : (enable_palette2_head ? RGBW32(235, 250, 255, 0) : body_colour);
+    }
+
+    const int32_t head_y = drip.position >> 4;
+
+    // Draw the bright leading droplet pixel.
+    if (head_y >= 0 && head_y < rows) {
+      SEGMENT.addPixelColorXY(x, head_y, head_colour);
+    }
+
+    // Optional moving trail with progressively decreasing brightness.
+    // This is independent of the framebuffer afterglow.
+    if (!enable_trails || trail_length == 0) continue;
+
+    for (uint8_t t = 1; t <= trail_length; t++)
+    {
+      const int32_t tail_y = head_y - t;
+      if (tail_y < 0 || tail_y >= rows) continue;
+
+      const uint8_t brightness = ((uint16_t)(trail_length - t + 1U) * 220U) / (trail_length + 1U);
+      SEGMENT.addPixelColorXY(x, tail_y, color_blend(BLACK, body_colour, brightness));
+    }
+  }
+}
+
+static const char PM_EFFECT_CONFIG__2D__MELTING_DRIPS[] PROGMEM =
+"Melting Drips@"
+"Fall Speed,Density,Trail Length,Afterglow Decay,Variation,Trails,Afterglow,Pal2 Head,,!"
+";"
+""
+";"
+"!"
+";"
+"2"
+";"
+"sx=127,ix=100,c1=85,c2=120,c3=16,o1=1,o2=0,o3=0,ep=20";
+
+#ifdef ENABLE_EFFECT_DESCRIPTIONS
+static const char PM_EFFECT_DESCRI__2D__MELTING_DRIPS[] PROGMEM =
+"Independent falling vertical drips with optional moving trails and persistent afterglow.\n\r"
+"Each matrix column supports up to two independently falling droplets.\n\r"
+"Droplets have individual velocities and colours.\n\r"
+"Moving trails and persistent framebuffer afterglow operate independently.\n\r"
+"SX: Droplet falling speed\n\r"
+"IX: Droplet generation density\n\r"
+"C1: Moving trail length (0-12 pixels)\n\r"
+"C2: Afterglow decay (0=slow fading, 255=fast fading)\n\r"
+"C3: Individual velocity variation (0-31)\n\r"
+"O1: Enable moving droplet trails\n\r"
+"O2: Enable persistent framebuffer afterglow\n\r"
+"O3: Use Palette2 for the leading droplet pixel\n\r"
+"Palette 0: Built-in blue, cyan, pale blue and white colours\n\r"
+"Palette 1+: Palette1 supplies droplet bodies and moving trails\n\r"
+"Palette2: Optional leading droplet colour when O3 is enabled";
+#endif
+
+
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @function    : EffectAnim__2D__MeltingDroplets
+ * @description : Independent liquid droplets with accelerating movement, rounded 2D bodies, subpixel smoothing and optional impact splashes.
+ *
+ * Droplets form near the upper edge of the matrix and accelerate downwards.
+ * Each droplet has an independently selected size, velocity and palette colour.
+ *
+ * Unlike MeltingDrips, this effect does not draw conventional fading tails.
+ * Instead, each droplet has a compact, vertically elongated liquid body.
+ * Optional horizontal illumination gives larger droplets a rounded 2D shape.
+ *
+ * Vertical positions use 1/16-pixel precision. Subpixel smoothing divides
+ * illumination between adjacent rows to reduce visible stepping.
+ *
+ * Droplets may produce a short-lived impact splash when reaching the bottom.
+ * The splash consists of a bright centre and outward-spreading side pixels.
+ *
+ * Speed     : Base falling velocity
+ * Intensity : Droplet generation density
+ * Custom1   : Maximum droplet size (1-5 pixels)
+ * Custom2   : Vertical subpixel smoothing strength (0-255)
+ * Custom3   : Gravity / downward acceleration (0-31)
+ * Check1    : Enable rounded 2D droplet bodies
+ * Check2    : Enable Palette2 for the bright droplet core
+ * Check3    : Enable impact splashes
+ *
+ * Palette 0 : Built-in water colours (deep blue, cyan, pale blue and white)
+ * Palette 1+: Palette1 supplies the droplet body and splash colours
+ * Palette2  : Optional bright core colour when Check2 is enabled
+ *
+ * One droplet state is maintained per matrix column.
+ * Movement uses elapsed milliseconds rather than frame count.
+ * Requires a 2D matrix and no seasonal effects feature flag.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__2D__MeltingDroplets()
+{
+  if (!isMatrix || !SEGMENT.is2D()) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  const uint16_t cols = SEG_W;
+  const uint16_t rows = SEG_H;
+  if (!cols || !rows) return;
+
+  struct Droplet {
+    int32_t position;
+    uint16_t velocity;
+    uint16_t splash_remaining;
+    uint8_t size;
+    uint8_t colour;
+    uint8_t active;
+  };
+
+  const size_t data_size = (size_t)cols * sizeof(Droplet);
+  if (!SEGENV.allocateData(data_size)) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  Droplet* droplets = reinterpret_cast<Droplet*>(SEGENV.data);
+  const uint32_t now = millis();
+
+  if (SEGENV.call == 0) {
+    memset(droplets, 0, data_size);
+    SEGMENT.fill(BLACK);
+    SEGENV.step = now;
+  }
+
+  const uint32_t elapsed = min<uint32_t>(now - SEGENV.step, 100UL);
+  SEGENV.step = now;
+
+  const uint8_t max_size = 1 + ((uint16_t)SEGMENT.custom1 * 4U / 255U);
+  const uint8_t smoothing = SEGMENT.custom2;
+  const uint8_t gravity = SEGMENT.custom3;
+  const uint8_t base_speed = 1 + (SEGMENT.speed >> 3);
+  const uint8_t spawn_chance = min<uint32_t>(255UL, (uint32_t)SEGMENT.intensity * elapsed / 1500UL);
+
+  const bool rounded_body = SEGMENT.check1;
+  const bool use_palette2_core = SEGMENT.check2;
+  const bool enable_splash = SEGMENT.check3;
+  const bool use_palette = SEGMENT.palette_id != 0;
+  const bool palette2_ready = use_palette && use_palette2_core && SEGMENT.EnsurePalette2Loaded(SEGMENT.palette2_id);
+
+  auto droplet_colour = [&](uint8_t index) -> uint32_t {
+    if (use_palette) return SEGMENT.GetPaletteColour(index, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE);
+    if (index < 64) return RGBW32(20, 75, 160, 0);
+    if (index < 128) return RGBW32(40, 150, 235, 0);
+    if (index < 192) return RGBW32(100, 200, 255, 0);
+    return RGBW32(185, 235, 255, 0);
+  };
+
+  SEGMENT.fill(BLACK);
+
+  for (uint16_t x = 0; x < cols; x++)
+  {
+    Droplet& droplet = droplets[x];
+
+    // Render a splash while the droplet is inactive.
+    if (!droplet.active && droplet.splash_remaining)
+    {
+      if (!enable_splash) {
+        droplet.splash_remaining = 0;
+      } else {
+        const uint16_t remaining = droplet.splash_remaining;
+        const uint8_t brightness = ((uint32_t)remaining * 255U) / 300U;
+        const uint32_t colour = droplet_colour(droplet.colour);
+        const uint32_t core_colour = palette2_ready ? SEGMENT.GetPalette2Colour(droplet.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE) : (use_palette ? colour : RGBW32(235, 250, 255, 0));
+        const uint8_t spread = remaining > 150U ? 1U : 2U;
+
+        SEGMENT.addPixelColorXY(x, rows - 1, color_blend(BLACK, core_colour, brightness));
+
+        if (x >= spread) SEGMENT.addPixelColorXY(x - spread, rows - 1, color_blend(BLACK, colour, brightness / 2U));
+        if (x + spread < cols) SEGMENT.addPixelColorXY(x + spread, rows - 1, color_blend(BLACK, colour, brightness / 2U));
+
+        if (rows > 1 && remaining > 100U) {
+          SEGMENT.addPixelColorXY(x, rows - 2, color_blend(BLACK, colour, brightness / 3U));
+        }
+
+        droplet.splash_remaining = elapsed >= remaining ? 0 : remaining - elapsed;
+      }
+
+      continue;
+    }
+
+    // Independently spawn a droplet above each available column.
+    if (!droplet.active)
+    {
+      if (!spawn_chance || hw_random8() >= spawn_chance) continue;
+
+      droplet.active = 1;
+      droplet.position = -16 * (1 + hw_random8(2));
+      droplet.velocity = base_speed + hw_random8(max<uint8_t>(1, base_speed / 2U));
+      droplet.size = 1 + hw_random8(max_size);
+      droplet.colour = hw_random8();
+      droplet.splash_remaining = 0;
+    }
+
+    // Accelerate under gravity while retaining a bounded falling velocity.
+    const uint32_t acceleration = ((uint32_t)gravity * elapsed) / 20UL;
+    droplet.velocity = min<uint32_t>(256UL, (uint32_t)droplet.velocity + acceleration);
+    droplet.position += ((uint32_t)droplet.velocity * elapsed) / 20UL;
+
+    // Start an optional splash when the droplet reaches the lower edge.
+    if (droplet.position >= (int32_t)(rows - 1U) * 16)
+    {
+      droplet.active = 0;
+      droplet.splash_remaining = enable_splash ? 300U : 0U;
+      continue;
+    }
+
+    const uint32_t body_colour = droplet_colour(droplet.colour);
+    const uint32_t core_colour = palette2_ready ? SEGMENT.GetPalette2Colour(droplet.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE) : (use_palette ? body_colour : RGBW32(235, 250, 255, 0));
+
+    const int32_t head_y = droplet.position / 16;
+    const uint8_t fraction = (uint8_t)(droplet.position & 0x0FU);
+    const uint8_t blend = ((uint16_t)fraction * smoothing) / 255U;
+
+    // Render a compact, elongated droplet rather than a conventional trail.
+    for (uint8_t t = 0; t < droplet.size; t++)
+    {
+      const int32_t y = head_y - t;
+      const uint8_t body_brightness = ((uint16_t)(droplet.size - t) * 255U) / droplet.size;
+      const uint32_t colour = (t == 0) ? core_colour : body_colour;
+
+      const uint8_t upper_brightness = ((uint16_t)body_brightness * (16U - blend)) / 16U;
+      const uint8_t lower_brightness = ((uint16_t)body_brightness * blend) / 16U;
+
+      if (y >= 0 && y < rows) {
+        SEGMENT.addPixelColorXY(x, y, color_blend(BLACK, colour, upper_brightness));
+      }
+
+      if (lower_brightness && y + 1 >= 0 && y + 1 < rows) {
+        SEGMENT.addPixelColorXY(x, y + 1, color_blend(BLACK, colour, lower_brightness));
+      }
+
+      // Larger droplets expand sideways near the head and upper body.
+      if (rounded_body && droplet.size >= 3U && t <= droplet.size / 2U)
+      {
+        const uint8_t side_brightness = body_brightness / 3U;
+
+        if (y >= 0 && y < rows)
+        {
+          const uint32_t side_colour = color_blend(BLACK, body_colour, side_brightness);
+          if (x > 0) SEGMENT.addPixelColorXY(x - 1, y, side_colour);
+          if (x + 1 < cols) SEGMENT.addPixelColorXY(x + 1, y, side_colour);
+        }
+      }
+    }
+  }
+}
+
+static const char PM_EFFECT_CONFIG__2D__MELTING_DROPLETS[] PROGMEM =
+"Melting Droplets@"
+"Fall Speed,Density,Size,Smoothing,Gravity,Rounded,Pal2 Core,Splash,,!"
+";"
+""
+";"
+"!"
+";"
+"2"
+";"
+"sx=127,ix=100,c1=160,c2=200,c3=12,o1=1,o2=0,o3=1,ep=20";
+
+#ifdef ENABLE_EFFECT_DESCRIPTIONS
+static const char PM_EFFECT_DESCRI__2D__MELTING_DROPLETS[] PROGMEM =
+"Independently falling liquid droplets with rounded bodies and optional impact splashes.\n\r"
+"Droplets form above the matrix and accelerate downwards under configurable gravity.\n\r"
+"Each droplet has an independently selected size, velocity and palette colour.\n\r"
+"Optional horizontal illumination gives larger droplets a rounded 2D shape.\n\r"
+"Subpixel interpolation provides smooth movement between matrix rows.\n\r"
+"Optional impact splashes appear when droplets reach the bottom.\n\r"
+"SX: Base falling velocity\n\r"
+"IX: Droplet generation density\n\r"
+"C1: Maximum droplet size (1-5 pixels)\n\r"
+"C2: Vertical subpixel smoothing (0-255)\n\r"
+"C3: Gravity / downward acceleration (0-31)\n\r"
+"O1: Enable rounded 2D droplet bodies\n\r"
+"O2: Use Palette2 for bright droplet cores\n\r"
+"O3: Enable impact splashes\n\r"
+"Palette 0: Built-in blue, cyan, pale blue and white water colours\n\r"
+"Palette 1+: Selected Palette1 colours for droplet bodies and splashes\n\r"
+"Palette2: Optional bright droplet core colours when O2 is enabled";
+#endif
+
+
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @function    : EffectAnim__2D__SequencedWaveDrips
+ * @description : Horizontal activation waves trigger independently falling vertical droplets across a two-dimensional matrix.
+ *
+ * One or more horizontal waves travel across the matrix, activating a new
+ * droplet whenever they reach a column.
+ *
+ * Each activated droplet falls vertically within its original column.
+ * Droplets have independently selected velocities and palette colours.
+ * An optional moving trail extends behind each droplet with decreasing brightness.
+ *
+ * Multiple waves may operate simultaneously, equally spaced across the matrix.
+ * The horizontal propagation direction can be reversed independently of
+ * the vertical falling direction.
+ *
+ * Wave propagation and droplet movement use elapsed milliseconds.
+ * This prevents the animation from running faster simply because the
+ * effect scheduler or VirtualView is operating at a higher frame rate.
+ *
+ * Speed     : Horizontal wave propagation speed
+ * Intensity : Vertical droplet falling speed
+ * Custom1   : Moving trail length (0-8 pixels)
+ * Custom2   : Number of simultaneous horizontal waves (1-4)
+ * Custom3   : Individual droplet velocity variation (0-31)
+ * Check1    : Enable moving droplet trails
+ * Check2    : Reverse horizontal wave direction
+ * Check3    : Enable Palette2 for the leading droplet pixel
+ *
+ * Palette 0 : Built-in neutral white and blue droplet colours
+ * Palette 1+: Palette1 supplies the droplet bodies and moving trails
+ * Palette2  : Optional leading pixel colour when Check3 is enabled
+ *
+ * Each column supports one active droplet, which may be restarted when
+ * another horizontal wave reaches that column.
+ *
+ * The effect is intended for general 2D matrices and does not depend
+ * on the specialised Ice and Snow effects.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__2D__SequencedWaveDrips()
+{
+  if (!isMatrix || !SEGMENT.is2D()) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  const uint16_t cols = SEG_W;
+  const uint16_t rows = SEG_H;
+  if (!cols || !rows) return;
+
+  struct WaveDrip {
+    int32_t position;
+    uint8_t velocity;
+    uint8_t colour;
+    uint8_t active;
+  };
+
+  struct WaveState {
+    uint32_t last_ms;
+    uint32_t last_wave_step;
+    WaveDrip drips[1];
+  };
+
+  const size_t data_size = sizeof(WaveState) + (size_t)(cols - 1U) * sizeof(WaveDrip);
+  if (!SEGENV.allocateData(data_size)) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  WaveState* state = reinterpret_cast<WaveState*>(SEGENV.data);
+  WaveDrip* drips = state->drips;
+  const uint32_t now = millis();
+
+  const uint8_t wave_count = 1 + ((uint16_t)SEGMENT.custom2 * 3U / 255U);
+  const uint8_t trail_length = ((uint16_t)SEGMENT.custom1 * 8U) / 255U;
+  const uint8_t variation = min<uint8_t>(31, SEGMENT.custom3);
+  const uint8_t base_speed = 1 + (SEGMENT.intensity >> 4);
+  const uint32_t wave_interval_ms = 50UL + (uint32_t)(255U - SEGMENT.speed) * 3UL;
+  const uint32_t current_wave_step = now / wave_interval_ms;
+  const bool enable_trails = SEGMENT.check1;
+  const bool reverse = SEGMENT.check2;
+  const bool use_palette2_head = SEGMENT.check3;
+  const bool use_palette = SEGMENT.palette_id != 0;
+  const bool palette2_ready = use_palette2_head && SEGMENT.EnsurePalette2Loaded(SEGMENT.palette2_id);
+  const uint8_t effective_trail = enable_trails ? trail_length : 0;
+
+  if (SEGENV.call == 0)
+  {
+    memset(state, 0, data_size);
+    state->last_ms = now;
+    state->last_wave_step = current_wave_step;
+    SEGMENT.fill(BLACK);
+  }
+
+  const uint32_t elapsed = min<uint32_t>(now - state->last_ms, 100UL);
+  state->last_ms = now;
+
+  // Determine how many columns have been crossed since the previous frame.
+  // Handle every crossed column rather than skipping columns at high speeds.
+  uint32_t crossed = 0;
+
+  if (SEGENV.call == 0) {
+    crossed = 1;
+  } else if (current_wave_step >= state->last_wave_step) {
+    crossed = min<uint32_t>(current_wave_step - state->last_wave_step, cols);
+  } else {
+    crossed = 1;
+  }
+
+  state->last_wave_step = current_wave_step;
+
+  // Activate droplets as one or more equally spaced waves cross columns.
+  for (uint32_t step_offset = 0; step_offset < crossed; step_offset++)
+  {
+    const uint32_t wave_step = current_wave_step - crossed + step_offset + 1U;
+
+    for (uint8_t w = 0; w < wave_count; w++)
+    {
+      const uint16_t offset = ((uint32_t)w * cols) / wave_count;
+      const uint16_t wave_x = (wave_step + offset) % cols;
+      const uint16_t x = reverse ? (cols - 1U - wave_x) : wave_x;
+
+      WaveDrip& drip = drips[x];
+      drip.active = 1;
+      drip.position = -256;
+      drip.velocity = hw_random8();
+      drip.colour = hw_random8();
+    }
+  }
+
+  SEGMENT.fill(BLACK);
+
+  // Update and render independently falling droplets.
+  for (uint16_t x = 0; x < cols; x++)
+  {
+    WaveDrip& drip = drips[x];
+    if (!drip.active) continue;
+
+    // Apply stable per-droplet velocity variation.
+    const uint16_t velocity_scale = 256U - (uint16_t)variation * 4U + ((uint16_t)drip.velocity * variation * 8U / 255U);
+
+    // Position uses 1/256-pixel precision, with velocity normalized to elapsed time.
+    const uint32_t movement = ((uint32_t)base_speed * velocity_scale * elapsed * 16UL) / (256UL * 20UL);
+    drip.position += movement;
+
+    // Remove the droplet after its head and any visible trail leave the matrix.
+    if (drip.position >= ((int32_t)rows + effective_trail) * 256L) {
+      drip.active = 0;
+      continue;
+    }
+
+    // Palette 0 provides neutral default colours.
+    // Other palettes use the selected PulSar palette.
+    uint32_t body_colour;
+
+    if (use_palette)
+    {
+      body_colour = SEGMENT.GetPaletteColour(drip.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE);
+    }
+    else
+    {
+      if (drip.colour < 64) body_colour = RGBW32(70, 120, 210, 0);
+      else if (drip.colour < 128) body_colour = RGBW32(110, 180, 245, 0);
+      else if (drip.colour < 192) body_colour = RGBW32(175, 215, 255, 0);
+      else body_colour = RGBW32(230, 240, 255, 0);
+    }
+
+    // Optional Palette2 head, falling back to Palette1 or white.
+    const uint32_t head_colour = palette2_ready
+      ? SEGMENT.GetPalette2Colour(drip.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE)
+      : (use_palette ? body_colour : RGBW32(255, 255, 255, 0));
+
+    const int32_t head_y = drip.position >> 8;
+
+    // Draw the bright leading pixel.
+    if (head_y >= 0 && head_y < rows) {
+      SEGMENT.addPixelColorXY(x, head_y, head_colour);
+    }
+
+    // Draw the optional fading tail behind the leading pixel.
+    if (!enable_trails || !trail_length) continue;
+
+    for (uint8_t t = 1; t <= trail_length; t++)
+    {
+      const int32_t tail_y = head_y - t;
+      if (tail_y < 0 || tail_y >= rows) continue;
+
+      const uint8_t brightness = ((uint16_t)(trail_length - t + 1U) * 220U) / (trail_length + 1U);
+      SEGMENT.addPixelColorXY(x, tail_y, color_blend(BLACK, body_colour, brightness));
+    }
+  }
+}
+
+static const char PM_EFFECT_CONFIG__2D__SEQUENCED_WAVE_DRIPS[] PROGMEM =
+"Sequenced Wave Drips@"
+"Wave Speed,Drip Speed,Trail Length,Wave Count,Variation,Trails,Reverse,Pal2 Head,,!"
+";"
+""
+";"
+"!"
+";"
+"2"
+";"
+"sx=127,ix=127,c1=100,c2=0,c3=16,o1=1,o2=0,o3=0,ep=20";
+
+#ifdef ENABLE_EFFECT_DESCRIPTIONS
+static const char PM_EFFECT_DESCRI__2D__SEQUENCED_WAVE_DRIPS[] PROGMEM =
+"Horizontal activation waves trigger vertically falling droplets across the matrix.\n\r"
+"Each droplet moves independently within its original column.\n\r"
+"Multiple equally spaced waves may operate simultaneously.\n\r"
+"Horizontal wave propagation can be reversed.\n\r"
+"Optional moving tails extend behind each droplet with decreasing brightness.\n\r"
+"Wave propagation and droplet movement are normalized to elapsed time.\n\r"
+"SX: Horizontal wave propagation speed\n\r"
+"IX: Vertical droplet falling speed\n\r"
+"C1: Moving trail length (0-8 pixels)\n\r"
+"C2: Number of simultaneous horizontal waves (1-4)\n\r"
+"C3: Individual droplet velocity variation (0-31)\n\r"
+"O1: Enable moving droplet trails\n\r"
+"O2: Reverse horizontal wave direction\n\r"
+"O3: Use Palette2 for the leading droplet pixel\n\r"
+"Palette 0: Built-in blue and white droplet colours\n\r"
+"Palette 1+: Selected Palette1 colours for droplets and moving tails\n\r"
+"Palette2: Optional leading pixel colours when O3 is enabled";
+#endif
+
+
+
+
+
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * Snowflake patterns shared by 2D Snow effects.
+ *
+ * Each pattern is stored as a 9x9 bitmap with its centre at (4,4).
+ * Smaller patterns occupy only the central region.
+ *
+ * Pattern 0: Single pixel
+ * Pattern 1: 3x3 cross
+ * Pattern 2: 5x5 crystal
+ * Pattern 3: 7x7 branched snowflake
+ * Pattern 4: 9x9 detailed snowflake
+ *
+ * Each row uses bits 0-8 as horizontal pixel positions.
+ *******************************************************************************************************************************************************************************************************************/
+static const uint16_t PM_SNOW_PATTERN_MASKS[5][9] PROGMEM = {
+  {0x000,0x000,0x000,0x000,0x010,0x000,0x000,0x000,0x000},
+  {0x000,0x000,0x000,0x010,0x038,0x010,0x000,0x000,0x000},
+  {0x000,0x000,0x054,0x038,0x07C,0x038,0x054,0x000,0x000},
+  {0x000,0x010,0x0AA,0x038,0x0FE,0x038,0x0AA,0x010,0x000},
+  {0x010,0x111,0x0AA,0x038,0x1FF,0x038,0x0AA,0x111,0x010}
+};
+
+/*******************************************************************************************************************************************************************************************************************
+ * @function    : EffectAnim__2D__SnowFall
+ * @description : Falling snowflakes with variable shapes and optional wind.
+ *
+ * Snowflakes spawn above the matrix and move continuously downward.
+ * Each snowflake has an independent position, falling speed,
+ * palette colour, pattern and wind direction.
+ *
+ * Wind allows diagonal movement at 45 degrees.
+ * Individual snowflakes may change direction while falling.
+ *
+ * Speed     : Downward falling velocity
+ * Intensity : Maximum active snowflake density
+ * Custom1   : Maximum snowflake pattern size (1x1 to 9x9)
+ * Custom2   : Wind strength / diagonal movement probability
+ * Custom3   : Falling velocity variation (0-31)
+ * Check1    : Enable wind
+ * Check2    : Randomize pattern selection
+ *
+ * Palette1 supplies snowflake colours.
+ * Uses the existing PulSar effect frame scheduler.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__2D__SnowFall()
+{
+  if (!isMatrix || !SEGMENT.is2D()) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  const uint16_t cols = SEG_W;
+  const uint16_t rows = SEG_H;
+  if (!cols || !rows) return;
+
+  struct Snowflake {
+    int32_t x;
+    int32_t y;
+    uint8_t velocity;
+    uint8_t colour;
+    uint8_t pattern;
+    int8_t wind_direction;
+    uint8_t active;
+  };
+
+  // Scale particle capacity with matrix area, with a maximum of 80 flakes.
+  uint32_t capacity = (uint32_t)cols * rows / 50U;
+  if (capacity < 8U) capacity = 8U;
+  if (capacity > 80U) capacity = 80U;
+  const uint16_t max_flakes = (uint16_t)capacity;
+  const size_t data_size = max_flakes * sizeof(Snowflake);
+
+  if (!SEGENV.allocateData(data_size)) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  Snowflake* flakes = reinterpret_cast<Snowflake*>(SEGENV.data);
+  if (SEGENV.call == 0) {
+    memset(flakes, 0, data_size);
+    SEGMENT.fill(BLACK);
+  }
+
+  const uint8_t base_speed = 1 + (SEGMENT.speed >> 5);
+  const uint16_t active_limit = 1 + ((uint32_t)(max_flakes - 1U) * SEGMENT.intensity / 255U);
+  const uint8_t max_pattern = ((uint16_t)SEGMENT.custom1 * 4U) / 255U;
+  const uint8_t wind_strength = SEGMENT.custom2;
+  const uint8_t variation = SEGMENT.custom3 * 8U;
+  const bool enable_wind = SEGMENT.check1;
+  const bool random_patterns = SEGMENT.check2;
+
+  SEGMENT.fill(BLACK);
+
+  uint16_t active_count = 0;
+  for (uint16_t i = 0; i < max_flakes; i++) {
+    if (flakes[i].active) active_count++;
+  }
+
+  for (uint16_t i = 0; i < max_flakes; i++)
+  {
+    Snowflake& flake = flakes[i];
+
+    // Generate new snowflakes above the visible matrix.
+    if (!flake.active)
+    {
+      if (active_count >= active_limit || hw_random8() >= 16) continue;
+
+      flake.active = 1;
+      flake.x = (int32_t)hw_random16(cols) * 16;
+      flake.y = -16 * (5 + hw_random8(6));
+      flake.velocity = hw_random8();
+      flake.colour = hw_random8();
+      flake.pattern = random_patterns ? hw_random8(max_pattern + 1U) : max_pattern;
+      flake.wind_direction = hw_random8(2) ? 1 : -1;
+      active_count++;
+      continue;
+    }
+
+    // Advance vertically with an individual falling velocity.
+    const uint16_t velocity_scale = 256U - (variation / 2U) + ((uint16_t)flake.velocity * variation / 255U);
+    const uint16_t movement = max<uint16_t>(1, ((uint16_t)base_speed * velocity_scale + 128U) >> 8);
+    flake.y += movement;
+
+    // Wind moves horizontally by the same amount as vertical movement.
+    // This produces a 45-degree diagonal whenever wind is active.
+    if (enable_wind && wind_strength)
+    {
+      if (hw_random8() < wind_strength) flake.x += (int32_t)flake.wind_direction * movement;
+
+      // Occasionally reverse wind direction for individual snowflakes.
+      if (hw_random8() < 1 + (wind_strength >> 5)) flake.wind_direction = -flake.wind_direction;
+    }
+
+    // Remove snowflakes after they have completely left the matrix.
+    if (flake.y > ((int32_t)rows + 5) * 16 || flake.x < -5 * 16 || flake.x >= ((int32_t)cols + 5) * 16) {
+      flake.active = 0;
+      active_count--;
+      continue;
+    }
+
+    const int32_t centre_x = flake.x >> 4;
+    const int32_t centre_y = flake.y >> 4;
+    const uint32_t colour = SEGMENT.GetPaletteColour(flake.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE);
+
+    // Render the selected snowflake bitmap around its centre.
+    for (uint8_t py = 0; py < 9; py++)
+    {
+      const int32_t y = centre_y + (int32_t)py - 4;
+      if (y < 0 || y >= rows) continue;
+
+      const uint16_t mask = pgm_read_word(&PM_SNOW_PATTERN_MASKS[flake.pattern][py]);
+      if (!mask) continue;
+
+      for (uint8_t px = 0; px < 9; px++)
+      {
+        if (!(mask & (1U << px))) continue;
+
+        const int32_t x = centre_x + (int32_t)px - 4;
+        if (x < 0 || x >= cols) continue;
+
+        SEGMENT.addPixelColorXY(x, y, colour);
+      }
+    }
+  }
+}
+
+static const char PM_EFFECT_CONFIG__2D__SNOW_FALL[] PROGMEM =
+"Snow Fall@"
+"Speed,Density,Size,Wind,Variation,Enable Wind,Random Shapes,,,!"
+";"
+""
+";"
+"!"
+";"
+"2"
+";"
+"sx=127,ix=120,c1=120,c2=100,c3=16,o1=1,o2=1,ep=20";
+
+#ifdef ENABLE_EFFECT_DESCRIPTIONS
+static const char PM_EFFECT_DESCRI__2D__SNOW_FALL[] PROGMEM =
+"Falling snowflakes with individual movement and predefined shapes.\n\r"
+"Snowflakes may be single pixels or larger symmetric crystals.\n\r"
+"Optional wind moves snowflakes diagonally at 45 degrees.\n\r"
+"Each snowflake can independently reverse its horizontal direction.\n\r"
+"SX: Falling velocity\n\r"
+"IX: Maximum active snowflake density\n\r"
+"C1: Maximum pattern size (1x1, 3x3, 5x5, 7x7, 9x9)\n\r"
+"C2: Wind strength and probability of diagonal movement\n\r"
+"C3: Individual falling velocity variation\n\r"
+"O1: Enable wind-driven horizontal movement\n\r"
+"O2: Randomize snowflake patterns up to the selected size\n\r"
+"Palette1: Snowflake colours";
+#endif
+
+
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @function    : EffectAnim__2D__SnowFlakes
+ * @description : Snowflake ballpit with gravity, bouncing and collisions.
+ *
+ * Snowflakes enter from above and interact with the matrix boundaries.
+ * Optional flake-to-flake collisions allow snowflakes to push one another.
+ * Each flake has its own shape, colour, velocity and lifetime.
+ *
+ * The existing PM_SNOW_PATTERN_MASKS table supplies the five shapes.
+ * Collision boundaries approximate each pattern using a circular radius.
+ *
+ * Speed     : Simulation speed and gravity
+ * Intensity : Maximum active snowflakes
+ * Custom1   : Maximum snowflake size (1x1 to 9x9)
+ * Custom2   : Bounce strength
+ * Custom3   : Horizontal movement and turbulence (0-31)
+ * Check1    : Enable snowflake collisions
+ * Check2    : Randomize snowflake shapes
+ *
+ * Palette1 supplies snowflake colours.
+ * Uses the existing PulSar effect frame scheduler.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__2D__SnowFlakes()
+{
+  if (!isMatrix || !SEGMENT.is2D()) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  const uint16_t cols = SEG_W;
+  const uint16_t rows = SEG_H;
+  if (!cols || !rows) return;
+
+  struct Snowflake {
+    int32_t x;
+    int32_t y;
+    int16_t vx;
+    int16_t vy;
+    uint16_t age;
+    uint16_t lifetime;
+    uint8_t pattern;
+    uint8_t colour;
+    uint8_t active;
+  };
+
+  const uint16_t max_flakes = 40;
+  const size_t data_size = max_flakes * sizeof(Snowflake);
+  if (!SEGENV.allocateData(data_size)) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  Snowflake* flakes = reinterpret_cast<Snowflake*>(SEGENV.data);
+  if (SEGENV.call == 0) {
+    memset(flakes, 0, data_size);
+    SEGMENT.fill(BLACK);
+  }
+
+  const uint8_t gravity = 1 + (SEGMENT.speed >> 6);
+  const uint16_t active_limit = 1 + ((uint32_t)(max_flakes - 1U) * SEGMENT.intensity / 255U);
+  const uint8_t max_pattern = ((uint16_t)SEGMENT.custom1 * 4U) / 255U;
+  const uint8_t bounce = SEGMENT.custom2;
+  const uint8_t turbulence = SEGMENT.custom3;
+  const bool enable_collisions = SEGMENT.check1;
+  const bool random_patterns = SEGMENT.check2;
+
+  // Collision radii in 1/16 pixel units.
+  // The larger patterns need more room when settling together.
+  static const uint8_t pattern_radius[5] = {8, 18, 30, 42, 60};
+
+  // Snowflakes are rebuilt from their current positions every frame.
+  SEGMENT.fill(BLACK);
+
+  uint16_t active_count = 0;
+  for (uint16_t i = 0; i < max_flakes; i++) {
+    if (flakes[i].active) active_count++;
+  }
+
+  /************************************************************
+   * Spawn new snowflakes above the matrix.
+   ************************************************************/
+  if (active_count < active_limit && hw_random8() < 48)
+  {
+    for (uint16_t i = 0; i < max_flakes; i++)
+    {
+      Snowflake& flake = flakes[i];
+      if (flake.active) continue;
+
+      flake.pattern = random_patterns ? hw_random8(max_pattern + 1U) : max_pattern;
+      const int32_t radius = pattern_radius[flake.pattern];
+      const int32_t min_x = radius;
+      const int32_t max_x = (int32_t)(cols - 1U) * 16 - radius;
+
+      flake.x = (max_x > min_x) ? min_x + hw_random16((uint16_t)(max_x - min_x + 1)) : (int32_t)(cols - 1U) * 8;
+      flake.y = -radius - 16 - hw_random8(32);
+      flake.vx = (int16_t)hw_random8(9) - 4;
+      flake.vy = 0;
+      flake.age = 0;
+      flake.lifetime = 500 + hw_random16(500);
+      flake.colour = hw_random8();
+      flake.active = 1;
+      break;
+    }
+  }
+
+  /************************************************************
+   * Apply gravity, turbulence and boundary collisions.
+   ************************************************************/
+  for (uint16_t i = 0; i < max_flakes; i++)
+  {
+    Snowflake& flake = flakes[i];
+    if (!flake.active) continue;
+
+    flake.age++;
+    if (flake.age >= flake.lifetime) {
+      flake.active = 0;
+      continue;
+    }
+
+    const int32_t radius = pattern_radius[flake.pattern];
+    const int32_t min_x = radius;
+    const int32_t max_x = (int32_t)(cols - 1U) * 16 - radius;
+    const int32_t floor_y = (int32_t)(rows - 1U) * 16 - radius;
+
+    // Random horizontal impulses simulate small air movements.
+    if (turbulence && hw_random8() < turbulence * 2U) {
+      flake.vx += (int16_t)hw_random8(3) - 1;
+    }
+
+    // Gravity increases vertical velocity until terminal speed.
+    flake.vy += gravity;
+    if (flake.vy > 24) flake.vy = 24;
+
+    // Limit horizontal movement.
+    if (flake.vx > 16) flake.vx = 16;
+    if (flake.vx < -16) flake.vx = -16;
+
+    flake.x += flake.vx;
+    flake.y += flake.vy;
+
+    // Bounce from the left and right boundaries.
+    if (flake.x < min_x) {
+      flake.x = min_x;
+      flake.vx = (int16_t)((int32_t)-flake.vx * bounce / 255);
+    }
+    if (flake.x > max_x) {
+      flake.x = max_x;
+      flake.vx = (int16_t)((int32_t)-flake.vx * bounce / 255);
+    }
+
+    // Bounce or settle on the floor.
+    if (flake.y >= floor_y && flake.vy > 0)
+    {
+      flake.y = floor_y;
+      flake.vy = -(int16_t)((int32_t)flake.vy * bounce / 255);
+
+      // Damp small movements so snowflakes eventually settle.
+      if (flake.vy > -2) flake.vy = 0;
+      flake.vx = (int16_t)((int32_t)flake.vx * 230 / 255);
+    }
+  }
+
+  /************************************************************
+   * Resolve collisions between snowflakes.
+   *
+   * Each shape uses an approximate circular collision boundary.
+   * Colliding snowflakes separate and exchange motion along the
+   * collision normal, with restitution controlled by Custom2.
+   ************************************************************/
+  if (enable_collisions)
+  {
+    for (uint16_t i = 0; i < max_flakes; i++)
+    {
+      Snowflake& a = flakes[i];
+      if (!a.active) continue;
+
+      for (uint16_t j = i + 1; j < max_flakes; j++)
+      {
+        Snowflake& b = flakes[j];
+        if (!b.active) continue;
+
+        const int32_t dx = b.x - a.x;
+        const int32_t dy = b.y - a.y;
+        const int32_t minimum_distance = pattern_radius[a.pattern] + pattern_radius[b.pattern];
+        const int64_t distance_squared = (int64_t)dx * dx + (int64_t)dy * dy;
+
+        if (distance_squared >= (int64_t)minimum_distance * minimum_distance) continue;
+
+        float distance = sqrtf((float)distance_squared);
+        float nx = 0.0f;
+        float ny = 0.0f;
+
+        if (distance > 0.001f) {
+          nx = dx / distance;
+          ny = dy / distance;
+        } else {
+          nx = (i & 1U) ? 1.0f : -1.0f;
+          distance = 0.0f;
+        }
+
+        // Separate intersecting flakes.
+        const float overlap = (minimum_distance - distance) * 0.5f;
+        a.x -= (int32_t)(nx * overlap);
+        a.y -= (int32_t)(ny * overlap);
+        b.x += (int32_t)(nx * overlap);
+        b.y += (int32_t)(ny * overlap);
+
+        // Calculate relative velocity along the collision normal.
+        const float relative_vx = (float)b.vx - a.vx;
+        const float relative_vy = (float)b.vy - a.vy;
+        const float relative_speed = relative_vx * nx + relative_vy * ny;
+
+        // Apply impulse only when the flakes are moving together.
+        if (relative_speed < 0.0f)
+        {
+          const float restitution = (float)bounce / 255.0f;
+          const float impulse = -(1.0f + restitution) * relative_speed * 0.5f;
+
+          a.vx -= (int16_t)(impulse * nx);
+          a.vy -= (int16_t)(impulse * ny);
+          b.vx += (int16_t)(impulse * nx);
+          b.vy += (int16_t)(impulse * ny);
+        }
+      }
+    }
+
+    // Ensure collision resolution has not pushed flakes beyond the walls.
+    for (uint16_t i = 0; i < max_flakes; i++)
+    {
+      Snowflake& flake = flakes[i];
+      if (!flake.active) continue;
+
+      const int32_t radius = pattern_radius[flake.pattern];
+      const int32_t min_x = radius;
+      const int32_t max_x = (int32_t)(cols - 1U) * 16 - radius;
+      const int32_t floor_y = (int32_t)(rows - 1U) * 16 - radius;
+
+      if (max_x >= min_x) {
+        if (flake.x < min_x) flake.x = min_x;
+        if (flake.x > max_x) flake.x = max_x;
+      } else {
+        flake.x = (int32_t)(cols - 1U) * 8;
+      }
+      if (flake.y > floor_y) flake.y = floor_y;
+    }
+  }
+
+  /************************************************************
+   * Render the shared PROGMEM snowflake patterns.
+   ************************************************************/
+  for (uint16_t i = 0; i < max_flakes; i++)
+  {
+    Snowflake& flake = flakes[i];
+    if (!flake.active) continue;
+
+    const int32_t centre_x = flake.x >> 4;
+    const int32_t centre_y = flake.y >> 4;
+    const uint32_t colour = SEGMENT.GetPaletteColour(flake.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE);
+
+    for (uint8_t py = 0; py < 9; py++)
+    {
+      const int32_t y = centre_y + (int32_t)py - 4;
+      if (y < 0 || y >= rows) continue;
+
+      const uint16_t mask = pgm_read_word(&PM_SNOW_PATTERN_MASKS[flake.pattern][py]);
+      if (!mask) continue;
+
+      for (uint8_t px = 0; px < 9; px++)
+      {
+        if (!(mask & (1U << px))) continue;
+
+        const int32_t x = centre_x + (int32_t)px - 4;
+        if (x < 0 || x >= cols) continue;
+
+        SEGMENT.addPixelColorXY(x, y, colour);
+      }
+    }
+  }
+}
+
+static const char PM_EFFECT_CONFIG__2D__SNOW_FLAKES[] PROGMEM =
+"Snow Flakes@"
+"Gravity,Density,Size,Bounce,Turbulence,Collisions,Random Shapes,,,!"
+";"
+""
+";"
+"!"
+";"
+"2"
+";"
+"sx=100,ix=150,c1=160,c2=150,c3=10,o1=1,o2=1,ep=20";
+
+#ifdef ENABLE_EFFECT_DESCRIPTIONS
+static const char PM_EFFECT_DESCRI__2D__SNOW_FLAKES[] PROGMEM =
+"Snowflake ballpit with gravity, bouncing and collision physics.\n\r"
+"Flakes of different sizes fall into the scene and interact.\n\r"
+"Colliding flakes push each other and gradually settle near the bottom.\n\r"
+"Flakes eventually expire so the scene continually refreshes.\n\r"
+"SX: Gravity and falling speed\n\r"
+"IX: Maximum number of active flakes\n\r"
+"C1: Maximum flake size (1x1, 3x3, 5x5, 7x7, 9x9)\n\r"
+"C2: Bounce strength (0=no bounce, 255=high bounce)\n\r"
+"C3: Horizontal turbulence (0-31)\n\r"
+"O1: Enable collisions between flakes\n\r"
+"O2: Randomize snowflake shapes\n\r"
+"Palette1: Snowflake colours";
+#endif
+
+
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @function    : EffectAnim__2D__SnowGlow
+ * @description : Stationary glowing snowflakes with optional Palette2 twinkles.
+ *
+ * Snowflakes appear at random positions and follow three phases:
+ *   - Fade in from black
+ *   - Hold at full brightness
+ *   - Fade out and disappear
+ *
+ * Multiple snowflakes independently animate using the shared
+ * PM_SNOW_PATTERN_MASKS table.
+ *
+ * Optional Palette2 twinkles are single-pixel highlights that
+ * appear independently anywhere within the matrix.
+ *
+ * Speed     : Snowflake fading speed
+ * Intensity : Maximum visible snowflakes
+ * Custom1   : Maximum snowflake size (1x1 to 9x9)
+ * Custom2   : Stationary hold duration
+ * Custom3   : Palette2 twinkle frequency (0-31)
+ * Check1    : Randomize snowflake shapes
+ * Check2    : Enable Palette2 single-pixel twinkles
+ *
+ * Palette1 supplies the snowflake patterns.
+ * Palette2 supplies optional random twinkles.
+ * Uses the existing PulSar effect frame scheduler.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__2D__SnowGlow()
+{
+  if (!isMatrix || !SEGMENT.is2D()) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  const uint16_t cols = SEG_W;
+  const uint16_t rows = SEG_H;
+  if (!cols || !rows) return;
+
+  struct SnowGlowFlake {
+    uint16_t x;
+    uint16_t y;
+    uint16_t hold;
+    uint8_t brightness;
+    uint8_t pattern;
+    uint8_t colour;
+    uint8_t state;         // 0=inactive, 1=fade-in, 2=hold, 3=fade-out
+  };
+
+  struct SnowGlowTwinkle {
+    uint16_t x;
+    uint16_t y;
+    uint8_t brightness;
+    uint8_t colour;
+  };
+
+  struct SnowGlowState {
+    SnowGlowFlake flakes[40];
+    SnowGlowTwinkle twinkles[24];
+  };
+
+  if (!SEGENV.allocateData(sizeof(SnowGlowState))) {
+    EffectAnim__Static_Palette();
+    return;
+  }
+
+  SnowGlowState* data = reinterpret_cast<SnowGlowState*>(SEGENV.data);
+  if (SEGENV.call == 0) {
+    memset(data, 0, sizeof(SnowGlowState));
+    SEGMENT.fill(BLACK);
+  }
+
+  const uint8_t fade_step = 2 + (SEGMENT.speed >> 4);
+  const uint8_t max_flakes = 40;
+  const uint8_t active_limit = ((uint16_t)max_flakes * SEGMENT.intensity) / 255U;
+  const uint8_t max_pattern = ((uint16_t)SEGMENT.custom1 * 4U) / 255U;
+  const uint16_t hold_frames = 5 + ((uint16_t)SEGMENT.custom2 * 195U / 255U);
+  const uint8_t twinkle_frequency = SEGMENT.custom3;
+  const bool random_shapes = SEGMENT.check1;
+  const bool enable_twinkles = SEGMENT.check2;
+  const bool palette2_ready = enable_twinkles && SEGMENT.EnsurePalette2Loaded(SEGMENT.palette2_id);
+
+  SEGMENT.fill(BLACK);
+
+  /************************************************************
+   * Count currently active snowflakes.
+   ************************************************************/
+  uint8_t active_count = 0;
+  for (uint8_t i = 0; i < max_flakes; i++) {
+    if (data->flakes[i].state != 0) active_count++;
+  }
+
+  /************************************************************
+   * Generate new stationary snowflakes.
+   ************************************************************/
+  if (active_count < active_limit && hw_random8() < 32)
+  {
+    for (uint8_t i = 0; i < max_flakes; i++)
+    {
+      SnowGlowFlake& flake = data->flakes[i];
+      if (flake.state != 0) continue;
+
+      flake.x = hw_random16(cols);
+      flake.y = hw_random16(rows);
+      flake.pattern = random_shapes ? hw_random8(max_pattern + 1U) : max_pattern;
+      flake.colour = hw_random8();
+      flake.brightness = 0;
+      flake.hold = hold_frames;
+      flake.state = 1;
+      break;
+    }
+  }
+
+  /************************************************************
+   * Update and render each snowflake.
+   *
+   * State 1: Fade in
+   * State 2: Hold
+   * State 3: Fade out
+   ************************************************************/
+  for (uint8_t i = 0; i < max_flakes; i++)
+  {
+    SnowGlowFlake& flake = data->flakes[i];
+    if (flake.state == 0) continue;
+
+    if (flake.state == 1)
+    {
+      if (flake.brightness >= 255U - fade_step) {
+        flake.brightness = 255;
+        flake.state = 2;
+      } else {
+        flake.brightness += fade_step;
+      }
+    }
+    else if (flake.state == 2)
+    {
+      if (flake.hold > 0) flake.hold--;
+      else flake.state = 3;
+    }
+    else if (flake.state == 3)
+    {
+      if (flake.brightness <= fade_step) {
+        flake.brightness = 0;
+        flake.state = 0;
+        continue;
+      }
+      flake.brightness -= fade_step;
+    }
+
+    const uint32_t colour = SEGMENT.GetPaletteColour(flake.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE);
+    const uint32_t output_colour = color_blend(BLACK, colour, flake.brightness);
+
+    // Draw the selected stationary pattern around its centre.
+    for (uint8_t py = 0; py < 9; py++)
+    {
+      const int32_t y = (int32_t)flake.y + py - 4;
+      if (y < 0 || y >= rows) continue;
+
+      const uint16_t mask = pgm_read_word(&PM_SNOW_PATTERN_MASKS[flake.pattern][py]);
+      if (!mask) continue;
+
+      for (uint8_t px = 0; px < 9; px++)
+      {
+        if (!(mask & (1U << px))) continue;
+        const int32_t x = (int32_t)flake.x + px - 4;
+        if (x < 0 || x >= cols) continue;
+
+        SEGMENT.addPixelColorXY(x, y, output_colour);
+      }
+    }
+  }
+
+  /************************************************************
+   * Optional Palette2 twinkles.
+   *
+   * Independent single pixels briefly flash and fade.
+   * They can overlap existing snowflake patterns.
+   ************************************************************/
+  if (!enable_twinkles)
+  {
+    memset(data->twinkles, 0, sizeof(data->twinkles));
+    return;
+  }
+
+  const uint8_t twinkle_spawn_chance = twinkle_frequency * 4U;
+  const uint8_t twinkle_fade = 12 + (SEGMENT.speed >> 4);
+
+  for (uint8_t i = 0; i < 24; i++)
+  {
+    SnowGlowTwinkle& twinkle = data->twinkles[i];
+
+    if (twinkle.brightness == 0)
+    {
+      if (hw_random8() >= twinkle_spawn_chance) continue;
+
+      twinkle.x = hw_random16(cols);
+      twinkle.y = hw_random16(rows);
+      twinkle.colour = hw_random8();
+      twinkle.brightness = 180 + hw_random8(76);
+    }
+
+    const uint32_t colour = palette2_ready
+      ? SEGMENT.GetPalette2Colour(twinkle.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE)
+      : SEGMENT.GetPaletteColour(twinkle.colour, PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE);
+
+    SEGMENT.addPixelColorXY(twinkle.x, twinkle.y, color_blend(BLACK, colour, twinkle.brightness));
+    twinkle.brightness = (twinkle.brightness > twinkle_fade) ? twinkle.brightness - twinkle_fade : 0;
+  }
+}
+
+static const char PM_EFFECT_CONFIG__2D__SNOW_GLOW[] PROGMEM =
+"Snow Glow@"
+"Fade Speed,Density,Size,Hold,Twinkles,Random Shapes,Pal2 Twinkles,,,!"
+";"
+""
+";"
+"!"
+";"
+"2"
+";"
+"sx=100,ix=150,c1=160,c2=120,c3=12,o1=1,o2=1,ep=20";
+
+#ifdef ENABLE_EFFECT_DESCRIPTIONS
+static const char PM_EFFECT_DESCRI__2D__SNOW_GLOW[] PROGMEM =
+"Stationary snowflake patterns appear, glow, hold and fade away.\n\r"
+"Each snowflake independently changes brightness without moving.\n\r"
+"Optional Palette2 single-pixel twinkles overlay the snowflakes.\n\r"
+"Uses the shared snowflake bitmap pattern library.\n\r"
+"SX: Snowflake fade-in and fade-out speed\n\r"
+"IX: Maximum visible snowflake density\n\r"
+"C1: Maximum flake size (1x1, 3x3, 5x5, 7x7, 9x9)\n\r"
+"C2: Hold duration at full brightness\n\r"
+"C3: Palette2 twinkle generation frequency (0-31)\n\r"
+"O1: Randomize snowflake shapes\n\r"
+"O2: Enable Palette2 single-pixel twinkles\n\r"
+"Palette1: Stationary snowflake patterns\n\r"
+"Palette2: Random twinkles when O2 is enabled";
+#endif
+
+
+
+#endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX && ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+
 
 
 #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
@@ -35758,6 +38192,14 @@ void mAnimatorLight::LoadEffects()
             PM_EFFECT_DESCRI__TRICOLOR_WIPE,
             #endif
             Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__TRIPALETTE_WIPE__ID,
+          &mAnimatorLight::EffectAnim__TriPalette_Wipe,
+          PM_EFFECT_CONFIG__TRIPALETTE_WIPE,
+          #ifdef ENABLE_EFFECT_DESCRIPTIONS
+          PM_EFFECT_DESCRI__TRIPALETTE_WIPE,
+          #endif
+          Effect_DevStage::Beta);
   /**
    * Wipe/Sweep/Runners 
    **/
@@ -37363,7 +39805,73 @@ void mAnimatorLight::LoadEffects()
             PM_EFFECT_DESCRI__2D__WAVING_CELL,
             #endif
             Effect_DevStage::Release);    
-    
+
+
+            
+addEffect(EFFECTS_FUNCTION__2D__HALO_SPARKLE,
+          &mAnimatorLight::EffectAnim__2D__HaloSparkle,
+          PM_EFFECT_CONFIG__2D__HALO_SPARKLE,
+          #ifdef ENABLE_EFFECT_DESCRIPTIONS
+          PM_EFFECT_DESCRI__2D__HALO_SPARKLE,
+          #endif
+          Effect_DevStage::Dev);
+
+addEffect(EFFECTS_FUNCTION__2D__AURORA_CURTAINS,
+          &mAnimatorLight::EffectAnim__2D__AuroraCurtains,
+          PM_EFFECT_CONFIG__2D__AURORA_CURTAINS,
+          #ifdef ENABLE_EFFECT_DESCRIPTIONS
+          PM_EFFECT_DESCRI__2D__AURORA_CURTAINS,
+          #endif
+          Effect_DevStage::Dev);
+
+addEffect(EFFECTS_FUNCTION__2D__FORK_LIGHTNING,
+          &mAnimatorLight::EffectAnim__2D__ForkLightning,
+          PM_EFFECT_CONFIG__2D__FORK_LIGHTNING,
+          #ifdef ENABLE_EFFECT_DESCRIPTIONS
+          PM_EFFECT_DESCRI__2D__FORK_LIGHTNING,
+          #endif
+          Effect_DevStage::Dev);
+
+addEffect(EFFECTS_FUNCTION__2D__FALLING_COMETS,
+          &mAnimatorLight::EffectAnim__2D__FallingComets,
+          PM_EFFECT_CONFIG__2D__FALLING_COMETS,
+          #ifdef ENABLE_EFFECT_DESCRIPTIONS
+          PM_EFFECT_DESCRI__2D__FALLING_COMETS,
+          #endif
+          Effect_DevStage::Dev);
+
+addEffect(EFFECTS_FUNCTION__2D__MELTING_DRIPS,
+          &mAnimatorLight::EffectAnim__2D__MeltingDrips,
+          PM_EFFECT_CONFIG__2D__MELTING_DRIPS,
+          #ifdef ENABLE_EFFECT_DESCRIPTIONS
+          PM_EFFECT_DESCRI__2D__MELTING_DRIPS,
+          #endif
+          Effect_DevStage::Dev);
+
+addEffect(EFFECTS_FUNCTION__2D__MELTING_DROPLETS,
+          &mAnimatorLight::EffectAnim__2D__MeltingDroplets,
+          PM_EFFECT_CONFIG__2D__MELTING_DROPLETS,
+          #ifdef ENABLE_EFFECT_DESCRIPTIONS
+          PM_EFFECT_DESCRI__2D__MELTING_DROPLETS,
+          #endif
+          Effect_DevStage::Dev);
+
+addEffect(EFFECTS_FUNCTION__2D__SEQUENCED_WAVE_DRIPS,
+          &mAnimatorLight::EffectAnim__2D__SequencedWaveDrips,
+          PM_EFFECT_CONFIG__2D__SEQUENCED_WAVE_DRIPS,
+          #ifdef ENABLE_EFFECT_DESCRIPTIONS
+          PM_EFFECT_DESCRI__2D__SEQUENCED_WAVE_DRIPS,
+          #endif
+          Effect_DevStage::Dev);
+
+addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
+          &mAnimatorLight::EffectAnim__2D__FrozenMelt,
+          PM_EFFECT_CONFIG__2D__FROZEN_MELT,
+          #ifdef ENABLE_EFFECT_DESCRIPTIONS
+          PM_EFFECT_DESCRI__2D__FROZEN_MELT,
+          #endif
+          Effect_DevStage::Dev);
+
   #endif
 
 
@@ -37637,6 +40145,48 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);  
   #endif
+
+  
+  /*******************************************************************************************************************************************************************************************************************
+   * Ice and Snow - Specialised 2D Effects
+   *******************************************************************************************************************************************************************************************************************/
+  #if defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX) && defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW)
+
+  // Snow - Falling snowflakes with optional wind and varying flake shapes
+  addEffect(EFFECTS_FUNCTION__2D__SNOW_FALL,
+            &mAnimatorLight::EffectAnim__2D__SnowFall,
+            PM_EFFECT_CONFIG__2D__SNOW_FALL,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__2D__SNOW_FALL,
+            #endif
+            Effect_DevStage::Dev);
+
+  // Snow - Moving snowflakes with bouncing, collisions and interactions
+  addEffect(EFFECTS_FUNCTION__2D__SNOW_FLAKES,
+            &mAnimatorLight::EffectAnim__2D__SnowFlakes,
+            PM_EFFECT_CONFIG__2D__SNOW_FLAKES,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__2D__SNOW_FLAKES,
+            #endif
+            Effect_DevStage::Dev);
+
+  // Snow - Stationary glowing flakes with optional Palette2 twinkles
+  addEffect(EFFECTS_FUNCTION__2D__SNOW_GLOW,
+            &mAnimatorLight::EffectAnim__2D__SnowGlow,
+            PM_EFFECT_CONFIG__2D__SNOW_GLOW,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__2D__SNOW_GLOW,
+            #endif
+            Effect_DevStage::Dev);
+
+
+
+ //           make effect like "the core" exploding and rotating
+// make effect of solar susten viewed from above, then alterating 3d views. planets and moons on orbits
+
+
+  #endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX && ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
+
 
   /**
    * Hardware Installation Helpers
@@ -37964,6 +40514,8 @@ void mAnimatorLight::LoadEffects()
             Effect_DevStage::Alpha);
 
   #endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX
+
+
 
   #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
 
