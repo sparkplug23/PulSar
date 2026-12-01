@@ -858,8 +858,8 @@
 #define MQTT_GRPTOPIC          "pulsars"        // [GroupTopic] MQTT Group topic
 
 // #define MQTT_PORT                     1884              // [MqttPort] MQTT port (10123 on CloudMQTT)
-#define MQTT_USER                     "MQTT_USER"       // [MqttUser] MQTT user
-#define MQTT_PASS                     "MQTT_PASS"       // [MqttPassword] MQTT password
+#define MQTT_USER                     "" //MQTT_USER"       // [MqttUser] MQTT user
+#define MQTT_PASS                     "" //MQTT_PASS"       // [MqttPassword] MQTT password
 
 #define MQTT_CLIENT_ID         "DVES_%06X"       // [MqttClient] Also fall back topic using last 6 characters of MAC address or use "DVES_%12X" for complete MAC address
 
