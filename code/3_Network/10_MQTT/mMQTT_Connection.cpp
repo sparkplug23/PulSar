@@ -140,10 +140,10 @@ void MQTTConnection::MqttReconnect(void)
 
   const bool has_user = user[0] != '\0';
   const bool has_password = password[0] != '\0';
-  const bool is_secure_connection = has_user && has_password;
+  const bool has_credentials = has_user && has_password;
 
-  ALOG_INF(PSTR(D_LOG_MQTT "Attempting %ssecure connection to %s:%u client=%s"),
-    is_secure_connection ? "" : "un", host_address, port, client_name);
+  ALOG_INF(PSTR(D_LOG_MQTT "Attempting %sauthenticated connection to %s:%u client=%s"),
+    has_credentials ? "" : "un", host_address, port, client_name);
 
   connected = false;
   retry_counter = retry_counter_start_value;
@@ -170,9 +170,9 @@ void MQTTConnection::MqttReconnect(void)
   char lwt_topic[50] = {0};
   snprintf_P(lwt_topic, sizeof(lwt_topic), PM_MQTT_LWT_TOPIC_FORMATED,tkr_set->Settings.system_name.device);
 
-  if(is_secure_connection)
+  if(has_credentials)
   {
-    ALOG_INF(PSTR(D_LOG_MQTT "Credentials user=%s pw=%.3s*** lwt=%s"), user, password, lwt_topic);
+    ALOG_INF(PSTR(D_LOG_MQTT "Credentials configured lwt=%s"), lwt_topic);
     connected = pubsub->connect(client_name, user, password, lwt_topic, WILLQOS_CTR, WILLRETAIN_CTR, lwt_message_ondisconnect_ctr);
   }
   else

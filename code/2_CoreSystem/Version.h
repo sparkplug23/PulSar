@@ -23,6 +23,7 @@ enum FIRMWARE_VERSION_BRANCH_TYPE_IDS{
 #define FIRMWARE_VERSION_MAJOR    0 // Reserved for webserver working, settings saving, and being able to export (as json AND bytes) that settings
 
 /**@@@@@ Minor Changes - Aim for Quartely Milestones : Try describe development in this stage, when increased, assumed previous was done.
+ * #139 : [Dec26] Devices over XMAS26 adding. Large changes that will need merging nicely for future long term stable builds.
  * #138 : [26Q3] End of September Q3 milestone
  * #137 : [Aug26] from dev_particle_lights, new telemetry, lots of webpages cleaned towards usuable. 
  * #136 : [26v1] Created 13June26. {alreadydone: Bitpack gpio, templates, mqtt, all networks, huge rewrite which may need certain flags working. Sd card, filesystem, settings, also all redone. Pin mapping in general redone}
@@ -52,7 +53,7 @@ enum FIRMWARE_VERSION_BRANCH_TYPE_IDS{
  * #111 : Working on lighting as its own branch. Removing any WLED palette usage until my palatte works!
  * #110 : Before colorado 2022
  */
-#define FIRMWARE_VERSION_MINOR    138 // Update "ChangeLogManual.md" when incrementing
+#define FIRMWARE_VERSION_MINOR    139 // Update "ChangeLogManual.md" when incrementing
 
 /**@@@@@ Core Changes
  * #00 : 

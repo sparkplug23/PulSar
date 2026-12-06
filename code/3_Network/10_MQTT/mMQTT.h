@@ -304,24 +304,22 @@ class MQTTConnection
     }
 
 
-    void SetCredentials(char* _user, char* _password)
+    void SetCredentials(const char* _user, const char* _password)
     {
+      if(!_user) { _user = ""; }
+      if(!_password) { _password = ""; }
 
-      char password_copy[5];
-      snprintf(password_copy, sizeof(password_copy), _password);
-
-      Serial.printf("MQTT SetCredentials %s,%s##\n\r",_user,password_copy); // Only show start of password
-
-      if((strlen(_user) > sizeof(user)) || (strlen(_password) > sizeof(password))) 
+      if((strlen(_user) >= sizeof(user)) || (strlen(_password) >= sizeof(password)))
       {
-      Serial.println("Error");
-      return;
+        Serial.printf((D_LOG_MQTT "SetCredentials: credentials exceed buffer size\n\r"));
+        return;
       }
-          
+
       strlcpy(user, _user, sizeof(user));
       strlcpy(password, _password, sizeof(password));
-    }
 
+      Serial.printf((D_LOG_MQTT "SetCredentials: User=%u Password=%u\n\r"), user[0] != '\0', password[0] != '\0');
+    }
 
     void SetReConnectBackoffTime(uint8_t _sec)
     {
