@@ -5,7 +5,7 @@
     "n":"7DEC *Static Snowy02",
     "ColourPalette":"Snowy 02",
     "Effects": {
-      "Function":"Static",
+      "Function":"Static Palette",
       "Intensity":127,
       "Speed":0,
       "Grouping":1,
@@ -58,7 +58,7 @@
     "n":"*Static ColG150",
     "ColourPalette":"Snowy 02",
     "Effects": {
-      "Function":"Static",
+      "Function":"Static Palette",
       "Intensity":20,
       "Speed":200,
       "Grouping":150,
@@ -388,7 +388,7 @@
     "n":"Day: B&W,G210",    
     "ColourPalette":"Blue and White",
     "Effects": {
-      "Function":"Static",
+      "Function":"Static Palette",
       "Intensity":20,
       "Speed":255,
       "Grouping":10,
@@ -402,7 +402,7 @@
     "n":"Static G20 Snowy02",    
     "ColourPalette":"Snowy 02",
     "Effects": {
-      "Function":"Static",
+      "Function":"Static Palette",
       "Intensity":255,
       "Speed":0,
       "Grouping":20,
@@ -416,7 +416,7 @@
     "n":"Day: C&W,G210",    
     "ColourPalette":"Colour and White Stripe",
     "Effects": {
-      "Function":"Static",
+      "Function":"Static Palette",
       "Intensity":20,
       "Speed":255,
       "Grouping":10,
@@ -536,7 +536,7 @@
     "n":"Day: C&W,G210",    
     "ColourPalette":"Snowy 02",
     "Effects": {
-      "Function":"Static",
+      "Function":"Static Palette",
       "Intensity":20,
       "Speed":255,
       "Grouping":10,

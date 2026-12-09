@@ -79,7 +79,7 @@ while the thought is in my head, can you also use the node discovery we did on t
  * 
  */
 
-
+// #define DEVICE_COLORADO26_XMAS26__MEADOWS__FRONT_TREE__ESP32S3_N16R8
 
 
 // use playlists on both matrix panels, so they run over tests. Which at midnight to 7am should be using the black/solid
@@ -746,7 +746,7 @@ while the thought is in my head, can you also use the node discovery we did on t
             "PixelRange":[0,2100],
             "ColourPalette":"Snowy 02",
             "Effects": {
-              "Function":"Static",
+              "Function":"Static Palette",
               "Speed":127,
               "Intensity":127,
               "Grouping":1,
@@ -865,7 +865,7 @@ while the thought is in my head, can you also use the node discovery we did on t
             "ColourPalette":"Snowy 02",
             "ColourType":3,
             "Effects": {
-              "Function":"Static",
+              "Function":"Static Palette",
               "Speed":255,
               "Intensity":127,
               "Grouping":1,
@@ -1084,7 +1084,7 @@ while the thought is in my head, can you also use the node discovery we did on t
           "ColourPalette":"Snowy 02",
           "Palette2":"Cold White",
           "Effects": {
-            "Function":"Static",
+            "Function":"Static Palette",
             "Intensity":1,
             "Speed":255,
             "Grouping":1,
@@ -1277,7 +1277,7 @@ while the thought is in my head, can you also use the node discovery we did on t
             "ColourPalette":"Snowy 02",
             "ColourType":3,
             "Effects": {
-              "Function":"Static",
+              "Function":"Static Palette",
               "Speed":255,
               "Intensity":127,
               "Grouping":1,
@@ -1437,7 +1437,7 @@ while the thought is in my head, can you also use the node discovery we did on t
             "ColourPalette":"Snowy 02",
             "ColourType":3,
             "Effects": {
-              "Function":"Static",
+              "Function":"Static Palette",
               "Speed":255,
               "Intensity":127,
               "Grouping":1,
@@ -1530,7 +1530,7 @@ while the thought is in my head, can you also use the node discovery we did on t
             "ColourPalette":"Snowy 02",
             "ColourType":3,
             "Effects": {
-              "Function":"Static",
+              "Function":"Static Palette",
               "Speed":255,
               "Intensity":127,
               "Grouping":1,
@@ -1984,7 +1984,7 @@ while the thought is in my head, can you also use the node discovery we did on t
         "ColourPalette":"Rainbow",
         "ColourType":3,
         "Effects":{
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":127,
           "Grouping":1,
@@ -2084,7 +2084,7 @@ while the thought is in my head, can you also use the node discovery we did on t
         "PixelRange":[120,128,0,10],
         "ColourPalette":"Black",
         "Effects":{
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":0,
           "RateMs":10000
@@ -2096,7 +2096,7 @@ while the thought is in my head, can you also use the node discovery we did on t
         "PixelRange":[0,128,10,64],
         "ColourPalette":"Black",
         "Effects":{
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":0,
           "RateMs":10000
@@ -2684,7 +2684,7 @@ while the thought is in my head, can you also use the node discovery we did on t
           "PixelRange":[100,128,0,10],
           "ColourPalette":"Black",
           "Effects":{
-            "Function":"Static",
+            "Function":"Static Palette",
             "Speed":127,
             "Intensity":0,
             "Grouping":1,
@@ -2698,7 +2698,7 @@ while the thought is in my head, can you also use the node discovery we did on t
           "PixelRange":[0,128,10,64],
           "ColourPalette":"Rainbow",
           "Effects":{
-            "Function":"Static",
+            "Function":"Static Palette",
             "Speed":127,
             "Intensity":0,
             "Grouping":1,
@@ -2844,7 +2844,7 @@ while the thought is in my head, can you also use the node discovery we did on t
         "ColourPalette":"Warm White",
         "ColourType":3,
         "Effects":{
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":0,
           "Intensity":85,
           "Grouping":1,

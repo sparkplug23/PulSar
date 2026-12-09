@@ -385,7 +385,7 @@
       "ColourPalette":"RGPBO",
       "ColourType":3,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
@@ -425,7 +425,7 @@
       "ColourPalette":"Snowy 02",
       "ColourType":4,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
@@ -521,7 +521,7 @@
       "ColourType":5,
       "ColourPalette":"RGBO",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "RateMs": 1000,
         "Speed":127
       },
@@ -647,7 +647,7 @@
       "ColourType":5,
       "ColourPalette":"RGBO",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "RateMs": 1000,
         "Speed":127
       },
@@ -697,7 +697,7 @@
       "ColourPalette":"Snowy 02",
       "ColourType":4,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
@@ -764,7 +764,7 @@
       "ColourPalette":"Snowy 02",
       "ColourType":4,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
@@ -831,7 +831,7 @@
       "ColourPalette":"Snowy 02",
       "ColourType":4,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
@@ -898,7 +898,7 @@
       "ColourPalette":"Snowy 02",
       "ColourType":4,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
@@ -971,7 +971,7 @@
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Grouping":1
@@ -1018,7 +1018,7 @@
       "ColourPalette":"RGPBO",
       "ColourType":3,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
@@ -1059,7 +1059,7 @@
       "ColourPalette":"RGPBO",
       "ColourType":3,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
@@ -1577,7 +1577,7 @@
       "PixelRange": [0,16],
       "ColourPalette":"Rainbow 16",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "RateMs": 1000
       }
     },
@@ -1585,7 +1585,7 @@
       "PixelRange": [16,32],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Reverse":1,
         "RateMs": 1000
       }
@@ -1640,7 +1640,7 @@
       "PixelRange": [96,112],
       "ColourPalette":"RGPBO",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":229,
         "Intensity":127,
         "RateMs": 100
@@ -1650,7 +1650,7 @@
       "PixelRange": [112,128],
       "ColourPalette":"Blue and White",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":229,
         "Intensity":127,
         "Reverse":1,
@@ -4696,7 +4696,7 @@
       "ColourPalette":"RGPBO",
       "ColourType":3,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
@@ -4821,7 +4821,7 @@
         "ColourPalette":"Orange & Teal",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -5269,7 +5269,7 @@
         "ColourPalette":"RGPBY",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":10,

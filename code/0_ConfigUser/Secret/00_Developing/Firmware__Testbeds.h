@@ -247,7 +247,7 @@
         ],
         "ColourPalette":"Christmas RGPBO",
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":255,
           "Decimate":0,
@@ -731,7 +731,7 @@
         ],
         "ColourPalette":"Rainbow 16",
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":0,
           "Grouping":1,
@@ -2015,7 +2015,7 @@ new 26GHz radar sensor
           "BrightnessRGB":5
         },
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":255,
           "Decimate":0,
@@ -2039,7 +2039,7 @@ new 26GHz radar sensor
           "BrightnessRGB":5
         },
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":255,
           "Decimate":0,
@@ -2063,7 +2063,7 @@ new 26GHz radar sensor
           "BrightnessRGB":5
         },
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":255,
           "Decimate":0,

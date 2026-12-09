@@ -637,7 +637,7 @@ USE 2A BLACK WITH BLACK SONOFF FOR WREATH
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Grouping":1,
@@ -827,7 +827,7 @@ USE 2A BLACK WITH BLACK SONOFF FOR WREATH
       ],
       "ColourPalette":"Christmas Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":1,
         "Intensity":127,
         "Grouping":1,
@@ -977,7 +977,7 @@ USE 2A BLACK WITH BLACK SONOFF FOR WREATH
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Grouping":1,
@@ -1126,7 +1126,7 @@ USE 2A BLACK WITH BLACK SONOFF FOR WREATH
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Grouping":1,
@@ -2313,7 +2313,7 @@ USE 2A BLACK WITH BLACK SONOFF FOR WREATH
     "n": "Static,Snowy02,S127,R4000,G1,D0",
     "ColourPalette":"Snowy 02",
     "Effects": {
-      "Function":"Static",
+      "Function":"Static Palette",
       "Intensity":127,
       "Speed":127,
       "Grouping":1,
@@ -2366,7 +2366,7 @@ USE 2A BLACK WITH BLACK SONOFF FOR WREATH
     "n": "Static,Snowy02,S200,R4000,G10,D0",
     "ColourPalette":"Snowy 02",
     "Effects": {
-      "Function":"Static",
+      "Function":"Static Palette",
       "Intensity":20,
       "Speed":200,
       "Grouping":10,

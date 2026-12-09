@@ -536,7 +536,7 @@
       ],
       "ColourPalette":"Rainbow 16",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":0,
         "Grouping":1,
@@ -1988,7 +1988,7 @@ R"=====(
       "ColourPalette":"Warm White",
       "ColourType":3,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":0,
         "Intensity":85,
         "Grouping":1,
@@ -2024,7 +2024,7 @@ R"=====(
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Decimate":0,
@@ -2360,7 +2360,7 @@ R"=====(
           "CCT_TempPercentage":100
         },
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "RateMs": 1000,
           "Speed":127
         },
@@ -2383,7 +2383,7 @@ R"=====(
           "CCT_TempPercentage":100
         },
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "RateMs": 1000,
           "Speed":127
         },
@@ -2399,7 +2399,7 @@ R"=====(
         "ColourPalette":"Sunset",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":20,
@@ -2600,7 +2600,7 @@ R"=====(
         },
         "ColourType":4,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":20,
@@ -2618,7 +2618,7 @@ R"=====(
         "ColourPalette":"Sunset",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":20,
@@ -2696,7 +2696,7 @@ R"=====(
       "ColourPalette":"Warm White",
       "ColourType":3,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":0,
         "Intensity":85,
         "Grouping":1,
@@ -2790,7 +2790,7 @@ R"=====(
         "ColourPalette":"RGPBY",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -2918,7 +2918,7 @@ R"=====(
       "ColourPalette":"Warm White",
       "ColourType":3,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":0,
         "Intensity":85,
         "Grouping":1,
@@ -3129,7 +3129,7 @@ R"=====(
       "ColourPalette":"Warm White",
       "ColourType":3,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":0,
         "Intensity":85,
         "Grouping":1,
@@ -3266,7 +3266,7 @@ R"=====(
         "ColourPalette":"Snowy 02",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -3879,7 +3879,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
         ],
         "ColourPalette":"Snowy 02",
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":229,
           "Intensity":0,
           "RateMs": 25
@@ -3953,7 +3953,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
         ],
         "ColourPalette":"Christmas RGPBO",
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":255,
           "Decimate":0,
@@ -3977,7 +3977,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
           "BrightnessRGB":5
         },
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":255,
           "Decimate":0,
@@ -4001,7 +4001,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
           "BrightnessRGB":5
         },
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":255,
           "Decimate":0,
@@ -4139,7 +4139,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
     //       "BrightnessRGB":5
     //     },
     //     "Effects": {
-    //       "Function":"Static",
+    //       "Function":"Static Palette",
     //       "Speed":127,
     //       "Intensity":255,
     //       "Decimate":0,
@@ -4163,7 +4163,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
     //       "BrightnessRGB":5
     //     },
     //     "Effects": {
-    //       "Function":"Static",
+    //       "Function":"Static Palette",
     //       "Speed":127,
     //       "Intensity":255,
     //       "Decimate":0,
@@ -4187,7 +4187,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
     //       "BrightnessRGB":5
     //     },
     //     "Effects": {
-    //       "Function":"Static",
+    //       "Function":"Static Palette",
     //       "Speed":127,
     //       "Intensity":255,
     //       "Decimate":0,
@@ -4211,7 +4211,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
     //       "BrightnessRGB":5
     //     },
     //     "Effects": {
-    //       "Function":"Static",
+    //       "Function":"Static Palette",
     //       "Speed":127,
     //       "Intensity":255,
     //       "Decimate":0,
@@ -4651,7 +4651,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
       "ColourPalette":"Warm White",
       "ColourType":3,
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":85,
         "Grouping":1,
@@ -5065,7 +5065,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
         "BrightnessRGB":100
       },
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
@@ -5120,7 +5120,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
         "SegColour0":{"RGBWC":[255,117,31,0,0]},
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -5201,7 +5201,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
         "SegColour0":{"RGBWC":[255,117,31,0,0]},
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -7409,7 +7409,7 @@ R"=====(
   //     "ColourPalette":"Red",
   //     "ColourType":3,
   //     "Effects": {
-  //       "Function":"Static",
+  //       "Function":"Static Palette",
   //       "RateMs": 1000
   //     },
   //     "BrightnessRGB": 0
@@ -7486,7 +7486,7 @@ R"=====(
           "ColourPalette":"Orange & Teal",
           "ColourType":3,
           "Effects": {
-            "Function":"Static",
+            "Function":"Static Palette",
             "Intensity":0,
             "Custom1":92,
             "Custom2":53,
@@ -7507,7 +7507,7 @@ R"=====(
           "ColourPalette":"Retro Clown",
           "ColourType":3,
           "Effects": {
-            "Function":"Static",
+            "Function":"Static Palette",
             "Intensity":0,
             "Custom1":151,
             "Custom2":87,
@@ -8883,7 +8883,7 @@ R"=====(
         "ColourPalette":"Rainbow",
         "ColourType":3,
         "Effects":{
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":127,
           "Grouping":1,
@@ -8930,7 +8930,7 @@ R"=====(
         "ColourPalette":"Rainbow",
         "ColourType":3,
         "Effects":{
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":127,
           "Grouping":1,
@@ -9226,7 +9226,7 @@ R"=====(
         "ColourPalette":"Rainbow",
         "ColourType":3,
         "Effects":{
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":127,
           "Grouping":1,
@@ -9273,7 +9273,7 @@ R"=====(
         "ColourPalette":"Rainbow",
         "ColourType":3,
         "Effects":{
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":127,
           "Grouping":1,

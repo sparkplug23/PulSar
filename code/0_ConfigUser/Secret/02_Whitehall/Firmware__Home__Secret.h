@@ -1480,7 +1480,7 @@ Bathroom
           "BrightnessRGB":5
         },
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":255,
           "Decimate":0,
@@ -2237,7 +2237,7 @@ Bathroom
       ],
       "ColourPalette":"Rainbow 16",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":200,
         "Intensity":127,
         "Grouping":1,
@@ -3818,7 +3818,7 @@ Bathroom
         ],
         "ColourPalette":"Sweetpea",
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":127,
           "Grouping":1,
@@ -3849,7 +3849,7 @@ Bathroom
         "ColourPalette":172,
         "CustomPalette":{"Encoding":"RGB","Index":9,"Data":[255,255,255,255,0,43]},
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":127,
           "Intensity":127,
           "Grouping":1,
@@ -3903,7 +3903,7 @@ Bathroom
   //     ],
   //     "ColourPalette":"Snowy 02",
   //     "Effects": {
-  //       "Function":"Static",
+  //       "Function":"Static Palette",
   //       "Speed":127,
   //       "Intensity":127,
   //       "Grouping":1

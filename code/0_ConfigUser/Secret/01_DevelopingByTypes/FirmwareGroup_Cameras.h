@@ -784,7 +784,7 @@ DEFINE_PGM_CTR(FUNCTION_TEMPLATE)
 //     ],
 //     "ColourPalette":"Rainbow 16",
 //     "Effects": {
-//       "Function":"Static",
+//       "Function":"Static Palette",
 //       "Speed":255,
 //       "Intensity":0,
 //       "Grouping":1,

@@ -2296,7 +2296,7 @@ void mAnimatorLight::SubLoad_Sequencer_Device(uint8_t id)
         {
         "ColourPalette":"*Five Colours Repeated",
           "Effects": {
-            "Function":"Static",
+            "Function":"Static Palette",
             "Intensity":188,
             "Speed":55,
             "Grouping":1

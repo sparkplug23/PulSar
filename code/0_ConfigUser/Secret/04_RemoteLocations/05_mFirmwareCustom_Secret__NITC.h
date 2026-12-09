@@ -211,7 +211,7 @@
         "ColourPalette":"RGPBY",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,

@@ -232,7 +232,7 @@
         "ColourPalette":"Snowy 02",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -308,7 +308,7 @@
         "ColourPalette":"Snowy 02",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -387,7 +387,7 @@
         "ColourPalette":"Snowy 02",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -467,7 +467,7 @@
         "ColourPalette":"Snowy 02",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -651,7 +651,7 @@
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Grouping":1,
@@ -809,7 +809,7 @@
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
@@ -998,7 +998,7 @@
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
@@ -1208,7 +1208,7 @@
       "ColourPalette":"Snowy 02",
       "Palette2":"Cold White",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Intensity":1,
         "Speed":255,
         "Grouping":1,
@@ -1424,7 +1424,7 @@
         "PixelRange":"MatchBus",
         "ColourPalette":"RGPBY",
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":50,
@@ -1509,7 +1509,7 @@
         "PixelRange":"MatchBus",
         "ColourPalette":"RGPBO",
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":50,
@@ -1660,7 +1660,7 @@
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Grouping":1,
@@ -1783,7 +1783,7 @@
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Grouping":1,
@@ -1917,7 +1917,7 @@
         "ColourPalette":"RGPBY",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -1995,7 +1995,7 @@
         "ColourPalette":"Snowy 02",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -2053,7 +2053,7 @@
         "ColourPalette":"Snowy 02",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -2167,7 +2167,7 @@
         "ColourPalette":"RGPBY",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":1,
@@ -2325,7 +2325,7 @@
         "ColourPalette":"RGPBY",
         "ColourType":3,
         "Effects": {
-          "Function":"Static",
+          "Function":"Static Palette",
           "Speed":255,
           "Intensity":127,
           "Grouping":10,
@@ -2788,7 +2788,7 @@
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Grouping":1,
@@ -2954,7 +2954,7 @@
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Grouping":1,
@@ -3061,7 +3061,7 @@
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Grouping":1,
@@ -3174,7 +3174,7 @@
       ],
       "ColourPalette":"RGBY",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Grouping":100,
@@ -3380,7 +3380,7 @@
   //     ],
   //     "ColourPalette":"Snowy 02",
   //     "Effects": {
-  //       "Function":"Static",
+  //       "Function":"Static Palette",
   //       "Speed":127,
   //       "Intensity":127,
   //       "Grouping":1,
@@ -3485,7 +3485,7 @@
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":127,
         "Intensity":127,
         "Grouping":1,
@@ -3641,7 +3641,7 @@
       ],
       "ColourPalette":"Snowy 02",
       "Effects": {
-        "Function":"Static",
+        "Function":"Static Palette",
         "Speed":255,
         "Intensity":127,
         "Grouping":1,
