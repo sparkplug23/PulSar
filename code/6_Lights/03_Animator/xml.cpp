@@ -101,7 +101,7 @@ void mAnimatorLight::appendGPIOinfo(Print& settingsScript) {
   // add reserved (unusable) pins
   bool firstPin = true;
   settingsScript.print(F("d.rsvd=["));
-  int WLED_NUM_PINS = 2; // WLED FIX
+  const int WLED_NUM_PINS = MAX_GPIO_PIN;
   for (unsigned i = 0; i < WLED_NUM_PINS; i++) {
     if (0){//!PinManager::isPinOk(i, false)) {  // include readonly pins
       if (!firstPin) settingsScript.print(',');
@@ -329,7 +329,7 @@ void mAnimatorLight::getSettingsJS(byte subPage, Print& settingsScript)
       uint8_t pins[5];
       int nPins = bus->getPins(pins);
       for (int i = 0; i < nPins; i++) {
-        lp[1] = offset+i;
+        lp[1] = '0' + i;
         if (1/*PinManager::isPinOk(pins[i])*/ || bus->isVirtual()) printSetFormValue(settingsScript,lp,pins[i]);
       }
       printSetFormValue(settingsScript,lc,bus->getLength());
