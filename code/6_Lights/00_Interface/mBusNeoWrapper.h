@@ -977,13 +977,14 @@ static void* create(uint8_t busType, uint8_t* pins, uint16_t len, uint8_t channe
     RgbwColor col;
 
     // reorder channels to selected order
+    // Reorder channels for native RGB byte encoding
     switch (co & COLOUR_ORDER_RGB_MASK) {
-      default: col.G = g; col.R = r; col.B = b; break; //0 = GRB, default
-      case  1: col.G = r; col.R = g; col.B = b; break; //1 = RGB, common for WS2811
-      case  2: col.G = b; col.R = r; col.B = g; break; //2 = BRG
-      case  3: col.G = r; col.R = b; col.B = g; break; //3 = RBG
-      case  4: col.G = b; col.R = g; col.B = r; break; //4 = BGR
-      case  5: col.G = g; col.R = b; col.B = r; break; //5 = GBR
+      default: col.R = g; col.G = r; col.B = b; break; // 0 = GRB
+      case  1: col.R = r; col.G = g; col.B = b; break; // 1 = RGB
+      case  2: col.R = b; col.G = r; col.B = g; break; // 2 = BRG
+      case  3: col.R = r; col.G = b; col.B = g; break; // 3 = RBG
+      case  4: col.R = b; col.G = g; col.B = r; break; // 4 = BGR
+      case  5: col.R = g; col.G = b; col.B = r; break; // 5 = GBR
     }
     // upper nibble contains W swap information
     // switch (co >> COLOUR_ORDER_WHITE_MASK) {
@@ -1131,14 +1132,14 @@ static uint32_t getPixelColor(void* busPtr, uint8_t busType, uint16_t pix, uint8
     //   case 3: col.W = col.R; col.R = w; break; // swap W & R
     // }
 
+    // Restore native logical RGB channel ordering
     switch (co & COLOUR_ORDER_RGB_MASK) {
-      //                    W               G              R               B
-      default: return ((col.W << 24) | (col.G << 8) | (col.R << 16) | (col.B)); //0 = GRB, default
-      case  1: return ((col.W << 24) | (col.R << 8) | (col.G << 16) | (col.B)); //1 = RGB, common for WS2811
-      case  2: return ((col.W << 24) | (col.B << 8) | (col.R << 16) | (col.G)); //2 = BRG
-      case  3: return ((col.W << 24) | (col.B << 8) | (col.G << 16) | (col.R)); //3 = RBG
-      case  4: return ((col.W << 24) | (col.R << 8) | (col.B << 16) | (col.G)); //4 = BGR
-      case  5: return ((col.W << 24) | (col.G << 8) | (col.B << 16) | (col.R)); //5 = GBR
+      default: return ((col.W << 24) | (col.G << 16) | (col.R << 8) | col.B); // 0 = GRB
+      case  1: return ((col.W << 24) | (col.R << 16) | (col.G << 8) | col.B); // 1 = RGB
+      case  2: return ((col.W << 24) | (col.G << 16) | (col.B << 8) | col.R); // 2 = BRG
+      case  3: return ((col.W << 24) | (col.R << 16) | (col.B << 8) | col.G); // 3 = RBG
+      case  4: return ((col.W << 24) | (col.B << 16) | (col.G << 8) | col.R); // 4 = BGR
+      case  5: return ((col.W << 24) | (col.B << 16) | (col.R << 8) | col.G); // 5 = GBR
     }
 
     return 0;
