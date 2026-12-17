@@ -170,6 +170,33 @@ void MQTTConnection::MqttReconnect(void)
   char lwt_topic[50] = {0};
   snprintf_P(lwt_topic, sizeof(lwt_topic), PM_MQTT_LWT_TOPIC_FORMATED,tkr_set->Settings.system_name.device);
 
+  #ifdef ENABLE_DEBUGFEATURE_MQTT__CONNECTION_DIAGNOSTICS
+    ALOG_INF(PSTR(D_LOG_MQTT "Diagnostics id=%s type=%u attempts=%u heap=%u"),
+      id, client_type, cConnectionAttempts, ESP.getFreeHeap());
+
+    if(client_type == CLIENT_TYPE_WIFI_ID)
+    {
+      IPAddress local_ip = WiFi.localIP();
+      IPAddress subnet = WiFi.subnetMask();
+      IPAddress gateway = WiFi.gatewayIP();
+      IPAddress broker_ip;
+
+      ALOG_INF(PSTR(D_LOG_MQTT "WiFi status=%d mode=%d SSID=%s RSSI=%d dBm channel=%d"),
+        WiFi.status(), WiFi.getMode(), WiFi.SSID().c_str(), WiFi.RSSI(), WiFi.channel());
+
+      ALOG_INF(PSTR(D_LOG_MQTT "WiFi IP=%s subnet=%s gateway=%s BSSID=%s"),
+        local_ip.toString().c_str(), subnet.toString().c_str(), gateway.toString().c_str(), WiFi.BSSIDstr().c_str());
+
+      if(broker_ip.fromString(host_address))
+      {
+        bool same_subnet = (uint32_t(local_ip) & uint32_t(subnet)) == (uint32_t(broker_ip) & uint32_t(subnet));
+
+        ALOG_INF(PSTR(D_LOG_MQTT "Broker=%s:%u same_subnet=%s"),
+          broker_ip.toString().c_str(), port, same_subnet ? "YES" : "NO");
+      }
+    }
+  #endif
+
   if(has_credentials)
   {
     ALOG_INF(PSTR(D_LOG_MQTT "Credentials configured lwt=%s"), lwt_topic);

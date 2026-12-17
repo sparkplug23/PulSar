@@ -7,6 +7,10 @@
 #include "PubSubClient.h"
 #include "Arduino.h"
 
+#ifdef ENABLE_DEBUGFEATURE_MQTT__CONNECTION_DIAGNOSTICS
+#include <errno.h>
+#endif
+
 PubSubClient::PubSubClient() {
     this->_state = MQTT_DISCONNECTED;
     this->_client = NULL;
