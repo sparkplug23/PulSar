@@ -5390,7 +5390,7 @@ void mAnimatorLight::Segment::refreshLightCapabilities() const {
   unsigned capabilities = 0;
 
   if (!isActive()) {
-    // _capabilities = 0;
+    _capabilities = 0;
     return;
   }
 
@@ -5418,7 +5418,7 @@ void mAnimatorLight::Segment::refreshLightCapabilities() const {
       }
     }
   }
-  // _capabilities = capabilities;
+  _capabilities = capabilities;
 }
 
 /*

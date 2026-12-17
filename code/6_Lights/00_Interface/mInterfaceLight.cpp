@@ -1839,13 +1839,14 @@ void mInterfaceLight::CommandSet_Brt_255(uint8_t brt_new)
   #ifdef ENABLE_FEATURE_LIGHTS__COMPILE_BRIGHTNESS_MAXIMUM_VALUE
   if(brt_new > ENABLE_FEATURE_LIGHTS__COMPILE_BRIGHTNESS_MAXIMUM_VALUE)
   {
+    ALOG_WRN(PSTR("Brightness %d limited to %d"), brt_new, ENABLE_FEATURE_LIGHTS__COMPILE_BRIGHTNESS_MAXIMUM_VALUE);
     brt_new = ENABLE_FEATURE_LIGHTS__COMPILE_BRIGHTNESS_MAXIMUM_VALUE;
   }
   #endif
   #ifdef ENABLE_FEATURE_LIGHTS__RUNTIME_BRIGHTNESS_MAXIMUM
   if(brightness_maximum_override)
   {
-    ALOG_WRN(PSTR("Brightness limited to %d"), brightness_maximum_override);
+    ALOG_WRN(PSTR("Brightness %d limited to %d"), brt_new, brightness_maximum_override);
     brt_new = brt_new > brightness_maximum_override ? brightness_maximum_override : brt_new;
   }
   #endif

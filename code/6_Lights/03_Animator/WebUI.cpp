@@ -43,7 +43,7 @@ void mAnimatorLight::serializeSegment(JsonObject& root, mAnimatorLight::Segment&
    * Instead, the white (brightness) needs to be controlled by the segment white brightness, and independant of the rgbcct value
    * 
    */
-  char colstr[100]; colstr[0] = '['; colstr[1] = '\0';
+  char colstr[128]; colstr[0] = '['; colstr[1] = '\0';
   for (size_t i = 0; i < 5; i++)
   {
     byte segcol[5]; 

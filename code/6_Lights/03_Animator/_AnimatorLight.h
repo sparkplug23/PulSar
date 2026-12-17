@@ -3878,7 +3878,7 @@ class Segment
     
   // private:
     union {
-      uint8_t  _capabilities;
+      mutable uint8_t _capabilities;
       struct {
         bool    _isRGB    : 1;
         bool    _hasW     : 1;
@@ -4615,7 +4615,8 @@ name = nullptr;
     inline uint16_t height(void)         const { return stopY - startY; }     // segment height (if 2D) in physical pixels
     inline uint16_t length(void)         const { return width() * height(); } // segment length (count) in physical pixels
     inline uint16_t groupLength(void)    const { return grouping + spacing; }
-    inline uint8_t  getLightCapabilities(void) const { return 0xFF; }// force all default on _capabilities; }
+    // inline uint8_t  getLightCapabilities(void) const { return 0xFF; }// force all default on _capabilities; }
+    inline uint8_t getLightCapabilities() const { return _capabilities; }
     inline void     deactivate()                 { setGeometry(0,0); }
     inline Segment &clearName()                  { p_free(name); name = nullptr; return *this; }
     inline Segment &setName(const String &name)  { return setName(name.c_str()); }
