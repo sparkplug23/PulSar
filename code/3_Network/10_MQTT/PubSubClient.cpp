@@ -120,29 +120,42 @@ boolean PubSubClient::connect(const char *id, const char* willTopic, uint8_t wil
 boolean PubSubClient::connect(const char *id, const char *user, const char *pass, const char* willTopic, uint8_t willQos, boolean willRetain, const char* willMessage) {
     return connect(id,user,pass,willTopic,willQos,willRetain,willMessage,1);
 }
-
 boolean PubSubClient::connect(const char *id, const char *user, const char *pass, const char* willTopic, uint8_t willQos, boolean willRetain, const char* willMessage, boolean cleanSession) {
     if (!connected()) {
         int result = 0;
 
         if (_client == nullptr) {
+            #ifdef ENABLE_DEBUGFEATURE_MQTT__CONNECTION_DIAGNOSTICS
+            Serial.println("MQTT TCP: Client pointer is NULL");
+            #endif
             return false;
         }
+
         if (_client->connected()) {
-            // Serial.println("Already connected");
+            #ifdef ENABLE_DEBUGFEATURE_MQTT__CONNECTION_DIAGNOSTICS
+            Serial.println("MQTT TCP: Already connected");
+            #endif
             result = 1;
         } else {
-            // Serial.println("connected trying");
+
+            #ifdef ENABLE_DEBUGFEATURE_MQTT__CONNECTION_DIAGNOSTICS
+            Serial.printf("MQTT TCP: Connecting to %s:%u\n", domain.length() ? domain.c_str() : ip.toString().c_str(), port);
+            uint32_t tcp_start_ms = millis();
+            errno = 0;
+            #endif
+
             if (domain.length() != 0) {
                 result = _client->connect(this->domain.c_str(), this->port);
-                // Serial.println(this->domain);
-                // Serial.println(this->port);
             } else {
                 result = _client->connect(this->ip, this->port);
-                // Serial.println(this->ip);
-                // Serial.println(this->port);
             }
+
+            #ifdef ENABLE_DEBUGFEATURE_MQTT__CONNECTION_DIAGNOSTICS
+            const int tcp_errno = errno;
+            Serial.printf("MQTT TCP: result=%d elapsed=%lu ms errno=%d\n", result, (unsigned long)(millis() - tcp_start_ms), tcp_errno);
+            #endif
         }
+
         if (result == 1) {
             nextMsgId = 1;
             // Leave room in the buffer for header and variable length field
@@ -201,6 +214,10 @@ boolean PubSubClient::connect(const char *id, const char *user, const char *pass
                 }
             }
 
+            #ifdef ENABLE_DEBUGFEATURE_MQTT__CONNECTION_DIAGNOSTICS
+            Serial.printf("MQTT PROTOCOL: Sending CONNECT client=%s payload_bytes=%u flags=0x%02X\n", id, length-MQTT_MAX_HEADER_SIZE, v);
+            #endif
+
             write(MQTTCONNECT,buffer,length-MQTT_MAX_HEADER_SIZE);
 
             lastInActivity = lastOutActivity = millis();
@@ -209,13 +226,27 @@ boolean PubSubClient::connect(const char *id, const char *user, const char *pass
                 delay(0);  // Prevent watchdog crashes
                 unsigned long t = millis();
                 if (t-lastInActivity >= ((int32_t) MQTT_SOCKET_TIMEOUT*1000UL)) {
+
+                    #ifdef ENABLE_DEBUGFEATURE_MQTT__CONNECTION_DIAGNOSTICS
+                    Serial.printf("MQTT PROTOCOL: CONNACK timeout after %lu ms\n", (unsigned long)(t-lastInActivity));
+                    #endif
+
                     _state = MQTT_CONNECTION_TIMEOUT;
                     _client->stop();
                     return false;
                 }
             }
+
             uint8_t llen;
             uint16_t len = readPacket(&llen);
+
+            #ifdef ENABLE_DEBUGFEATURE_MQTT__CONNECTION_DIAGNOSTICS
+            Serial.printf("MQTT PROTOCOL: Received packet length=%u elapsed=%lu ms\n", len, (unsigned long)(millis()-lastInActivity));
+
+            if (len == 4) {
+                Serial.printf("MQTT PROTOCOL: CONNACK header=0x%02X flags=0x%02X return_code=%u\n", buffer[0], buffer[2], buffer[3]);
+            }
+            #endif
 
             if (len == 4) {
                 if (buffer[3] == 0) {
@@ -229,7 +260,11 @@ boolean PubSubClient::connect(const char *id, const char *user, const char *pass
             }
             _client->stop();
         } else {
-            // Serial.println("Connect failed");
+
+            #ifdef ENABLE_DEBUGFEATURE_MQTT__CONNECTION_DIAGNOSTICS
+            Serial.println("MQTT TCP: Connection failed before MQTT handshake");
+            #endif
+
             _state = MQTT_CONNECT_FAILED;
         }
         return false;

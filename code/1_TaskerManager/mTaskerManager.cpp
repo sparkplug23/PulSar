@@ -27,10 +27,24 @@ int8_t mTaskerManager::Tasker_Interface(uint16_t task)
       return TASKER_RESULT__ERROR_ID;
     }
 
+    // JsonParser parser(data_buffer.payload.ctr);
+    // obj = parser.getRootObject();   
+    // if (!obj) {
+    //   ALOG_ERR(PM_DESERIALIZATION_ERROR);
+    //   return TASKER_RESULT__ERROR_ID;
+    // }
+
+    ALOG_INF(PSTR("JSON PRE: len=%u payload=%s"),
+    strlen(data_buffer.payload.ctr), data_buffer.payload.ctr);
+
     JsonParser parser(data_buffer.payload.ctr);
-    obj = parser.getRootObject();   
-    if (!obj) {
-      ALOG_ERR(PM_DESERIALIZATION_ERROR);
+    obj = parser.getRootObject();
+
+    ALOG_INF(PSTR("JSON POST: parser_valid=%u object_valid=%u keys=%u"),
+      static_cast<bool>(parser), obj.isValid(), obj.size());
+
+    if (!parser || !obj) {
+      ALOG_ERR(PSTR("JSON: Parsing failed"));
       return TASKER_RESULT__ERROR_ID;
     }
 

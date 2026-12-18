@@ -136,7 +136,11 @@ void JsonBuilder::Start(bool override_lock)
 {
   // I should introduce a lock here, to prevent multiple calls with async methods like WLED web
   // It should return false when it is already in use
-
+if(data_buffer.moduleLock && writer.buffer == data_buffer.payload.ctr)
+{
+  Serial.printf("JBI COLLISION: lock=%u caller=%p\n",
+    data_buffer.moduleLock, __builtin_return_address(0));
+}
 
   // PRINT_FLUSHED("JsonBuilder::Start()");
   if((writer.buffer == nullptr)||(writer.buffer_size == 0)) {  
@@ -179,6 +183,11 @@ void JsonBuilder::Start_NoMemClear()
 }
 bool JsonBuilder::End()
 {
+  if(data_buffer.moduleLock && writer.buffer == data_buffer.payload.ctr)
+{
+  Serial.printf("JBI COLLISION: lock=%u caller=%p\n",
+    data_buffer.moduleLock, __builtin_return_address(0));
+}
   // Serial.println("JsonBuilder::End()");
   if((writer.buffer == nullptr)||(writer.buffer_size == 0)) { return false; }  
   writer.length += snprintf(&writer.buffer[writer.length],writer.buffer_size,"%s","}");

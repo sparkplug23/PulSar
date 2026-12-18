@@ -348,7 +348,9 @@ R"=====(
    * SECTION: Lighting Configs
   ************************************/   
 
-  #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X16
+  #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X8
+
+  #define ENABLE_DEBUGFEATURE_LIGHTS__JSON_COMMANDS
 
   #define BUSCONFIG_MAX_PINS_FOR_PARALLEL_I2S 1000
   #define MAX_LED_MEMORY 64000*5
@@ -1139,7 +1141,130 @@ R"=====(
 
 
 
+/**************************************************************************************************************************************************
+****************************************************************************************************************************************************************
+**************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+****** DEVICE: DEVICE_XMAS26__WHITEHALL__SNOW_TREE_ESP32S3_N16R8 *******************************************************************************************************************************
+****************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+*******************************************************************************************************************************************/
 
+#ifdef DEVICE_XMAS26__WHITEHALL__SNOW_TREE_ESP32S3_N16R8
+  #ifndef DEVICENAME_CTR
+  #define DEVICENAME_CTR "wh_xmas26__snow_tree_esp32s3"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+  #define DEVICENAME_FRIENDLY_CTR "WH 8ft Snow Tree 2026#DiningRoom"
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+  #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
+  #endif
+  #define DEVICENAME_ROOMHINT_CTR "Whitehall"
+
+  /***********************************
+   * SECTION: Enable Grouped
+  ************************************/
+
+  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+  #define FIRMWARE_DEFAULT__LIGHTING_WEBUI__ADVANCED
+  #define FIRMWARE_DEFAULT__WEBSERVER__ADVANCED
+  #define FIRMWARE_DEFAULT__LIGHTING_EFFECTS__ALL
+  #define BOARD_HAS_PSRAM
+
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+
+  /***********************************
+   * SECTION: Network Configs
+  ************************************/
+
+  #ifndef MQTT_HOST
+  #define MQTT_HOST "192.168.1.70"
+  #endif
+
+  #ifndef MQTT_PORT
+  #define MQTT_PORT 1883
+  #endif
+
+  /***********************************
+   * SECTION: Lighting Configs
+  ************************************/
+
+  #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X16
+
+  // #define BUSCONFIG_MAX_PINS_FOR_PARALLEL_I2S 1000
+
+  #ifndef MAX_LED_MEMORY
+  #define MAX_LED_MEMORY 320000
+  #endif
+
+  #define USE_LIGHTING_TEMPLATE__OVERRIDE
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {"n":"L1","Pin":4,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":0,"Length":200},
+      {"n":"L2","Pin":5,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":200,"Length":100},
+      {"n":"L3","Pin":6,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":300,"Length":100},
+      {"n":"L4","Pin":7,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":400,"Length":100},
+      {"n":"L5","Pin":15,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":500,"Length":100},
+      {"n":"L6","Pin":16,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":600,"Length":100},
+      {"n":"L7","Pin":17,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":700,"Length":100},
+      {"n":"L8","Pin":18,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":800,"Length":100},
+      {"n":"R1","Pin":1,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":900,"Length":100},
+      {"n":"R2","Pin":2,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":1000,"Length":100},
+      {"n":"R3","Pin":42,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":1100,"Length":100},
+      {"n":"R4","Pin":41,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":1200,"Length":100},
+      {"n":"R5","Pin":40,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":1300,"Length":200},
+      {"n":"R6","Pin":39,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":1500,"Length":100},
+      {"n":"R7","Pin":38,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1600,"Length":100},
+      {"n":"R8","Pin":47,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":1700,"Length":200}
+    ],
+    "Segments":[{
+      "PixelRange":[0,1900],
+      "ColourPalette":"Snowy 02",
+      "Palette2":"Cold White",
+      "Effects":{
+        "Function":"Static Palette",
+        "Speed":127,
+        "Intensity":127,
+        "Grouping":1,
+        "RateMs":25
+      },
+      "BrightnessRGB":100
+    }],
+    "Preset":{"Load":20000},
+    "BrightnessRGB":60
+  }
+  )=====";
+
+  /***********************************
+   * SECTION: Template Configs
+  ************************************/
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIO_NUMBER "\":{"
+      "\"0\":\"" D_GPIO_KEY1_INV_CTR "\""
+    "},"
+    "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
+#endif // DEVICE_XMAS26__WHITEHALL__SNOW_TREE_ESP32S3_N16R8
 
 
 

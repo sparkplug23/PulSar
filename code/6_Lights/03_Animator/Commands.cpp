@@ -295,7 +295,23 @@ void mAnimatorLight::subparse_MatrixConfig(JsonParserObject obj)
  */
 void mAnimatorLight::subparse_JSONCommand(JsonParserObject obj, uint8_t segment_index)
 {
-  ALOG_DBG(PSTR("subparse_JSONCommand for segment %d"), segment_index);
+  #ifdef ENABLE_DEBUGFEATURE_LIGHTS__JSON_COMMANDS
+  ALOG_INF(PSTR("subparse_JSONCommand for segment %d"), segment_index);
+
+  ALOG_INF(PSTR("JSON: segment=%u keys=%u"), segment_index, obj.size());
+
+  for(const auto key : obj)
+  {
+    ALOG_INF(PSTR("JSON: Key='%s'"), key.getStr());
+  }
+
+  ALOG_INF(PSTR("JSON: Pal=%u Effects=%u"),
+    obj["Pal"].isValid(), obj["Effects"].isValid());
+
+  ALOG_INF(PSTR("JSON: Buffer match=%u"),
+    k_current_json_buffer == data_buffer.payload.ctr);
+  #endif
+    
 
   JsonParserToken jtok = 0; 
   JsonParserToken jtok_sub = 0; 

@@ -2776,7 +2776,7 @@ void wsEvent(AsyncWebSocket * server, AsyncWebSocketClient * client, AwsEventTyp
 
         // -------- Pass 1: ALWAYS run Tasker on raw WS payload (pre-parse, no JSON lock) --------
         if (len < DATA_BUFFER_PAYLOAD_MAX_LENGTH) {
-          ALOG_INF(PSTR("wsEvent:: len < DATA_BUFFER_PAYLOAD_MAX_LENGTH"));
+          ALOG_INF(PSTR("wsEvent:: len %d < DATA_BUFFER_PAYLOAD_MAX_LENGTH"), len);
           if (data_buffer.requestLock(tkr_anim->GetModuleUniqueID())) {
             data_buffer.ClearSoft();
             data_buffer.payload.length_used = (uint16_t)len;
