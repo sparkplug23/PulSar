@@ -983,13 +983,42 @@ void ServicePeriodicTrigger(telemetry_handler<T>* handler_ptr)
       return false;
     }
 
+    if(!data_buffer.tryLock(unique_id))
+    {
+      return false;
+    }
+
+    /**
+     * @brief This is a C++ technique called RAII (Resource Acquisition Is Initialization).
+
+        It's wrapped in a struct so that we can use a destructor, which C++ automatically executes when an object goes out of scope.
+
+        So ANY return from this function will automatically call the destructor, which releases the lock on the data buffer.
+     * 
+     */
+    struct ScopedBufferRelease
+    {
+      ~ScopedBufferRelease()
+      {
+        data_buffer.releaseLock();
+      }
+    } buffer_release;
+
     const uint8_t fSendPayload =
       CALL_MEMBER_FUNCTION(class_ptr, handler_ptr->ConstructJSON_function)(
         handler_ptr->flags.json_level,
         true
       );
 
-    if (!fSendPayload) {
+    if(!fSendPayload)
+    {
+      // Ie we constructed an empty payload, so don't send it. This is a valid case for some telemetry handlers.
+      if(strcmp(data_buffer.payload.ctr, "{}") == 0)
+      {
+        handler_ptr->flags.SendNow = false;
+        handler_ptr->tSavedLastSent = millis();
+      }
+
       return false;
     }
 
