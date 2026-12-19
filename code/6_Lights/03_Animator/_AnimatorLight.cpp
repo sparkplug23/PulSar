@@ -1674,6 +1674,8 @@ void mAnimatorLight::SubTask_Effects()
 
         seg.call++;
 
+        seg.live_palette.updated = false;
+
         /*
         * Run the old effect when transition blending requires a full old segment (ie when colour blending alone does not replicate pre/transitioning mapping to a new effect)
         * Code below only runs when we are transitioning into a new segment?
@@ -3904,7 +3906,6 @@ void mAnimatorLight::Segment::resetIfRequired() {
   endImagePlayback(this);
   #endif
 
-
   // if (reset) {
     
   // ALOG_INF(PSTR(D_LOG_PIXEL "resetIfRequired AuxOptions Segment = %d,%d,%d,%d"),
@@ -3927,7 +3928,10 @@ void mAnimatorLight::Segment::resetIfRequired() {
     aux0 = 0; aux1 = 0;  aux2 = 0;  aux3 = 0;   aux4 = 0;  
     
     live_palette.timing1 = 0;
-        
+    live_palette.updated = false;
+
+
+    live_palette.updated = false;
 
     /*
     * Secondary palettes are effect-runtime resources.

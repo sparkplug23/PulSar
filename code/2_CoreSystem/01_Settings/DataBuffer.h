@@ -28,7 +28,7 @@ typedef union
 #include <Arduino.h>  // millis(), delay(), Serial
 
 // Keep your existing macros
-#define ENABLE_FEATURE_DATABUFFER__LOCK_LOGGING
+// #define ENABLE_FEATURE_DATABUFFER__LOCK_LOGGING
 #define ENABLE_DEVFEATURE_DATABUFFER_LOCK
 
 #define DATA_BUFFER_TOPIC_MAX_LENGTH    100

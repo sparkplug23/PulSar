@@ -565,6 +565,12 @@ if ((pid >= mPalette::PALETTELIST_DYNAMIC__ELASPEDTIME__CRGBPALETTE16__RANDOMISE
       break;
   }
 
+  // Allow effects to know the palette has been refreshed this cycle
+  if (palette_container == palette_loaded)
+  {
+    live_palette.updated = true;
+  }
+
   return;
 }
 

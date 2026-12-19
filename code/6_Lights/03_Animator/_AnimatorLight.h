@@ -3823,6 +3823,7 @@ class Segment
    struct LivePalette{
     uint32_t timing1 = 0;   // shared: randomise last-update OR segcol-cycle anchor
     uint8_t  intensity = 127;
+    bool updated = false;
   } live_palette;
 
 
