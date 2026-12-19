@@ -200,54 +200,49 @@ static const char PM_EFFECT_DESCRI__PALETTE_VARIATION[] PROGMEM =
  *   O3 : Use the exact IX value for the repetition count.
  *   EP : Refresh period.
  * ******************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Bands_Palette_SegWidth()
+void mAnimatorLight::EffectAnim__Gradient_Palette_SegWidth()
 {
-  const uint8_t colours_in_palette = SEGMENT.palette_loaded->colours_in_palette;
+  const uint16_t seglen = SEGLEN;
+  if (seglen == 0) return;
 
-  if ((SEGLEN == 0) || (colours_in_palette == 0))
+  // Preserve the previously rendered gradient during outgoing transitions.
+  if (Segment::isPreviousMode()) return;
+
+  // A new live palette has been generated.
+  // Snapshot the previous pixels before rendering the new gradient.
+  if (SEGMENT.call != 0 && SEGMENT.live_palette.updated && !SEGMENT.isInTransition())
   {
-    SEGMENT.fill(BLACK);
-    return;
+    SEGMENT.startPeriodTransition(true);
   }
 
-  const uint16_t palette_repeats = SEGMENT.check3
-    ? static_cast<uint16_t>(SEGMENT.intensity) + 1U
-    : static_cast<uint16_t>(map(SEGMENT.intensity, 0, 255, 1, 21));
+  const uint8_t width_control = SEGMENT.custom1;
 
-  const uint16_t total_bands =
-    static_cast<uint16_t>(colours_in_palette) * palette_repeats;
+  // Minimum repeated gradient width is approximately 5% of the segment.
+  uint16_t minimum_width = (seglen * 5U + 99U) / 100U;
+  if (minimum_width < 1U) minimum_width = 1U;
+  if (minimum_width > seglen) minimum_width = seglen;
 
-  if (total_bands == 0)
+  // C1 maps the gradient width from approximately 5% to the full segment.
+  uint16_t repeat_length = minimum_width + ((static_cast<uint32_t>(seglen - minimum_width) * width_control) / 255U);
+  if (repeat_length < 1U) repeat_length = 1U;
+  if (repeat_length > seglen) repeat_length = seglen;
+
+  const bool wrap_mode = SEGMENT.check1 ? PALETTE_WRAP_HARDEDGE : PALETTE_WRAP_SMOOTH;
+
+  for (uint16_t pixel = 0; pixel < seglen; ++pixel)
   {
-    SEGMENT.fill(BLACK);
-    return;
-  }
+    uint16_t palette_position;
 
-  const uint16_t base_band_width = SEGLEN / total_bands;
-  const uint16_t remainder_pixels = SEGLEN % total_bands;
-  const uint16_t offset_shift = static_cast<uint16_t>( (static_cast<uint32_t>(SEGMENT.custom1) * SEGLEN) / 255U );
-
-  uint16_t pixel = 0;
-
-  for (uint16_t band = 0; band < total_bands && pixel < SEGLEN; ++band)
-  {
-    const uint16_t this_band_width = base_band_width + ((band < remainder_pixels) ? 1U : 0U);
-
-    const uint8_t palette_index = static_cast<uint8_t>(band % colours_in_palette);
-
-    const uint32_t colour = SEGMENT.GetPaletteColour(
-      palette_index,
-      PALETTE_INDEX__IS_EXACT_COLOUR,
-      PALETTE_MODE__FORCE_DISCRETE,
-      PALETTE_WRAP_HARDEDGE
-    );
-
-    for (uint16_t i = 0; i < this_band_width && pixel < SEGLEN; ++i, ++pixel)
+    if (repeat_length >= seglen) palette_position = pixel;
+    else if (repeat_length == 1U) palette_position = 0;
+    else
     {
-      const uint16_t adjusted_pixel = static_cast<uint16_t>((pixel + offset_shift) % SEGLEN);
-
-      SEGMENT.setPixelColor(adjusted_pixel, colour);
+      const uint16_t position_in_repeat = pixel % repeat_length;
+      palette_position = static_cast<uint16_t>((static_cast<uint32_t>(position_in_repeat) * (seglen - 1U)) / (repeat_length - 1U));
     }
+
+    const uint32_t colour = SEGMENT.GetPaletteColour(palette_position, PALETTE_INDEX__IS_SEGLEN_RANGE, PALETTE_MODE__FORCE_GRADIENT, wrap_mode);
+    SEGMENT.setPixelColor(pixel, colour);
   }
 }
 static const char PM_EFFECT_CONFIG__BANDS_PALETTE_SEGWIDTH[] PROGMEM =
@@ -263,6 +258,7 @@ static const char PM_EFFECT_CONFIG__BANDS_PALETTE_SEGWIDTH[] PROGMEM =
 "ix=0,"                                        // Default palette repetitions
 "sx=127,"                                      // Default transition speed
 "ep=3000,"                                     // Refresh period
+"palix=10,"                                    // Palette Live Intensity, in case of gradient palette used
 "paln=RGBY,"                                   // Default palette name
 "c1=0,"                                        // Default segment offset
 "o3=0"                                         // Exact repetition mapping disabled

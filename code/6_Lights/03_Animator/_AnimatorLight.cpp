@@ -1682,13 +1682,40 @@ void mAnimatorLight::SubTask_Effects()
         * The old effect writes into segO->pixels[].
         * blendSegment() later combines segO->pixels[] and seg.pixels[].
         */
+        // Segment *segO = seg.getOldSegment();
+        // if (segO && segO->isActive() && (seg.effect_id != segO->effect_id || blendingStyle != TRANSITION_FADE ||
+        //     (segO->name != seg.name && segO->name && seg.name && strncmp(segO->name, seg.name, WLED_MAX_SEGNAME_LEN) != 0))) {
+        //   Segment::modeBlend(true);         // set flag for beginDraw() to blend colors and palette
+        //   segO->beginDraw(prog);            // set up palette & colors (also sets draw dimensions), parent segment has transition progress
+        //   _currentSegment = segO;           // set current segment
+        //   // workaround for on/off transition to respect blending style
+
+        //   #ifdef ENABLE_DEVFEATURE_LIGHTS__EFFECTS_IDS_FIXED
+        //   const int16_t segO_effect_index = GetEffectIndexByID(segO->effect_id);
+        //   if (segO_effect_index >= 0)
+        //   {
+        //     (this->*effects.function[segO_effect_index])();
+        //   }
+        //   else
+        //   {
+        //     ALOG_ERR(PSTR("Effect not registered: id=%u"), segO->effect_id);
+        //   }
+        //   #else
+        //   (this->*effects.function[segO->effect_id])();
+        //   #endif
+
+        //   segO->call++;                     // increment old mode run counter
+        //   Segment::modeBlend(false);        // unset flag
+        // }
         Segment *segO = seg.getOldSegment();
         if (segO && segO->isActive() && (seg.effect_id != segO->effect_id || blendingStyle != TRANSITION_FADE ||
-            (segO->name != seg.name && segO->name && seg.name && strncmp(segO->name, seg.name, WLED_MAX_SEGNAME_LEN) != 0))) {
-          Segment::modeBlend(true);         // set flag for beginDraw() to blend colors and palette
-          segO->beginDraw(prog);            // set up palette & colors (also sets draw dimensions), parent segment has transition progress
-          _currentSegment = segO;           // set current segment
-          // workaround for on/off transition to respect blending style
+            (segO->name != seg.name && segO->name && seg.name && strncmp(segO->name, seg.name, WLED_MAX_SEGNAME_LEN) != 0)))
+        {
+          segO->live_palette.updated = false;
+
+          Segment::modeBlend(true);
+          segO->beginDraw(seg.progress());
+          _currentSegment = segO;
 
           #ifdef ENABLE_DEVFEATURE_LIGHTS__EFFECTS_IDS_FIXED
           const int16_t segO_effect_index = GetEffectIndexByID(segO->effect_id);
@@ -1704,8 +1731,10 @@ void mAnimatorLight::SubTask_Effects()
           (this->*effects.function[segO->effect_id])();
           #endif
 
-          segO->call++;                     // increment old mode run counter
-          Segment::modeBlend(false);        // unset flag
+          segO->call++;
+          segO->live_palette.updated = false;
+
+          Segment::modeBlend(false);
         }
       } // END freeze
     } // END isActive
