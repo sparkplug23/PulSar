@@ -1267,6 +1267,163 @@ R"=====(
 #endif // DEVICE_XMAS26__WHITEHALL__SNOW_TREE_ESP32S3_N16R8
 
 
+/**************************************************************************************************************************************************
+****************************************************************************************************************************************************************
+**************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+****** DEVICE: DEVICE_XMAS26__ROAMING__REDBOARD_VALIDATING_SHARED *******************************************************************************************************************************
+****************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+*******************************************************************************************************************************************/
 
+
+#ifdef DEVICE_XMAS26__ROAMING__REDBOARD_VALIDATING_SHARED
+
+  #ifndef DEVICENAME_CTR
+  #define DEVICENAME_CTR "xmas26__redboard_tester"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+  #define DEVICENAME_FRIENDLY_CTR "Redboard Shared Lights Tester"
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+  #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
+  #endif
+  #define DEVICENAME_ROOMHINT_CTR "Roaming"
+
+  /***********************************
+   * SECTION: Lighting Configs
+  ************************************/
+
+  #ifndef ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_HARDWARE_TESTING
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_HARDWARE_TESTING
+  #endif
+
+  #define ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW_INTERVAL_MS 20
+  #define ENABLE_FEATURE_LIGHTING__WEBSOCKETS
+
+  /***********************************
+   * SECTION: Lighting Template
+  ************************************/
+
+  #define USE_LIGHTING_TEMPLATE__OVERRIDE
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {"n":"L1","Pin":2,"ColourOrder":"BGR","BusType":"WS2812_RGB","Start":0,"Length":200},
+      {"n":"L2","Pin":4,"ColourOrder":"BGR","BusType":"WS2812_RGB","Start":200,"Length":200},
+      {"n":"L3","Pin":18,"ColourOrder":"BGR","BusType":"WS2812_RGB","Start":400,"Length":200},
+      {"n":"L4","Pin":19,"ColourOrder":"BGR","BusType":"WS2812_RGB","Start":600,"Length":200}
+    ],
+    "Segments":[{
+      "Name":"Outputs",
+      "PixelRange":[0,800],
+      "ColourPalette":"RGPBY",
+      "ColourType":3,
+      "Effects":{
+        "Function":"Static Palette",
+        "Speed":255,
+        "Intensity":127,
+        "Grouping":10,
+        "RateMs":1000
+      },
+      "BrightnessRGB":100
+    }],
+    "Preset":{"Load":20000},
+    "BrightnessRGB":100
+  }
+  )=====";
+
+  /***********************************
+   * SECTION: Presets Template
+  ************************************/
+
+  #define USE_PRESETS_TEMPLATE
+  #define USE_PRESETS_TEMPLATE__OVERRIDE
+
+  DEFINE_PGM_CTR(PRESETS_TEMPLATE)
+  R"=====(
+  {
+    "0":{},
+    "1":{
+      "n":"RGPBY Groups of 10",
+      "Pal":"RGPBY",
+      "Effects":{"FX":"Static Palette","IX":127,"SX":255,"GP":10,"DC":0,"RA":1000},
+      "BrightnessRGB":100
+    },
+    "2":{
+      "n":"Rainbow Full Span",
+      "Pal":"Rainbow",
+      "Effects":{"FX":"Static Palette","IX":127,"SX":255,"GP":1,"DC":0,"RA":1000},
+      "BrightnessRGB":100
+    },
+    "3":{
+      "n":"Identify Busses Hue",
+      "Pal":"Rainbow",
+      "Effects":{"FX":"DB Visualize Busses (Hue)","IX":255,"SX":255,"GP":1,"DC":0,"Check1":1,"Check2":0,"RA":1000},
+      "BrightnessRGB":100
+    },
+    "4":{
+      "n":"Identify Busses Dotted",
+      "Pal":"Rainbow",
+      "Effects":{"FX":"DB VisBus Dotted","IX":255,"SX":255,"GP":1,"DC":0,"Check1":1,"Check2":0,"RA":1000},
+      "BrightnessRGB":100
+    },
+    "5":{
+      "n":"Pixel Counting",
+      "Pal":"RGPBY",
+      "Effects":{"FX":"DB Pixel Counting","IX":127,"SX":255,"GP":1,"DC":0,"Check3":0,"RA":100},
+      "BrightnessRGB":100
+    },
+    "6":{
+      "n":"Pixel Counting Blinking Hundreds",
+      "Pal":"RGPBY",
+      "Effects":{"FX":"DB Pixel Counting","IX":127,"SX":255,"GP":1,"DC":0,"Check3":1,"RA":50},
+      "BrightnessRGB":100
+    },
+    "7":{
+      "n":"RGPBY Groups of 100",
+      "Pal":"RGPBY",
+      "Effects":{"FX":"Static Palette","IX":127,"SX":255,"GP":100,"DC":0,"RA":1000},
+      "BrightnessRGB":100
+    },
+    "20000":{
+      "n":"Redboard Diagnostic Sequence",
+      "playlist":{
+        "ps":[1,2,3,4,5,6,7],
+        "dur":[300,300,300,300,300,300,300],
+        "transition":[0,0,0,0,0,0,0],
+        "repeat":0,
+        "end":0,
+        "r":0
+      }
+    }
+  }
+  )=====";
+
+  /***********************************
+   * SECTION: Module Template
+  ************************************/
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIO_NUMBER "\":{},"
+    "\"" D_BASE         "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT     "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
+#endif // DEVICE_XMAS26__ROAMING__REDBOARD_VALIDATING_SHARED
 
 #endif

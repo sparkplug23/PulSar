@@ -342,44 +342,127 @@ bool mAnimatorLight::getPresetName(uint16_t index, String& name)
 }
 
 
-void mAnimatorLight::initPresetsFile()
+void mAnimatorLight::initPresetsFile(bool apply_template)
 {
   char fileName[33];
   strncpy_P(fileName, getPresetsFileName(), 32);
-  fileName[32] = 0; //use PROGMEM safe copy as FS.open() does not
+  fileName[32] = 0;
+
+  /**********************************************************************
+   * Initialise presets.json from the compiled device template.
+   *
+   * USE_PRESETS_TEMPLATE
+   *   Creates presets.json only if it does not already exist.
+   *
+   * USE_PRESETS_TEMPLATE__OVERRIDE
+   *   Replaces presets.json during lighting startup.
+   *
+   * apply_template
+   *   Prevents runtime preset-save operations from restoring the template.
+   **********************************************************************/
+
+  #ifdef USE_PRESETS_TEMPLATE
+
+  if (apply_template)
+  {
+    bool write_template = !FILE_SYSTEM.exists(fileName);
+
+    #ifdef USE_PRESETS_TEMPLATE__OVERRIDE
+    write_template = true;
+    #endif
+
+    if (write_template)
+    {
+      const size_t template_length = strlen_P(PRESETS_TEMPLATE);
+
+      ALOG_INF(PSTR("Presets: Loading PROGMEM template (%u bytes)"), (unsigned)template_length);
+
+      File f = FILE_SYSTEM.open(fileName, "w");
+
+      if (!f)
+      {
+        ALOG_ERR(PSTR("Presets: Failed to open %s"), fileName);
+        tkr_mfile->errorFlag = ERR_FS_GENERAL;
+        return;
+      }
+
+      uint8_t buffer[256];
+      size_t offset = 0;
+
+      while (offset < template_length)
+      {
+        const size_t bytes_to_write = min(sizeof(buffer), template_length - offset);
+
+        memcpy_P(buffer, PRESETS_TEMPLATE + offset, bytes_to_write);
+
+        if (f.write(buffer, bytes_to_write) != bytes_to_write)
+        {
+          f.close();
+
+          ALOG_ERR(PSTR("Presets: Template write failed at byte %u"), (unsigned)offset);
+
+          tkr_mfile->errorFlag = ERR_FS_GENERAL;
+          return;
+        }
+
+        offset += bytes_to_write;
+      }
+
+      f.close();
+
+      ALOG_INF(PSTR("Presets: Template loaded into %s (%u bytes)"), fileName, (unsigned)offset);
+
+      return;
+    }
+  }
+
+  #endif // USE_PRESETS_TEMPLATE
+
+  /**********************************************************************
+   * Existing presets file initialisation.
+   **********************************************************************/
 
   if (FILE_SYSTEM.exists(fileName)) return;
 
   #ifdef ENABLE_FEATURE_LIGHTING__PRESETS__FILE_METADATA
-    // Create presets.json with metadata object at "0"
+
     StaticJsonDocument<128> doc;
     JsonObject root = doc.to<JsonObject>();
     JsonObject meta = root.createNestedObject("0");
-    meta["EnablePSN"]     = 1;
-    meta["ParserVersion"] = 1;   // must match kPresetMetaParserVersion
-    meta["LastScanMs"]    = 0;
+
+    meta["EnablePSN"] = 1;
+    meta["ParserVersion"] = 1;
+    meta["LastScanMs"] = 0;
 
     File f = FILE_SYSTEM.open(fileName, "w");
-    if (!f) {
+
+    if (!f)
+    {
       tkr_mfile->errorFlag = ERR_FS_GENERAL;
       return;
     }
+
     serializeJson(doc, f);
     f.close();
+
   #else
-    // Original behaviour: dummy empty "0" object
+
     StaticJsonDocument<64> doc;
     JsonObject sObj = doc.to<JsonObject>();
     sObj.createNestedObject("0");
-    File f = WLED_FS.open(fileName, "w");
-    if (!f) {
-      errorFlag = ERR_FS_GENERAL;
+
+    File f = FILE_SYSTEM.open(fileName, "w");
+
+    if (!f)
+    {
+      tkr_mfile->errorFlag = ERR_FS_GENERAL;
       return;
     }
+
     serializeJson(doc, f);
     f.close();
-  #endif
 
+  #endif
 }
 
 

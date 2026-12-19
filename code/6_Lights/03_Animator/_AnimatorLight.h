@@ -1177,11 +1177,7 @@ volatile uint16_t presetToSave = PRESET_ID_NONE;
     inline void saveTemporaryPreset() {savePreset(PRESET_ID_TEMP);};
 
     void deletePreset(uint16_t index);
-
-
-
-
-    void initPresetsFile();
+    void initPresetsFile(bool apply_template = false);
 
     #endif // ENABLE_FEATURE_LIGHTING__CORE__PRESETS
 

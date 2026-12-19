@@ -5261,8 +5261,8 @@ void mAnimatorLight::Init(void) // tmp thrown in this file for wsevent
 
   DEBUG_LINE_HERE4
   #ifdef ENABLE_FEATURE_LIGHTING__CORE__PRESETS
-  initPresetsFile();
-  #endif // ENABLE_FEATURE_LIGHTING__CORE__PRESETS
+  initPresetsFile(true);
+  #endif
 
   DEBUG_LINE_HERE4
   WAIT_WITH_PRINT_TICK(1000);
