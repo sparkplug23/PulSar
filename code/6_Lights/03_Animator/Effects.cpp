@@ -200,49 +200,54 @@ static const char PM_EFFECT_DESCRI__PALETTE_VARIATION[] PROGMEM =
  *   O3 : Use the exact IX value for the repetition count.
  *   EP : Refresh period.
  * ******************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Gradient_Palette_SegWidth()
+void mAnimatorLight::EffectAnim__Bands_Palette_SegWidth()
 {
-  const uint16_t seglen = SEGLEN;
-  if (seglen == 0) return;
+  const uint8_t colours_in_palette = SEGMENT.palette_loaded->colours_in_palette;
 
-  // Preserve the previously rendered gradient during outgoing transitions.
-  if (Segment::isPreviousMode()) return;
-
-  // A new live palette has been generated.
-  // Snapshot the previous pixels before rendering the new gradient.
-  if (SEGMENT.call != 0 && SEGMENT.live_palette.updated && !SEGMENT.isInTransition())
+  if ((SEGLEN == 0) || (colours_in_palette == 0))
   {
-    SEGMENT.startPeriodTransition(true);
+    SEGMENT.fill(BLACK);
+    return;
   }
 
-  const uint8_t width_control = SEGMENT.custom1;
+  const uint16_t palette_repeats = SEGMENT.check3
+    ? static_cast<uint16_t>(SEGMENT.intensity) + 1U
+    : static_cast<uint16_t>(map(SEGMENT.intensity, 0, 255, 1, 21));
 
-  // Minimum repeated gradient width is approximately 5% of the segment.
-  uint16_t minimum_width = (seglen * 5U + 99U) / 100U;
-  if (minimum_width < 1U) minimum_width = 1U;
-  if (minimum_width > seglen) minimum_width = seglen;
+  const uint16_t total_bands =
+    static_cast<uint16_t>(colours_in_palette) * palette_repeats;
 
-  // C1 maps the gradient width from approximately 5% to the full segment.
-  uint16_t repeat_length = minimum_width + ((static_cast<uint32_t>(seglen - minimum_width) * width_control) / 255U);
-  if (repeat_length < 1U) repeat_length = 1U;
-  if (repeat_length > seglen) repeat_length = seglen;
-
-  const bool wrap_mode = SEGMENT.check1 ? PALETTE_WRAP_HARDEDGE : PALETTE_WRAP_SMOOTH;
-
-  for (uint16_t pixel = 0; pixel < seglen; ++pixel)
+  if (total_bands == 0)
   {
-    uint16_t palette_position;
+    SEGMENT.fill(BLACK);
+    return;
+  }
 
-    if (repeat_length >= seglen) palette_position = pixel;
-    else if (repeat_length == 1U) palette_position = 0;
-    else
+  const uint16_t base_band_width = SEGLEN / total_bands;
+  const uint16_t remainder_pixels = SEGLEN % total_bands;
+  const uint16_t offset_shift = static_cast<uint16_t>( (static_cast<uint32_t>(SEGMENT.custom1) * SEGLEN) / 255U );
+
+  uint16_t pixel = 0;
+
+  for (uint16_t band = 0; band < total_bands && pixel < SEGLEN; ++band)
+  {
+    const uint16_t this_band_width = base_band_width + ((band < remainder_pixels) ? 1U : 0U);
+
+    const uint8_t palette_index = static_cast<uint8_t>(band % colours_in_palette);
+
+    const uint32_t colour = SEGMENT.GetPaletteColour(
+      palette_index,
+      PALETTE_INDEX__IS_EXACT_COLOUR,
+      PALETTE_MODE__FORCE_DISCRETE,
+      PALETTE_WRAP_HARDEDGE
+    );
+
+    for (uint16_t i = 0; i < this_band_width && pixel < SEGLEN; ++i, ++pixel)
     {
-      const uint16_t position_in_repeat = pixel % repeat_length;
-      palette_position = static_cast<uint16_t>((static_cast<uint32_t>(position_in_repeat) * (seglen - 1U)) / (repeat_length - 1U));
-    }
+      const uint16_t adjusted_pixel = static_cast<uint16_t>((pixel + offset_shift) % SEGLEN);
 
-    const uint32_t colour = SEGMENT.GetPaletteColour(palette_position, PALETTE_INDEX__IS_SEGLEN_RANGE, PALETTE_MODE__FORCE_GRADIENT, wrap_mode);
-    SEGMENT.setPixelColor(pixel, colour);
+      SEGMENT.setPixelColor(adjusted_pixel, colour);
+    }
   }
 }
 static const char PM_EFFECT_CONFIG__BANDS_PALETTE_SEGWIDTH[] PROGMEM =
@@ -272,58 +277,102 @@ static const char PM_EFFECT_DESCRI__BANDS_PALETTE_SEGWIDTH[] PROGMEM =
 "EP: Refresh period";
 
 
-// /*******************************************************************************************************************************************************************************************************************
-//  * @description : Gradient Palette
-//  *
-//  * Displays the active palette as a continuous gradient across the segment.
-//  * Discrete palettes are interpolated between their colour entries, while
-//  * gradient palettes retain their normal gradient behaviour.
-//  *
-//  * C1 controls the gradient width:
-//  *   - 0   : Gradient occupies approximately 5% of the segment and repeats.
-//  *   - 255 : One gradient spans the complete segment.
-//  *   - 1..254 : Gradient width scales between 5% and 100% of the segment.
-//  *
-//  * O1 controls the boundary between repeated gradients:
-//  *   - Disabled : Smooth interpolation across the repeat boundary.
-//  *   - Enabled  : Hard boundary between the final and first palette colours.
-//  *
-//  * SX controls the proportion of the effect period used when an effect-owned
-//  * palette transition is started.
-//  *
-//  * EP defines the complete effect period. The remaining portion after the
-//  * transition duration is the static hold time.
-//  *
-//  * Palette and setting changes are blended by the segment transition system.
-//  * Effect-owned transitions are started once per effect period, independently
-//  * of live palette regeneration.
-//  *******************************************************************************************************************************************************************************************************************/
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Gradient Palette
+ *
+ * Displays the active palette as a continuous gradient across the segment.
+ * Discrete palettes are interpolated between their colour entries, while
+ * gradient palettes retain their normal gradient behaviour.
+ *
+ * C1 controls the gradient width:
+ *   - 0   : Gradient occupies approximately 5% of the segment and repeats.
+ *   - 255 : One gradient spans the complete segment.
+ *   - 1..254 : Gradient width scales between 5% and 100% of the segment.
+ *
+ * O1 controls the boundary between repeated gradients:
+ *   - Disabled : Smooth interpolation across the repeat boundary.
+ *   - Enabled  : Hard boundary between the final and first palette colours.
+ *
+ * SX controls the proportion of the effect period used when an effect-owned
+ * palette transition is started.
+ *
+ * EP defines the complete effect period. The remaining portion after the
+ * transition duration is the static hold time.
+ *
+ * Palette and setting changes are blended by the segment transition system.
+ * Effect-owned transitions are started once per effect period, independently
+ * of live palette regeneration.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Gradient_Palette_SegWidth()
+{
+  const uint16_t seglen = SEGLEN;
+  if (seglen == 0) return;
 
- 
+  // Effect-owned transition scheduling. RA controls cycle time, SX controls blend time.
+  // PalIX independently controls when the live palette is regenerated.
+  const uint32_t now_ms = millis();
+  const uint16_t period_ms = SEGMENT.cycle_time__rate_ms;
 
+  if (SEGMENT.call == 0) SEGMENT.step = now_ms + period_ms;
+  else if (period_ms > 0 && static_cast<int32_t>(now_ms - SEGMENT.step) >= 0)
+  {
+    if (!SEGMENT.isInTransition()) SEGMENT.startPeriodTransition(true);
+    SEGMENT.step = now_ms + period_ms;
+  }
 
-// static const char PM_EFFECT_CONFIG__GRADIENT_PALETTE_SEGWIDTH[] PROGMEM =
-// "Gradient@"                                    // Name
-// "!,,Width,,,Hard edge,,,!,"                    // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
-// ";"                                            // Sliders/SegCols
-// "!,!,!,!,!"                                    // Segment Colour Names
-// ";"                                            // SegCols/PalPicker
-// "!"                                            // Palette picker (primary)
-// ";"                                            // PalPicker/is1D2D
-// "1"                                            // Icon flags
-// ";"                                            // is1D2D/Defaults
-// "sx=127,"                                      // Transition occupies approximately half the effect period
-// "c1=255,"                                      // Default gradient width: full segment
-// "o1=0,"                                        // Smooth repeat boundary
-// "ep=10000"                                     // Complete effect period
-// ;
-// static const char PM_EFFECT_DESCRI__GRADIENT_PALETTE_SEGWIDTH[] PROGMEM =
-// "Displays the active palette as a continuous gradient.\n\r"
-// "Discrete palettes are interpolated between their colour entries.\n\r"
-// "SX: Proportion of the effect period used for blending\n\r"
-// "C1: Gradient repeat width\n\r"
-// "O1: Hard repeat boundary\n\r"
-// "EP: Complete effect period";
+  const uint8_t width_control = SEGMENT.custom1;
+
+  // Minimum repeated gradient width is approximately 5% of the segment.
+  uint16_t minimum_width = (seglen * 5U + 99U) / 100U;
+  if (minimum_width < 1U) minimum_width = 1U;
+  if (minimum_width > seglen) minimum_width = seglen;
+
+  // C1 maps the gradient width from approximately 5% to the full segment.
+  uint16_t repeat_length = minimum_width + ((static_cast<uint32_t>(seglen - minimum_width) * width_control) / 255U);
+  if (repeat_length < 1U) repeat_length = 1U;
+  if (repeat_length > seglen) repeat_length = seglen;
+
+  const bool wrap_mode = SEGMENT.check1 ? PALETTE_WRAP_HARDEDGE : PALETTE_WRAP_SMOOTH;
+
+  for (uint16_t pixel = 0; pixel < seglen; ++pixel)
+  {
+    uint16_t palette_position;
+
+    if (repeat_length >= seglen) palette_position = pixel;
+    else if (repeat_length == 1U) palette_position = 0;
+    else
+    {
+      // Scale repeated-gradient position into the full segment palette-index range.
+      const uint16_t position_in_repeat = pixel % repeat_length;
+      palette_position = static_cast<uint16_t>((static_cast<uint32_t>(position_in_repeat) * (seglen - 1U)) / (repeat_length - 1U));
+    }
+
+    const uint32_t colour = SEGMENT.GetPaletteColour(palette_position, PALETTE_INDEX__IS_SEGLEN_RANGE, PALETTE_MODE__FORCE_GRADIENT, wrap_mode);
+    SEGMENT.setPixelColor(pixel, colour);
+  }
+}
+static const char PM_EFFECT_CONFIG__GRADIENT_PALETTE_SEGWIDTH[] PROGMEM =
+"Gradient@"                                    // Name
+"!,,Width,,,Hard edge,,,!,"                    // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
+";"                                            // Sliders/SegCols
+"!,!,!,!,!"                                    // Segment Colour Names
+";"                                            // SegCols/PalPicker
+"!"                                            // Palette picker (primary)
+";"                                            // PalPicker/is1D2D
+"1"                                            // Icon flags
+";"                                            // is1D2D/Defaults
+"sx=127,"                                      // Transition occupies approximately half the effect period
+"c1=255,"                                      // Default gradient width: full segment
+"o1=0,"                                        // Smooth repeat boundary
+"ep=10000"                                     // Complete effect period
+;
+static const char PM_EFFECT_DESCRI__GRADIENT_PALETTE_SEGWIDTH[] PROGMEM =
+"Displays the active palette as a continuous gradient.\n\r"
+"Discrete palettes are interpolated between their colour entries.\n\r"
+"SX: Proportion of the effect period used for blending\n\r"
+"C1: Gradient repeat width\n\r"
+"O1: Hard repeat boundary\n\r"
+"EP: Complete effect period";
 
 
 /************************************************************************************************************************************
