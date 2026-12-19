@@ -350,10 +350,11 @@ R"=====(
 
   #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X8
 
-  #define ENABLE_DEBUGFEATURE_LIGHTS__JSON_COMMANDS
+  // #define ENABLE_DEBUGFEATURE_LIGHTS__JSON_COMMANDS
 
   #define BUSCONFIG_MAX_PINS_FOR_PARALLEL_I2S 1000
   #define MAX_LED_MEMORY 64000*5
+
 
 #define USE_LIGHTING_TEMPLATE__OVERRIDE
 #define USE_LIGHTING_TEMPLATE
@@ -378,7 +379,6 @@ R"=====(
       "Decimate":1,
       "Custom1":255,
       "Custom2":220,
-      "RateMs":1000
     },
     "BrightnessRGB":100
   }],

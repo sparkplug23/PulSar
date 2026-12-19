@@ -303,21 +303,47 @@ static const char PM_EFFECT_DESCRI__BANDS_PALETTE_SEGWIDTH[] PROGMEM =
  * Effect-owned transitions are started once per effect period, independently
  * of live palette regeneration.
  *******************************************************************************************************************************************************************************************************************/
+/************************************************************************************************************************************
+ * @description : Gradient Palette
+ *
+ * Displays the selected palette as a continuous gradient across the segment.
+ * Live palette regeneration initiates a new effect-owned transition.
+ *
+ * Controls:
+ *   SX    : Transition speed (0 = full effect period, 255 = immediate).
+ *   C1    : Gradient width (5% to 100% of the segment).
+ *   O1    : Hard boundary between repeated gradients.
+ *   EP    : Effect period used to calculate transition duration.
+ *   PALIX : Live palette regeneration interval.
+ *
+ * State:
+ *   aux0  : Pending live palette update.
+ ************************************************************************************************************************************/
 void mAnimatorLight::EffectAnim__Gradient_Palette_SegWidth()
 {
   const uint16_t seglen = SEGLEN;
   if (seglen == 0) return;
 
-  // Effect-owned transition scheduling. RA controls cycle time, SX controls blend time.
-  // PalIX independently controls when the live palette is regenerated.
-  const uint32_t now_ms = millis();
-  const uint16_t period_ms = SEGMENT.cycle_time__rate_ms;
+  // Preserve the previous gradient during outgoing transitions.
+  if (Segment::isPreviousMode()) return;
 
-  if (SEGMENT.call == 0) SEGMENT.step = now_ms + period_ms;
-  else if (period_ms > 0 && static_cast<int32_t>(now_ms - SEGMENT.step) >= 0)
+  // Start a transition when a live palette has been regenerated.
+  // Retain a pending update if another transition is still running.
+  if (SEGMENT.call == 0)
   {
-    if (!SEGMENT.isInTransition()) SEGMENT.startPeriodTransition(true);
-    SEGMENT.step = now_ms + period_ms;
+    SEGMENT.aux0 = 0;
+  }
+  else
+  {
+    if (SEGMENT.live_palette.updated) SEGMENT.aux0 = 1;
+
+    if (SEGMENT.aux0)
+    {
+      if (SEGMENT.isInTransition()) return;
+
+      SEGMENT.startPeriodTransition(true);
+      SEGMENT.aux0 = 0;
+    }
   }
 
   const uint8_t width_control = SEGMENT.custom1;
@@ -327,7 +353,7 @@ void mAnimatorLight::EffectAnim__Gradient_Palette_SegWidth()
   if (minimum_width < 1U) minimum_width = 1U;
   if (minimum_width > seglen) minimum_width = seglen;
 
-  // C1 maps the gradient width from approximately 5% to the full segment.
+  // C1 maps the gradient width from 5% to the complete segment.
   uint16_t repeat_length = minimum_width + ((static_cast<uint32_t>(seglen - minimum_width) * width_control) / 255U);
   if (repeat_length < 1U) repeat_length = 1U;
   if (repeat_length > seglen) repeat_length = seglen;
@@ -342,7 +368,6 @@ void mAnimatorLight::EffectAnim__Gradient_Palette_SegWidth()
     else if (repeat_length == 1U) palette_position = 0;
     else
     {
-      // Scale repeated-gradient position into the full segment palette-index range.
       const uint16_t position_in_repeat = pixel % repeat_length;
       palette_position = static_cast<uint16_t>((static_cast<uint32_t>(position_in_repeat) * (seglen - 1U)) / (repeat_length - 1U));
     }
@@ -352,27 +377,29 @@ void mAnimatorLight::EffectAnim__Gradient_Palette_SegWidth()
   }
 }
 static const char PM_EFFECT_CONFIG__GRADIENT_PALETTE_SEGWIDTH[] PROGMEM =
-"Gradient@"                                    // Name
-"!,,Width,,,Hard edge,,,!,"                    // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
-";"                                            // Sliders/SegCols
-"!,!,!,!,!"                                    // Segment Colour Names
-";"                                            // SegCols/PalPicker
-"!"                                            // Palette picker (primary)
-";"                                            // PalPicker/is1D2D
-"1"                                            // Icon flags
-";"                                            // is1D2D/Defaults
-"sx=127,"                                      // Transition occupies approximately half the effect period
-"c1=255,"                                      // Default gradient width: full segment
-"o1=0,"                                        // Smooth repeat boundary
-"ep=10000"                                     // Complete effect period
+"Gradient@"
+"!,,Width,,,Hard edge,,,!,"
+";"
+"!,!,!,!,!"
+";"
+"!"
+";"
+"1"
+";"
+"sx=127,"
+"c1=255,"
+"o1=0,"
+"ep=10100,"
+"palix=90"
 ;
 static const char PM_EFFECT_DESCRI__GRADIENT_PALETTE_SEGWIDTH[] PROGMEM =
-"Displays the active palette as a continuous gradient.\n\r"
-"Discrete palettes are interpolated between their colour entries.\n\r"
-"SX: Proportion of the effect period used for blending\n\r"
+"Displays the selected palette as a continuous gradient.\n\r"
+"Live palette updates initiate a new transition.\n\r"
+"SX: Transition speed\n\r"
 "C1: Gradient repeat width\n\r"
 "O1: Hard repeat boundary\n\r"
-"EP: Complete effect period";
+"EP: Effect period for calculating blend duration\n\r"
+"PALIX: Live palette regeneration interval";
 
 
 /************************************************************************************************************************************
@@ -403,89 +430,96 @@ static const char PM_EFFECT_DESCRI__GRADIENT_PALETTE_SEGWIDTH[] PROGMEM =
  * State:
  *   - aux3 stores the current palette-period timestamp.
  ************************************************************************************************************************************/
+/************************************************************************************************************************************
+ * @description : Random Gradient Palette
+ *
+ * Automatically cycles between the dynamic random-gradient palettes.
+ * Palette regeneration is controlled by the live palette system.
+ * Rendering and transitions are handled by EffectAnim__Gradient_Palette_SegWidth().
+ *
+ * Controls:
+ *   SX    : Transition speed.
+ *   C1    : Gradient repeat width.
+ *   O1    : Hard boundary between repeated gradients.
+ *   O2    : Automatically select different random palette IDs.
+ *   PALIX : Complete palette regeneration period (1.0 to 26.5 seconds).
+ *
+ * When O2 is disabled, Hue Cyclone remains selected.
+ * When O2 is enabled, a different random palette ID is selected each cycle.
+ ************************************************************************************************************************************/
 void mAnimatorLight::EffectAnim__Randomise_Gradient_Palette_SegWidth()
 {
-  const uint8_t palette_min   = mPalette::PALETTELIST_DYNAMIC__ELASPEDTIME__CRGBPALETTE16__RANDOMISE_COLOURS_01__ID;
-  const uint8_t palette_max   = mPalette::PALETTELIST_DYNAMIC__ELASPEDTIME__CRGBPALETTE16__RANDOMISE_COLOURS_05__ID;
+  if (SEGLEN == 0) return;
+  if (Segment::isPreviousMode()) return;
+
+  const uint8_t palette_min = mPalette::PALETTELIST_DYNAMIC__ELASPEDTIME__CRGBPALETTE16__RANDOMISE_COLOURS_01__ID;
+  const uint8_t palette_max = mPalette::PALETTELIST_DYNAMIC__ELASPEDTIME__CRGBPALETTE16__RANDOMISE_COLOURS_05__ID;
   const uint8_t palette_count = static_cast<uint8_t>(palette_max - palette_min + 1U);
 
-  // PALIX is the single timing source for this effect.
-  // 0 -> 1000 ms, 90 -> 10000 ms, 255 -> 26500 ms.
-  const uint32_t period_ms = 1000UL + (static_cast<uint32_t>(SEGMENT.live_palette.intensity) * 100UL);
+  // PALIX determines the complete effect period.
+  SEGMENT.cycle_time__rate_ms = 1000UL + (static_cast<uint32_t>(SEGMENT.live_palette.intensity) * 100UL);
 
-  // startPeriodTransition() uses cycle_time__rate_ms together with SX/speed,
-  // so derive the effect period directly from PALIX rather than using EP independently.
-  SEGMENT.cycle_time__rate_ms = period_ms;
+  const bool first_draw = SEGMENT.call == 0;
+  const bool palette_valid = SEGMENT.palette_id >= palette_min && SEGMENT.palette_id <= palette_max;
+  const bool palette_update = SEGMENT.live_palette.updated || SEGMENT.aux0;
 
-  // Keep the active palette inside the supported random-gradient range.
-  if ((SEGMENT.palette_id < palette_min) || (SEGMENT.palette_id > palette_max))
-  {
-    SEGMENT.setPalette(palette_min);
-  }
+  uint8_t next_palette = palette_valid ? SEGMENT.palette_id : palette_min;
 
-  // O2 disabled: remain on the first random-gradient palette.
   if (!SEGMENT.check2)
   {
-    if (SEGMENT.palette_id != palette_min)
+    // Automatic cycling disabled: use Hue Cyclone.
+    next_palette = palette_min;
+  }
+  else if (palette_valid && !first_draw && palette_update && !SEGMENT.isInTransition())
+  {
+    // Select a different live palette without immediately repeating it.
+    const uint8_t current = static_cast<uint8_t>(SEGMENT.palette_id - palette_min);
+    const uint8_t offset = static_cast<uint8_t>(1U + hw_random8(palette_count - 1U));
+
+    next_palette = static_cast<uint8_t>(palette_min + ((current + offset) % palette_count));
+  }
+
+  if (next_palette != SEGMENT.palette_id)
+  {
+    if (!first_draw && SEGMENT.isInTransition())
     {
-      SEGMENT.setPalette(palette_min);
+      SEGMENT.aux0 = 1;
+      return;
     }
 
-    SEGMENT.aux3 = 0;
-    EffectAnim__Gradient_Palette_SegWidth();
-    return;
+    // Internal palette change: do not reset the effect runtime.
+    SEGMENT.palette_id = next_palette;
+
+    // Force immediate generation of the newly selected live palette.
+    SEGMENT.live_palette.timing1 = 0;
+    SEGMENT.LoadPalette(next_palette);
   }
 
-  // Initialise the palette-period timer.
-  if (SEGMENT.aux3 == 0)
-  {
-    SEGMENT.aux3 = effect_start_time;
-  }
-  // Change palette once the complete PALIX period has elapsed.
-  // Do not replace the palette while the previous transition is still active.
-  else if (((effect_start_time - SEGMENT.aux3) >= period_ms) && !SEGMENT.isInTransition())
-  {
-    // Advance by one complete period rather than assigning "now",
-    // preventing frame-time drift from accumulating.
-    SEGMENT.aux3 += period_ms;
-
-    const uint8_t current = static_cast<uint8_t>(SEGMENT.palette_id - palette_min);
-
-    // Select one of the remaining palettes, preventing an immediate repeat.
-    const uint8_t offset = static_cast<uint8_t>(1U + hw_random8(palette_count - 1U));
-    const uint8_t next   = static_cast<uint8_t>((current + offset) % palette_count);
-
-    // Snapshot the current segment and begin the SX-controlled transition.
-    SEGMENT.startPeriodTransition(true);
-
-    // Switch to the newly selected random-gradient palette.
-    SEGMENT.setPalette(static_cast<uint8_t>(palette_min + next));
-  }
-
+  // Shared rendering and effect-owned transition handling.
   EffectAnim__Gradient_Palette_SegWidth();
 }
 static const char PM_EFFECT_CONFIG__RANDOMISE_GRADIENT_PALETTE_SEGWIDTH[] PROGMEM =
-"Gradient Random@"                           // Name
-"!,,Width,,,Hard edge,Auto cycle,,,"        // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
-";"                                          // ----------------------------------------- Sliders/SegCols
-""                                           // Segment Colour Names
-";"                                          // ----------------------------------------- SegCols/PalPicker
-""                                           // Palette picker disabled
-";"                                          // ----------------------------------------- PalPicker/is1D2D
-"1"                                          // Icon flags
-";"                                          // ----------------------------------------- is1D2D/Defaults
-"sx=127,"                                    // Approximately half the period used for blending
-"c1=255,"                                    // Default gradient width: full segment
-"o1=0,"                                      // Smooth repeated-gradient boundary
-"o2=1,"                                      // Automatic palette cycling enabled
-"palix=90"                                   // Complete palette cycle period = 10 seconds
+"Gradient Random@"
+"!,,Width,,,Hard edge,Auto cycle,,,"
+";"
+""
+";"
+""
+";"
+"1"
+";"
+"sx=127,"
+"c1=255,"
+"o1=0,"
+"o2=1,"
+"palix=90"
 ;
 static const char PM_EFFECT_DESCRI__RANDOMISE_GRADIENT_PALETTE_SEGWIDTH[] PROGMEM =
-"Cycles through random gradient palettes.\n\r"
-"SX: Proportion of the palette period used for blending\n\r"
+"Automatically cycles between random live gradient palettes.\n\r"
+"SX: Transition speed\n\r"
 "C1: Gradient repeat width\n\r"
 "O1: Hard repeat boundary\n\r"
-"O2: Automatic palette cycling\n\r"
+"O2: Automatic palette ID cycling\n\r"
 "PALIX: Complete palette cycle period (1.0-26.5 seconds)";
 
 
