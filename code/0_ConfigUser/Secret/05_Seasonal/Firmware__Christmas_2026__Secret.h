@@ -281,11 +281,11 @@
           "Decimate":1,
           "Custom1":255,
           "Custom2":220,
-          "RateMs":1000
+          "RateMs":23
         },
         "BrightnessRGB":100
       }],
-      "Preset":{"Load":20000},
+      "Preset":{"Load":20212},
       "BrightnessRGB":100
     }
     )=====";
@@ -342,7 +342,7 @@
         },
         "BrightnessRGB":100
       }],
-      "Preset":{"Load":20002},
+      "Preset":{"Load":20212},
       "BrightnessRGB":100
     }
     )=====";
@@ -1589,7 +1589,7 @@ R"=====(
         },
         "BrightnessRGB":100
       }],
-      "BrightnessRGB":100
+      "BrightnessRGB":5
     }
     )=====";
 

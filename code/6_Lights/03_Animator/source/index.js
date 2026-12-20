@@ -881,16 +881,15 @@ function presetRefresh()
 
     loadPresets();
 }
+
 function paletteRefresh()
 {
-	palettesData = null;
+    palettesData = null;
 
-	localStorage.removeItem('wledPalx');
-	localStorage.removeItem('palettesEtag');
+    localStorage.removeItem('wledPalx');
+    localStorage.removeItem('palettesEtag');
 
-	requestJson({rmcpal:true});
-
-	setTimeout(loadPalettes, 250, loadPalettesData);
+    loadPalettes(loadPalettesData);
 }
 
 
@@ -4222,7 +4221,7 @@ function cnfReset()
 		bt.innerHTML = "Confirm Reboot";
 		cnfr = true; return;
 	}
-	window.location.href = getURL("/reset");
+	window.location.href = getURL("/reboot");
 }
 
 var cnfrS = false;

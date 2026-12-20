@@ -1,0 +1,8 @@
+{
+  "0":{},
+  "1":{"n":"TEST Static Snowy 02 GP50","Pal":"Snowy 02","Effects":{"FX":"Static Palette","IX":127,"SX":0,"GP":50,"DC":0,"RA":1000},"BrightnessRGB":100},
+  "2":{"n":"TEST Visualize Busses","Pal":"Rainbow","Effects":{"FX":"DB Visualize Busses (Hue)","IX":255,"SX":127,"GP":1,"DC":0,"RA":1000},"BrightnessRGB":100},
+  "3":{"n":"TEST Candles Maximum","Pal":"Rainbow","Effects":{"FX":"Candles","IX":255,"SX":255,"GP":1,"DC":0,"RA":0},"BrightnessRGB":100},
+  "20000":{"n":"TEST Installation Slow","playlist":{"ps":[1,2,3],"dur":[1800,300,300],"repeat":0,"end":0,"r":0},"on":true},
+  "20001":{"n":"TEST Installation Fast","playlist":{"ps":[1,2,3],"dur":[200,200,200],"repeat":0,"end":0,"r":0},"on":true}
+}
