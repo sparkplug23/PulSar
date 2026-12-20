@@ -313,7 +313,7 @@ void mAnimatorLight::serializeInfo(JsonObject root)
   JsonObject fs_info = root.createNestedObject("fs");
   fs_info["u"] = tkr_mfile->fsBytesUsed / 1024;
   fs_info["t"] = tkr_mfile->fsBytesTotal / 1024;
-  fs_info[F("pmt")] = tkr_mfile->presetsModifiedTime;
+  fs_info[F("pmt")] = tkr_anim->presetsModifiedTime;
 
   // root[F("ndc")] =123;// nodeListEnabled ? (int)Nodes.size() : -1;
 

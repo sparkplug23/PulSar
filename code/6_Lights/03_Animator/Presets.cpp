@@ -295,7 +295,7 @@ void mAnimatorLight::doSaveState()
   }
   #endif
 
-  if (persist) tkr_mfile->presetsModifiedTime = toki.second(); //unix time
+  if (persist) tkr_anim->presetsModifiedTime = toki.second(); //unix time
   
   
 
@@ -756,7 +756,7 @@ void mAnimatorLight::savePreset(uint16_t index, const char* pname, JsonObject sO
       initPresetsFile(); // just in case if someone deleted presets.json using /edit
       tkr_mfile->writeObjectToFileUsingId(getPresetsFileName(index != PRESET_ID_TEMP), index, tkr_jsona->pDoc);    
       
-      tkr_mfile->presetsModifiedTime = toki.second(); //unix time  
+      tkr_anim->presetsModifiedTime = toki.second(); //unix time  
 
       tkr_mfile->updateFSInfo();
 
@@ -782,7 +782,7 @@ void mAnimatorLight::deletePreset(uint16_t index)
 
   StaticJsonDocument<24> empty;
   tkr_mfile->writeObjectToFileUsingId(getPresetsFileName(), index, &empty);
-  tkr_mfile->presetsModifiedTime = toki.second(); //unix time
+  tkr_anim->presetsModifiedTime = toki.second(); //unix time
   tkr_mfile->updateFSInfo();
 
 }

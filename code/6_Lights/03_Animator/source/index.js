@@ -668,7 +668,8 @@ function loadPresets(callback = null)
 	if (!callback && pmt == pmtLast) return;
 
 	fetch(getURL('/presets.json'), {
-		method: 'get'
+		method: 'get',
+		cache: 'no-store'
 	})
 	.then(res => {
 		if (res.status=="404") return {"0":{}};
@@ -868,22 +869,17 @@ function populatePresets(fromls)
 	populateQL();
 }
 
-/****
- * Primarily used by the debug buttons, to force clean load in testing.
- */
-function presetRefresh() {
-  // Clear preset local storage only
-  localStorage.removeItem('wledP');     // presets blob
-  localStorage.removeItem('wledPmt');   // preset modified time cache (you already use this)
 
-  // Clear in-memory cache used by populatePresets()
-  pJson = null;
+function presetRefresh()
+{
+    localStorage.removeItem('wledP');
+    localStorage.removeItem('wledPmt');
 
-  // Re-fetch presets and repopulate UI
-  loadPresets();
-  setTimeout(function(){
-    populatePresets(false);
-  }, 250);
+    pJson = null;
+    pmtLS = -1;
+    pmtLast = -1;
+
+    loadPresets();
 }
 function paletteRefresh()
 {

@@ -31,17 +31,47 @@
 			<button onclick="window.location.href=getURL('/lights/settings');"><i class="icons">&#xe0a2;</i><p class="tab-label">Config</p></button>
 			<button id="buttonPcm" onclick="togglePcMode(true)"><i class="icons">&#xe23d;</i><p class="tab-label">PC Mode</p></button>
 
-			<!-- Debug options to reset cached/generated WebUI data -->
+			<!-- DEBUG_START -->
+			<!--
+				Development-only WebUI controls.
+				TODO: Extend the npm/Python WebUI generation pipeline to optionally
+				remove all content between DEBUG_START and DEBUG_END before
+				minification, compression and firmware embedding.
+				Maintain a single HTML source for development and release builds.
+			-->
+
 			<button id="buttonDebug"
 				class="top-debug"
 				onclick="paletteRefresh();">
 				CPal
 			</button>
+
 			<button id="buttonPresetRefresh"
 				class="top-debug"
 				onclick="presetRefresh();">
 				CPre
 			</button>
+
+			<button id="buttonRestart"
+				class="top-debug"
+				style="color:var(--c-r);"
+				onclick="window.location.href=getURL('/reboot');">
+				Restart
+			</button>
+
+			<button id="buttonVirtualView"
+				class="top-debug"
+				onclick="window.open(getURL('/lights/virtualview'),'_blank');">
+				Virtual
+			</button>
+
+			<button id="buttonPresetReload"
+				class="top-debug"
+				onclick="fetch(getURL('/lights/presets/reload'),{method:'POST'}).then(r=>{if(!r.ok)throw new Error('Preset reload failed');presetRefresh();}).catch(e=>showErrorToast(e.message));">
+				RelPre
+			</button>
+
+			<!-- DEBUG_END -->
 
 		</div>
 		<div id="briwrap">

@@ -216,7 +216,6 @@ class mFileSystem :
     byte errorFlag = 0;
     size_t fsBytesUsed = 0;
     size_t fsBytesTotal = 0;
-    unsigned long presetsModifiedTime = 0L;
 
     void closeFile();
     bool bufferedFind(const char *target, bool fromStart = true);
