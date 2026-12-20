@@ -65,12 +65,6 @@
 				Virtual
 			</button>
 
-			<button id="buttonPresetReload"
-				class="top-debug"
-				onclick="fetch(getURL('/lights/presets/reload'),{method:'POST'}).then(r=>{if(!r.ok)throw new Error('Preset reload failed');presetRefresh();}).catch(e=>showErrorToast(e.message));">
-				RelPre
-			</button>
-
 			<!-- DEBUG_END -->
 
 		</div>

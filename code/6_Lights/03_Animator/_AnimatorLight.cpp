@@ -70,13 +70,15 @@ int8_t mAnimatorLight::Tasker(uint8_t function, JsonParserObject obj)
     case TASK_JSON_COMMAND_ID:
       parse_JSONCommand(obj);
     break;
-    /************
-     * STORAGE SECTION * 
-    *******************/  
+        /************
+     * STORAGE SECTION *
+     *******************/
     #ifdef ENABLE_FEATURE_LIGHTING__SETTINGS__SAVE_MODULE_DATA
     case TASK_FILESYSTEM__SAVE__MODULE_DATA__ID:
       Save_Module();
     break;
+    #endif
+    #if defined(USE_MODULE_NETWORK_WEBSERVER) && defined(ENABLE_FEATURE_LIGHTING__CORE__PRESETS)
     case TASK_FILESYSTEM__HANDLE_FILE_CHANGES_FROM_EDIT_URL__ID:
       Handle_FileSave_Edits();
     break;
@@ -184,36 +186,29 @@ void mAnimatorLight::updatePixelBuffer()
 
 void mAnimatorLight::Handle_FileSave_Edits()
 {
-  // If nothing pending, bail early (paranoid guard; optional if caller already checks)
+  #if defined(USE_MODULE_NETWORK_WEBSERVER) && defined(ENABLE_FEATURE_LIGHTING__CORE__PRESETS)
+
   if (!FileEditor::Check_AnyFilesEdited()) return;
 
-  #if defined(ENABLE_DEVFEATURE_LIGHTS__PRESET_NAME_SCANNING) && defined(ENABLE_FEATURE_LIGHTS__SCAN_PRESET_FILE_ON_UPDATE_FOR_PLAYLIST_TO_PRESET_LINKED_LIST)
-
-  if (FileEditor::Check_FileEditedIs(F("presets.json"))) {
-    static bool use_new_parser = false;   // toggles each time
+  if (FileEditor::Check_FileEditedIs(F("presets.json")))
+  {
+    #if defined(ENABLE_DEVFEATURE_LIGHTS__PRESET_NAME_SCANNING) && defined(ENABLE_FEATURE_LIGHTS__SCAN_PRESET_FILE_ON_UPDATE_FOR_PLAYLIST_TO_PRESET_LINKED_LIST)
 
     uint32_t t_start = millis();
 
-    // if (!use_new_parser) {
-    //   ALOG_INF(PSTR("presets.json updated, running ScanPresetsFile_GeneratePlaylistIDsFromPSN()"));
-    //   ScanPresetsFile_GeneratePlaylistIDsFromPSN();
-    // } else {
-      ALOG_INF(PSTR("presets.json updated, running ScanPresetsFile_GeneratePlaylistIDsFromPSN_2()"));
-      ScanPresetsFile_GeneratePlaylistIDsFromPSN_2();
-    // }
+    ScanPresetsFile_GeneratePlaylistIDsFromPSN_2();
 
-    uint32_t t_elapsed = millis() - t_start;
-    ALOG_INF(PSTR("Playlist rescan (%s) took %u ms"),
-             use_new_parser ? PSTR("v2") : PSTR("v1"),
-             (unsigned)t_elapsed);
+    ALOG_INF(PSTR("Playlist rescan took %u ms"), (unsigned)(millis() - t_start));
 
-    use_new_parser = !use_new_parser; // toggle for next time
+    #endif
+
+    presetsModifiedTime++;
+    tkr_mfile->updateFSInfo();
+
+    ALOG_INF(PSTR("Presets: File updated, invalidating cache"));
   }
 
   #endif
-
-  // Future:
-  // if (FileEditor::Check_FileEditedIs(F("some_other.json"))) { ... }
 }
 
 
