@@ -88,144 +88,109 @@ void mAnimatorLight::parse_JSONCommand(JsonParserObject obj)
     }
   }
 
-  #ifndef ENABLE_DEVFEATURE_LIGHTS__SEGMENT_MATCHBUS
-  // === [2] Optional "Segments":[{...seg info...}, {...seg info...}] array format ===
-  if (segments_found == 0 && obj["Segments"].isArray()) {
-    JsonParserArray seg_arr = obj["Segments"];
-    for (uint8_t i = 0; i < seg_arr.size() && i < MAX_NUM_SEGMENTS; i++) {
-      JsonParserObject seg_obj = seg_arr[i];      
-      if (i >= segments.size()) {
-        uint16_t seg_size = segments.size();
-        Segment_AppendNew(0, 10, i);
-        ALOG_INF(PSTR("Created new segment%02d %dB (T%dB)"), i, segments.size() - seg_size, segments.size());
-      }
-      subparse_JSONCommand(seg_obj, i);
-      segments_found++;
-    }
-  }
-  #else
-    // === [2] Optional "Segments":[{...seg info...}, {...seg info...}] array format ===
+    // === [2] Parse "Segments" array ===
   if (segments_found == 0 && obj["Segments"].isArray())
   {
     JsonParserArray seg_arr = obj["Segments"];
-
-    // --- [2a] Special case: auto-expand "MatchBus" template across all valid BusConfig entries ---
     bool handled_matchbus = false;
+
+    #ifdef ENABLE_DEVFEATURE_LIGHTS__SEGMENT_MATCHBUS
+
+    // === [2a] Automatically create one segment per configured bus ===
     if (seg_arr.size() > 0)
     {
       JsonParserObject first_seg = seg_arr[0];
-      JsonParserToken  pr       = first_seg[PM_PIXELRANGE];
+      JsonParserToken pr = first_seg[PM_PIXELRANGE];
 
-      bool is_matchbus = false;
       if (pr && pr.isStr())
       {
-        const char *s = pr.getStr();
-        if (s)
+        const char* range_name = pr.getStr();
+
+        if (range_name && (!strcasecmp_P(range_name, PSTR("MatchBus")) || !strcasecmp_P(range_name, PSTR("MatchedBus"))))
         {
-          // Accept both "MatchBus" and "MatchedBus" (typo-safe)
-          if (!strcasecmp_P(s, PSTR("MatchBus")) || !strcasecmp_P(s, PSTR("MatchedBus")))
+          handled_matchbus = true;
+
+          const auto& bus_configs = tkr_iLight->busConfigs;
+          uint8_t seg_i = 0;
+
+          for (size_t bus_i = 0; bus_i < bus_configs.size() && seg_i < MAX_NUM_SEGMENTS; bus_i++)
           {
-            is_matchbus = true;
-          }
-        }
-      }
+            const BusConfig& cfg = bus_configs[bus_i];
 
-      if (is_matchbus)
-      {
-        // Collect VALID busConfig indices (start < stop, start != stop)
-        uint8_t valid_bus_idx[WLED_MAX_BUSSES + WLED_MIN_VIRTUAL_BUSSES];
-        uint8_t valid_bus_count = 0;
+            if (cfg.count == 0) continue;
+            if (cfg.start >= PIXEL_RANGE_LIMIT) continue;
 
-        for (uint8_t b = 0; b < (WLED_MAX_BUSSES + WLED_MIN_VIRTUAL_BUSSES); b++)
-        {
-          BusConfig *cfg = tkr_iLight->busConfigs[b];
-          if (!cfg) continue;
+            const uint16_t start = cfg.start;
+            const uint16_t stop = static_cast<uint16_t>(min<uint32_t>(static_cast<uint32_t>(cfg.start) + cfg.count, PIXEL_RANGE_LIMIT));
 
-          uint32_t start = cfg->start;
-          uint32_t stop  = (cfg->length > 0) ? (uint32_t)start + cfg->length - 1 : start;
+            if (stop <= start) continue;
 
-          // Valid = start < stop and not equal (i.e. at least 2 pixels)
-          if (cfg->length == 0)   continue;
-          if (stop <= start)      continue;
-
-          valid_bus_idx[valid_bus_count++] = b;
-        }
-
-        if (valid_bus_count == 0)
-        {
-          ALOG_ERR(PSTR(D_LOG_PIXEL "Segments/MatchBus but no valid BusConfig entries"));
-        }
-        else
-        {
-          uint8_t max_segments = min<uint8_t>(valid_bus_count, MAX_NUM_SEGMENTS);
-
-          for (uint8_t seg_i = 0; seg_i < max_segments; seg_i++)
-          {
-            // Ensure segment exists
+            // Create segment with its actual bus geometry.
             if (seg_i >= segments.size())
             {
-              uint16_t seg_size_before = segments.size();
-              Segment_AppendNew(0, 10, seg_i);
-              ALOG_INF(PSTR("Created new segment%02d %dB (T%dB)"),
-                       seg_i, segments.size() - seg_size_before, segments.size());
+              Segment_AppendNew(start, stop, seg_i);
             }
 
-            // Pick template: replicate last template if fewer Segments than buses
-            uint8_t templ_idx = (seg_i < seg_arr.size())
-                                ? seg_i
-                                : (uint8_t)(seg_arr.size() - 1);
+            // Update geometry before parsing length-dependent effect parameters.
+            SEGMENT_I(seg_i).start = start;
+            SEGMENT_I(seg_i).stop = stop;
+            SEGMENT_I(seg_i).startY = 0;
+            SEGMENT_I(seg_i).stopY = 1;
+
+            // Replicate the last supplied template if fewer templates than buses.
+            const size_t templ_idx = min<size_t>(seg_i, seg_arr.size() - 1);
             JsonParserObject seg_obj = seg_arr[templ_idx];
 
-            // Parse full segment config from template
             subparse_JSONCommand(seg_obj, seg_i);
 
-            // Now override PixelRange from corresponding valid BusConfig
-            BusConfig *cfg = tkr_iLight->busConfigs[ valid_bus_idx[seg_i] ];
-            uint16_t  start = cfg->start;
-            uint32_t  stop32 = (cfg->length > 0)
-                               ? (uint32_t)start + cfg->length - 1
-                               : start;
-            uint16_t  stop  = (stop32 > PIXEL_RANGE_LIMIT)
-                              ? PIXEL_RANGE_LIMIT
-                              : (uint16_t)stop32;
-
+            // Enforce the bus geometry and refresh its pixel buffer.
             SEGMENT_I(seg_i).start = start;
-            SEGMENT_I(seg_i).stop  = stop;
+            SEGMENT_I(seg_i).stop = stop;
+            SEGMENT_I(seg_i).startY = 0;
+            SEGMENT_I(seg_i).stopY = 1;
+            SEGMENT_I(seg_i).refreshGeometry();
 
-            ALOG_INF(PSTR(D_LOG_PIXEL "PixelRange MatchBus: seg %d → bus %d [%u,%u] (len %u)"),
-                     seg_i,
-                     valid_bus_idx[seg_i],
-                     SEGMENT_I(seg_i).start,
-                     SEGMENT_I(seg_i).stop,
-                     cfg->length);
+            SEGMENT_I(seg_i).call = 0;
+
+            ALOG_INF(PSTR("PixelRange MatchBus: seg %u -> bus %u [%u,%u) len=%u"), seg_i, (unsigned)bus_i, start, stop, stop - start);
+
+            seg_i++;
+            data_buffer.isserviced++;
           }
 
-          segments_found   = max_segments;
-          handled_matchbus = true;
+          segments_found = seg_i;
+
+          if (segments_found == 0)
+          {
+            ALOG_ERR(PSTR(D_LOG_PIXEL "Segments/MatchBus: No valid BusConfig entries"));
+          }
+          else
+          {
+            ALOG_INF(PSTR(D_LOG_PIXEL "Segments/MatchBus: Created %u segments"), segments_found);
+          }
         }
       }
     }
 
-    // --- [2b] Normal Segments array (no MatchBus) ---
+    #endif // ENABLE_DEVFEATURE_LIGHTS__SEGMENT_MATCHBUS
+
+    // === [2b] Standard explicitly defined segments ===
     if (!handled_matchbus)
     {
       for (uint8_t i = 0; i < seg_arr.size() && i < MAX_NUM_SEGMENTS; i++)
       {
         JsonParserObject seg_obj = seg_arr[i];
+
         if (i >= segments.size())
         {
-          uint16_t seg_size = segments.size();
           Segment_AppendNew(0, 10, i);
-          ALOG_INF(PSTR("Created new segment%02d %dB (T%dB)"),
-                   i, segments.size() - seg_size, segments.size());
         }
+
         subparse_JSONCommand(seg_obj, i);
         segments_found++;
       }
     }
   }
-
-  #endif
 
   // === [3] Check for keys that match segment names === ie the new SegmentName can be used directly to group segment commands
   if (segments_found == 0) {
@@ -242,11 +207,30 @@ void mAnimatorLight::parse_JSONCommand(JsonParserObject obj)
 
 
   // When no direct segment is set, assumed they are single segment (or control of first segment)
+    // When no direct segment is set, assume control of the first segment.
   if(segments_found == 0)
   {
     ALOG_INF(PSTR(D_LOG_PIXEL "Assumed main segment"));
-    subparse_JSONCommand(obj, 0); // Legacy commands
+    subparse_JSONCommand(obj, 0);
   }
+
+  /***********************************
+   * SECTION: Global Lighting Commands
+  ************************************/
+
+  #ifdef ENABLE_FEATURE_LIGHTING__CORE__PRESETS
+  if(jtok = obj["Preset"].getObject()["Load"])
+  {
+    uint16_t ps = jtok.getInt();
+    ALOG_INF(PSTR(D_LOG_LIGHT D_COMMAND_2KEY_NVALUE_K("Preset","Load")), ps);
+
+    #ifdef ENABLE_FEATURE_LIGHTING__CORE__PLAYLISTS
+    unloadPlaylist();
+    #endif
+
+    applyPreset(ps, CALL_MODE_DIRECT_CHANGE);
+  }
+  #endif
 
   ALOG_DBM(PSTR(D_LOG_LIGHT D_TOPIC "mAnimatorLight::parse_JSONCommand::End"));
 
@@ -2011,6 +1995,7 @@ if (jtok_pwi && jtok_pwi.isArray())
 
 
   if(jtok = obj["Preset"].getObject()["Load"]){
+    ALOG_ERR(PSTR(D_LOG_LIGHT "Phasing out to be global"));
     uint16_t ps = jtok.getInt();
     ALOG_INF(PSTR(D_LOG_LIGHT D_COMMAND_2KEY_NVALUE_K("Preset","Load")), ps);
     // b) preset ID only or preset that does not change state (use embedded cycling limits if they exist in getVal())

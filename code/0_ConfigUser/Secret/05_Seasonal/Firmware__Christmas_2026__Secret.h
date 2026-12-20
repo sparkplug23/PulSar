@@ -242,63 +242,124 @@
   #define BUSCONFIG_MAX_PINS_FOR_PARALLEL_I2S 1000
   #define MAX_LED_MEMORY 64000*5
 
-#define USE_LIGHTING_TEMPLATE__OVERRIDE
-#define USE_LIGHTING_TEMPLATE
-DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
-R"=====(
-{
-  "BusConfig":[
-    {"n":"L1","Pin":4,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":300},
-    {"n":"L2","Pin":5,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":300,"Length":300},
-    {"n":"L3","Pin":6,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":600,"Length":300},
-    {"n":"L4","Pin":7,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":900,"Length":300},
-    {"n":"L5","Pin":15,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1200,"Length":300},
-    {"n":"L6","Pin":16,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1500,"Length":300},
-    {"n":"L7","Pin":17,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1800,"Length":300},
-    {"n":"L8","Pin":18,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2100,"Length":300},
-    {"n":"R1","Pin":1,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2400,"Length":300},
-    {"n":"R2","Pin":2,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2700,"Length":300},
-    {"n":"R3","Pin":42,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3000,"Length":300},
-    {"n":"R4","Pin":41,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3300,"Length":300},
-    {"n":"R5","Pin":40,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3600,"Length":300},
-    {"n":"R6","Pin":39,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3900,"Length":300},
-    {"n":"R7","Pin":38,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4200,"Length":300},
-    {"n":"R8","Pin":47,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4500,"Length":300}
-  ],
-  "Segments":[{
-    "PixelRange":[0,4800],
-    "ColourPalette":"Rainbow",
-    "Palette2":"Cold White",
-    "Effects":{
-      "Function":"Candles",
-      "Intensity":1,
-      "Speed":255,
-      "Grouping":30,
-      "Decimate":1,
-      "Custom1":255,
-      "Custom2":220,
-      "RateMs":1000
-    },
-    "BrightnessRGB":100
-  }],
-  "Preset":{"Load":20000},
-  "BrightnessRGB":100
-}
-)=====";
-  // lets make the last 2 pins, be much larger out. 500 each? with power injection
-  // Cut into 4 sections, then connect two, and power inject in between with T junctions.
-      
-  #define USE_MODULE_TEMPLATE
-  DEFINE_PGM_CTR(MODULE_TEMPLATE) 
-  "{"
-    "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
-    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
-    "\"" D_GPIO_NUMBER "\":{"
-      "\"0\":\"" D_GPIO_KEY1_INV_CTR  "\""
-    "},"
-    "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
-    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
-  "}";
+  #define ENABLE_TEMPLATE_LIGHTING__INSTALLED_2026
+
+  #ifdef ENABLE_TEMPLATE_LIGHTING__ALL_BUS_OUTPUT
+
+    #define USE_LIGHTING_TEMPLATE__OVERRIDE
+    #define USE_LIGHTING_TEMPLATE
+    DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+    R"=====(
+    {
+      "BusConfig":[
+        {"n":"L1","Pin":4,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":300},
+        {"n":"L2","Pin":5,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":300,"Length":300},
+        {"n":"L3","Pin":6,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":600,"Length":300},
+        {"n":"L4","Pin":7,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":900,"Length":300},
+        {"n":"L5","Pin":15,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1200,"Length":300},
+        {"n":"L6","Pin":16,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1500,"Length":300},
+        {"n":"L7","Pin":17,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1800,"Length":300},
+        {"n":"L8","Pin":18,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2100,"Length":300},
+        {"n":"R1","Pin":1,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2400,"Length":300},
+        {"n":"R2","Pin":2,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2700,"Length":300},
+        {"n":"R3","Pin":42,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3000,"Length":300},
+        {"n":"R4","Pin":41,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3300,"Length":300},
+        {"n":"R5","Pin":40,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3600,"Length":300},
+        {"n":"R6","Pin":39,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3900,"Length":300},
+        {"n":"R7","Pin":38,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4200,"Length":300},
+        {"n":"R8","Pin":47,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4500,"Length":300}
+      ],
+      "Segments":[{
+        "PixelRange":[0,4800],
+        "ColourPalette":"Rainbow",
+        "Palette2":"Cold White",
+        "Effects":{
+          "Function":"Candles",
+          "Intensity":1,
+          "Speed":255,
+          "Grouping":30,
+          "Decimate":1,
+          "Custom1":255,
+          "Custom2":220,
+          "RateMs":1000
+        },
+        "BrightnessRGB":100
+      }],
+      "Preset":{"Load":20000},
+      "BrightnessRGB":100
+    }
+    )=====";
+
+    // lets make the last 2 pins, be much larger out. 500 each? with power injection
+    // Cut into 4 sections, then connect two, and power inject in between with T junctions.
+        
+    #define USE_MODULE_TEMPLATE
+    DEFINE_PGM_CTR(MODULE_TEMPLATE) 
+    "{"
+      "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+      "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+      "\"" D_GPIO_NUMBER "\":{"
+        "\"0\":\"" D_GPIO_KEY1_INV_CTR  "\""
+      "},"
+      "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+      "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+    "}";
+
+  #endif // ENABLE_TEMPLATE_LIGHTING__ALL_BUS_OUTPUT
+
+
+  #ifdef ENABLE_TEMPLATE_LIGHTING__INSTALLED_2026
+
+    #define USE_LIGHTING_TEMPLATE__OVERRIDE
+    #define USE_LIGHTING_TEMPLATE
+    DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+    R"=====(
+    {
+      "BusConfig":[
+        {"n":"L1","Pin":4,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":300},
+        {"n":"L2","Pin":5,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":300,"Length":300},
+        {"n":"L3","Pin":6,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":600,"Length":300},
+        {"n":"L4","Pin":7,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":900,"Length":300},
+        {"n":"L5","Pin":15,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1200,"Length":300},
+        {"n":"L6","Pin":16,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1500,"Length":300},
+        {"n":"L7","Pin":17,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1800,"Length":300},
+        {"n":"L8","Pin":18,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2100,"Length":200},
+        {"n":"R1","Pin":1,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2300,"Length":100}
+      ],
+      "Segments":[{
+        "PixelRange":[0,2400],
+        "ColourPalette":"Snowy 02",
+        "Palette2":"Cold White",
+        "Effects":{
+          "Function":"Static Palette",
+          "Intensity":1,
+          "Speed":255,
+          "Grouping":1,
+          "Decimate":1,
+          "Custom1":255,
+          "Custom2":220,
+          "RateMs":1000
+        },
+        "BrightnessRGB":100
+      }],
+      "Preset":{"Load":20002},
+      "BrightnessRGB":100
+    }
+    )=====";
+
+    #define USE_MODULE_TEMPLATE
+    DEFINE_PGM_CTR(MODULE_TEMPLATE)
+    "{"
+      "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+      "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+      "\"" D_GPIO_NUMBER "\":{"
+        "\"0\":\"" D_GPIO_KEY1_INV_CTR "\""
+      "},"
+      "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+      "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+    "}";
+
+  #endif // ENABLE_TEMPLATE_LIGHTING__INSTALLED_2026
 
 #endif // END DEVICE
 
@@ -1361,9 +1422,9 @@ R"=====(
       "BrightnessRGB":100
     },
     "2":{
-      "n":"Rainbow Full Span",
+      "n":"Rainbow Per Bus",
       "Pal":"Rainbow",
-      "Effects":{"FX":"Static Palette","IX":127,"SX":255,"GP":1,"DC":0,"RA":1000},
+      "Effects":{"FX":"Gradient","IX":127,"SX":255,"GP":1,"DC":0,"Custom1":54,"Check1":1,"RA":1000},
       "BrightnessRGB":100
     },
     "3":{
@@ -1426,4 +1487,178 @@ R"=====(
 
 #endif // DEVICE_XMAS26__ROAMING__REDBOARD_VALIDATING_SHARED
 
+
+/**************************************************************************************************************************************************
+****************************************************************************************************************************************************************
+**************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+****** DEVICE: DEVICE_XMAS26__MEADOWS__BUS_CONTROLS__ESP32S3_N16R8 *******************************************************************************************************************************
+****************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+***************************************************************************************************************************************************
+*******************************************************************************************************************************************/
+
+
+
+
+#ifdef DEVICE_XMAS26__MEADOWS__BUS_CONTROLS__ESP32S3_N16R8
+
+  #ifndef DEVICENAME_CTR
+  #define DEVICENAME_CTR "xmas26__bus_controls"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+  #define DEVICENAME_FRIENDLY_CTR "Meadows Tree Bus Controls ESP32S3#Outside"
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+  #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
+  #endif
+  #define DEVICENAME_ROOMHINT_CTR "Meadows"
+
+  /***********************************
+   * SECTION: Lighting Configs
+  ************************************/
+
+  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+  #define FIRMWARE_DEFAULT__LIGHTING_WEBUI__ADVANCED
+  #define FIRMWARE_DEFAULT__WEBSERVER__ADVANCED
+  #define FIRMWARE_DEFAULT__LIGHTING_EFFECTS__ALL
+  #define BOARD_HAS_PSRAM
+
+  #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X16
+  #define BUSCONFIG_MAX_PINS_FOR_PARALLEL_I2S 1000
+  #define MAX_NUM_SEGMENTS 16
+
+  #ifndef MAX_LED_MEMORY
+  #define MAX_LED_MEMORY 320000
+  #endif
+
+  #ifndef ENABLE_DEVFEATURE_LIGHTS__SEGMENT_MATCHBUS
+  #define ENABLE_DEVFEATURE_LIGHTS__SEGMENT_MATCHBUS
+  #endif
+
+  #define ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW_INTERVAL_MS 20
+  #define ENABLE_FEATURE_LIGHTING__WEBSOCKETS
+
+  /***********************************
+   * SECTION: Meadows Front Tree
+   * Pebble LEDs - 500 pixels per bus
+  ************************************/
+
+  #ifdef ENABLE_TEMPLATE_LIGHTING__INSTALLED_2026__MEADOWS_FRONT_TREE
+
+    #define USE_LIGHTING_TEMPLATE__OVERRIDE
+    #define USE_LIGHTING_TEMPLATE
+    DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+    R"=====(
+    {
+      "BusConfig":[
+        {"n":"L1","Pin":4,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":500},
+        {"n":"L2","Pin":5,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":500,"Length":500},
+        {"n":"L3","Pin":6,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1000,"Length":500},
+        {"n":"L4","Pin":7,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1500,"Length":500},
+        {"n":"L5","Pin":15,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2000,"Length":500},
+        {"n":"L6","Pin":16,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2500,"Length":500},
+        {"n":"L7","Pin":17,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3000,"Length":500},
+        {"n":"L8","Pin":18,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3500,"Length":500},
+        {"n":"R1","Pin":1,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4000,"Length":500},
+        {"n":"R2","Pin":2,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4500,"Length":500},
+        {"n":"R3","Pin":42,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":5000,"Length":500},
+        {"n":"R4","Pin":41,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":5500,"Length":500},
+        {"n":"R5","Pin":40,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":6000,"Length":500},
+        {"n":"R6","Pin":39,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":6500,"Length":500},
+        {"n":"R7","Pin":38,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":7000,"Length":500},
+        {"n":"R8","Pin":47,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":7500,"Length":500}
+      ],
+      "Segments":[{
+        "PixelRange":"MatchBus",
+        "ColourPalette":"Snowy 02",
+        "Effects":{
+          "Function":"Static Palette",
+          "Intensity":127,
+          "Speed":255,
+          "Grouping":1,
+          "Decimate":0,
+          "RateMs":1000
+        },
+        "BrightnessRGB":100
+      }],
+      "BrightnessRGB":100
+    }
+    )=====";
+
+  #endif // ENABLE_TEMPLATE_LIGHTING__INSTALLED_2026__MEADOWS_FRONT_TREE
+
+  /***********************************
+   * SECTION: Meadows Side Tree
+   * Bullet LEDs - 300 pixels per bus
+  ************************************/
+
+  #ifdef ENABLE_TEMPLATE_LIGHTING__INSTALLED_2026__MEADOWS_SIDE_TREE
+
+    #define USE_LIGHTING_TEMPLATE__OVERRIDE
+    #define USE_LIGHTING_TEMPLATE
+    DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+    R"=====(
+    {
+      "BusConfig":[
+        {"n":"L1","Pin":4,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":300},
+        {"n":"L2","Pin":5,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":300,"Length":300},
+        {"n":"L3","Pin":6,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":600,"Length":300},
+        {"n":"L4","Pin":7,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":900,"Length":300},
+        {"n":"L5","Pin":15,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1200,"Length":300},
+        {"n":"L6","Pin":16,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1500,"Length":300},
+        {"n":"L7","Pin":17,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1800,"Length":300},
+        {"n":"L8","Pin":18,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2100,"Length":300},
+        {"n":"R1","Pin":1,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2400,"Length":300},
+        {"n":"R2","Pin":2,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2700,"Length":300},
+        {"n":"R3","Pin":42,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3000,"Length":300},
+        {"n":"R4","Pin":41,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3300,"Length":300},
+        {"n":"R5","Pin":40,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3600,"Length":300},
+        {"n":"R6","Pin":39,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3900,"Length":300},
+        {"n":"R7","Pin":38,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4200,"Length":300},
+        {"n":"R8","Pin":47,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4500,"Length":300}
+      ],
+      "Segments":[{
+        "PixelRange":"MatchBus",
+        "ColourPalette":"Snowy 02",
+        "Effects":{
+          "Function":"Static Palette",
+          "Intensity":127,
+          "Speed":255,
+          "Grouping":1,
+          "Decimate":0,
+          "RateMs":1000
+        },
+        "BrightnessRGB":100
+      }],
+      "BrightnessRGB":100
+    }
+    )=====";
+
+  #endif // ENABLE_TEMPLATE_LIGHTING__INSTALLED_2026__MEADOWS_SIDE_TREE
+
+  /***********************************
+   * SECTION: Module Template
+  ************************************/
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIO_NUMBER "\":{"
+      "\"0\":\"" D_GPIO_KEY1_INV_CTR "\""
+    "},"
+    "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
+#endif // DEVICE_XMAS26__MEADOWS__BUS_CONTROLS__ESP32S3_N16R8
 #endif
