@@ -428,71 +428,64 @@ void mAnimatorLight::subparse_JSONCommand(JsonParserObject obj, uint8_t segment_
     }
     ALOG_INF( PSTR(D_LOG_LIGHT D_COMMAND_SVALUE_K(D_COLOUR_PALETTE)), GetPaletteNameByID(SEGMENT_I(segment_index).palette_id, buffer, sizeof(buffer)) );
     data_buffer.isserviced++;
-  }
-
-#ifndef ENABLE_DEVFEATURE_LIGHTS__SEGMENT_MATCHBUS
-  if(jtok = getTokenIncludingAlias(obj, PM_PIXELRANGE, "PR"))//obj[PM_PIXELRANGE])
-  { 
-    if(jtok.isArray())
-    {
-      JsonParserArray arrobj = jtok;
-      SEGMENT_I(segment_index).start = arrobj[0].getInt();
-      SEGMENT_I(segment_index).stop  = arrobj[1].getInt();
-      
-      if(SEGMENT_I(segment_index).stop > PIXEL_RANGE_LIMIT)
-      {
-        ALOG_ERR( PSTR("stop %d exceeds max %d"), SEGMENT_I(segment_index).stop, PIXEL_RANGE_LIMIT);
-        SEGMENT_I(segment_index).stop = PIXEL_RANGE_LIMIT;
-      }
-
-      if(arrobj.size() == 4)
-      {
-        SEGMENT_I(segment_index).startY = arrobj[2].getInt();
-        SEGMENT_I(segment_index).stopY  = arrobj[3].getInt();
-      }
-
-      ALOG_INF( PSTR(D_LOG_PIXEL "PixelRange = [%d,%d]"), SEGMENT_I(segment_index).start, SEGMENT_I(segment_index).stop );
-      data_buffer.isserviced++;
-    }
-    flag_geometry_updated = true;
-  }
-  #else
-    if (jtok = getTokenIncludingAlias(obj, PM_PIXELRANGE, "PR"))//obj[PM_PIXELRANGE])
+  }  
+  
+  if (jtok = getTokenIncludingAlias(obj, PM_PIXELRANGE, "PR"))
   {
     if (jtok.isArray())
     {
       JsonParserArray arrobj = jtok;
 
-      // X range
-      SEGMENT_I(segment_index).start = arrobj[0].getInt();
-      SEGMENT_I(segment_index).stop  = arrobj[1].getInt();
-
-      if (SEGMENT_I(segment_index).stop > PIXEL_RANGE_LIMIT)
+      if (arrobj.size() >= 2)
       {
-        ALOG_ERR(PSTR("stop %d exceeds max %d"),
-                 SEGMENT_I(segment_index).stop, PIXEL_RANGE_LIMIT);
-        SEGMENT_I(segment_index).stop = PIXEL_RANGE_LIMIT;
-      }
+        SEGMENT_I(segment_index).start = arrobj[0].getInt();
+        SEGMENT_I(segment_index).stop = arrobj[1].getInt();
 
-      // Optional Y range: [start, stop, startY, stopY]
-      if (arrobj.size() >= 4)
+        if (SEGMENT_I(segment_index).stop > PIXEL_RANGE_LIMIT)
+        {
+          ALOG_ERR(PSTR("stop %d exceeds max %d"), SEGMENT_I(segment_index).stop, PIXEL_RANGE_LIMIT);
+          SEGMENT_I(segment_index).stop = PIXEL_RANGE_LIMIT;
+        }
+
+        if (arrobj.size() >= 4)
+        {
+          SEGMENT_I(segment_index).startY = arrobj[2].getInt();
+          SEGMENT_I(segment_index).stopY = arrobj[3].getInt();
+        }
+
+        ALOG_INF(PSTR(D_LOG_PIXEL "PixelRange = [%d,%d]"), SEGMENT_I(segment_index).start, SEGMENT_I(segment_index).stop);
+
+        flag_geometry_updated = true;
+        data_buffer.isserviced++;
+      }
+      else
       {
-        SEGMENT_I(segment_index).startY = arrobj[2].getInt();
-        SEGMENT_I(segment_index).stopY  = arrobj[3].getInt();
+        ALOG_ERR(PSTR(D_LOG_PIXEL "PixelRange requires at least two values"));
       }
-
-      ALOG_INF(PSTR(D_LOG_PIXEL "PixelRange = [%d,%d]"),
-               SEGMENT_I(segment_index).start,
-               SEGMENT_I(segment_index).stop);
-      data_buffer.isserviced++;
     }
     else
     {
-      // Legacy path never used MatchBus, so non-array is an error
-      ALOG_ERR(PSTR(D_LOG_PIXEL "PixelRange expects array [start,stop(,startY,stopY)]"));
+      bool handled = false;
+
+      #ifdef ENABLE_DEVFEATURE_LIGHTS__SEGMENT_MATCHBUS
+      if (jtok.isStr())
+      {
+        const char* range_name = jtok.getStr();
+
+        if (range_name && (!strcasecmp_P(range_name, PSTR("MatchBus")) || !strcasecmp_P(range_name, PSTR("MatchedBus"))))
+        {
+          // Geometry is managed by the root JSON parser.
+          handled = true;
+        }
+      }
+      #endif // ENABLE_DEVFEATURE_LIGHTS__SEGMENT_MATCHBUS
+
+      if (!handled)
+      {
+        ALOG_ERR(PSTR(D_LOG_PIXEL "PixelRange expects array [start,stop(,startY,stopY)]"));
+      }
     }
   }
-  #endif
 
 
   if(jtok = obj["Name"])
