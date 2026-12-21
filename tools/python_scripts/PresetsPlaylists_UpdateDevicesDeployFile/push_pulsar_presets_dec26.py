@@ -25,11 +25,16 @@ src_preset_file = r"notes\PresetJsonFiles\Christmas2026_Shared_20Dec26\presets.j
 #     "col26--light03--meadows-side",
 # ]
 
+flag_forced_overwrite = True
+
 dest_devices = [
+    # Installed 2026 outside
     "192.168.2.102", # Office, ConeH
-    # "192.168.0.207", # whitehall
-    # "192.168.2.47", # Meadows, Front
-    # "192.168.0.173", # meadows side
+    "192.168.0.207", # whitehall
+    "192.168.2.47", # Meadows, Front
+    "192.168.0.173", # meadows side
+
+
     # "192.168.0.174", # 2d matrix p2
     # "192.168.0.160", # 2d matrix fridge p2.5
 
@@ -42,8 +47,6 @@ filesystem_path = "/presets.json"
 backup_directory = Path(__file__).resolve().parent / "preset_upload_backups"
 http_timeout_seconds = 15
 
-# Set to False to ask before overwriting each device.
-auto_confirm = False
 # ===============================================================
 
 
@@ -177,6 +180,8 @@ def main():
     print(f"Source: {src.resolve()}")
     print(f"Entries: {len(parsed)} | Size: {len(payload)} bytes | SHA256: {sha256(payload)}")
     print(f"Destination: {filesystem_path}")
+    print(f"Target devices: {len(dest_devices)}")
+    print(f"Forced overwrite: {'ENABLED' if flag_forced_overwrite else 'DISABLED'}")
 
     results = []
 
@@ -208,12 +213,14 @@ def main():
                 results.append((name, "IDENTICAL"))
                 continue
 
-            if not auto_confirm:
+            if not flag_forced_overwrite:
                 answer = input(f"Overwrite {base}{filesystem_path}? [y/N]: ").strip().lower()
                 if answer != "y":
                     print("Skipped.")
                     results.append((name, "SKIPPED"))
                     continue
+            else:
+                print("Forced overwrite enabled; proceeding without confirmation.")
 
             # FileEditor::handleUpload opens the incoming filename in write mode.
             # The multipart form field must be named 'data'.
@@ -237,6 +244,7 @@ def main():
     print("\nSummary:")
     for name, status in results:
         print(f"  {status:9} {name}")
+
     if any(status == "FAILED" for _, status in results):
         sys.exit(1)
 
