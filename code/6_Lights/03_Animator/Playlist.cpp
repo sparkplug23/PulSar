@@ -266,7 +266,6 @@ int32_t mAnimatorLight::loadPlaylist(JsonObject playlistObj, uint16_t presetId)
 
   if (useEffectNames)
   {
-    #ifdef ENABLE_DEVFEATURE_LIGHTS__PRESET_NAME_SCANNING
     ALOG_INF(PSTR("Loading playlist via effect names (psen)"));
 
     for (const char* name : psen)
@@ -287,11 +286,6 @@ int32_t mAnimatorLight::loadPlaylist(JsonObject playlistObj, uint16_t presetId)
       ALOG_INF(PSTR("Playlist: psen[%u] '%s' -> effect %u"), it, name, (unsigned)fx);
       it++;
     }
-    #else
-      ALOG_ERR(PSTR("Playlist: psen disabled"));
-      unloadPlaylist();
-      return -1;
-    #endif
   }
   else if (useEffectIndices)
   {

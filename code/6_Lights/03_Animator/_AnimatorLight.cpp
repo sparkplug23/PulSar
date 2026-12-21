@@ -72,15 +72,15 @@ int8_t mAnimatorLight::Tasker(uint8_t function, JsonParserObject obj)
     break;
     /************
      * STORAGE SECTION * 
-    *******************/  
+    *******************/ 
     #ifdef ENABLE_FEATURE_LIGHTING__SETTINGS__SAVE_MODULE_DATA
     case TASK_FILESYSTEM__SAVE__MODULE_DATA__ID:
       Save_Module();
     break;
+    #endif
     case TASK_FILESYSTEM__HANDLE_FILE_CHANGES_FROM_EDIT_URL__ID:
       Handle_FileSave_Edits();
     break;
-    #endif
     /************
      * TRIGGERS SECTION * 
     *******************/
