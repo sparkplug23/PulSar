@@ -859,6 +859,47 @@ void mAnimatorLight::SubTask_Presets()
     AddLog(level, PSTR(D_LOG_LIGHT "My parser payload [len:%d] %s"), data_buffer.payload.length_used,data_buffer.payload.ctr);
     #endif// ENABLE_LOG_LEVEL_INFO
 
+
+    #ifdef ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
+
+    if (tkr_mfile->errorFlag == ERR_NONE)
+    {
+      if (!Preset_ApplySegmentLayout(fdo, preset_layout_changed))
+      {
+        ALOG_ERR(PSTR("Preset Layout: Failed to apply preset %u"), tmpPreset);
+
+        tkr_mfile->errorFlag = ERR_FS_PLOAD;
+
+        data_buffer.releaseLock();
+
+        #ifdef ARDUINO_ARCH_ESP32
+        if (tmpPreset == PRESET_ID_TEMP && tmpRAMbuffer != nullptr)
+        {
+          free(tmpRAMbuffer);
+          tmpRAMbuffer = nullptr;
+        }
+        #endif
+
+        tkr_jsona->releaseJSONBufferLock();
+
+        trigger();
+        return;
+      }
+
+      if (preset_layout_changed)
+      {
+        preset_transition_restore_ms =
+          jsonTransitionOnce ? transitionDelay : getTransition();
+
+        setTransition(0);
+
+        ALOG_INF(PSTR("Preset Layout: Transition disabled for geometry change"));
+      }
+    }
+
+    #endif // ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
+
+
     /**
      * @brief Capture the previous segment state for a one-shot preset transition.
      *
@@ -971,8 +1012,28 @@ void mAnimatorLight::SubTask_Presets()
 
   if (changePreset) notify(tmpMode); // force UDP notification
 
-  stateUpdated(tmpMode);  // was colorUpdated() if anything breaks
-  
+  #ifdef ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
+  if (preset_layout_changed)
+  {
+    for (Segment& seg : segments)
+    {
+      seg.stopTransition();
+    }
+
+    setTransition(0);
+  }
+  #endif
+
+  stateUpdated(tmpMode);
+
+  #ifdef ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
+  if (preset_layout_changed)
+  {
+    setTransition(preset_transition_restore_ms);
+    trigger();
+  }
+  #endif
+
   updateInterfaces(tmpMode);
   
 
