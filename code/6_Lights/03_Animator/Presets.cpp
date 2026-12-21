@@ -484,6 +484,279 @@ void mAnimatorLight::applyPresetWithFallback(uint16_t index, uint8_t callMode, u
 }
 
 
+#ifdef ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
+
+/**
+ * @brief Reconcile the active segment layout with an incoming lighting preset.
+ *
+ * A standard root-level effect preset represents one full-length segment.
+ * An explicit Segments array defines the complete incoming segment layout.
+ *
+ * Playlist containers do not modify segment geometry.
+ * Ordinary JSON commands retain their existing behaviour.
+ *
+ * Initially restricted to 1D lighting.
+ * Geometry changes terminate existing segment transitions.
+ */
+bool mAnimatorLight::Preset_ApplySegmentLayout(
+  JsonObject preset,
+  bool& layout_changed
+)
+{
+  layout_changed = false;
+
+  // Playlist containers do not represent a lighting state.
+  if (!preset["playlist"].isNull()) return true;
+
+  // Initially restrict development to 1D lighting.
+  if (isMatrix) return true;
+
+  // Preserve legacy WLED-style presets and HTTP API commands.
+  if (!preset["seg"].isNull() || !preset["win"].isNull())
+  {
+    return true;
+  }
+
+  if (isServicing())
+  {
+    ALOG_ERR(PSTR("Preset Layout: Animator currently servicing"));
+    return false;
+  }
+
+  const uint16_t full_length = getLengthTotal();
+
+  struct SegmentRange
+  {
+    uint16_t start;
+    uint16_t stop;
+  };
+
+  SegmentRange requested[MAX_NUM_SEGMENTS];
+
+  size_t requested_count = 0;
+
+  /******************************************************************
+   * Resolve incoming segment layout
+   ******************************************************************/
+
+  if (preset.containsKey("Segments"))
+  {
+    JsonArray seg_array = preset["Segments"].as<JsonArray>();
+
+    if (seg_array.isNull() ||
+        seg_array.size() == 0 ||
+        seg_array.size() > MAX_NUM_SEGMENTS)
+    {
+      ALOG_ERR(PSTR("Preset Layout: Invalid segment count"));
+      return false;
+    }
+
+    for (JsonObject seg_obj : seg_array)
+    {
+      JsonArray range = seg_obj["PixelRange"].as<JsonArray>();
+
+      if (range.isNull())
+      {
+        range = seg_obj["PR"].as<JsonArray>();
+      }
+
+      if (range.isNull() ||
+          range.size() != 2 ||
+          !range[0].is<int32_t>() ||
+          !range[1].is<int32_t>())
+      {
+        ALOG_ERR(PSTR("Preset Layout: Invalid PixelRange"));
+        return false;
+      }
+
+      const int32_t start = range[0].as<int32_t>();
+      const int32_t stop  = range[1].as<int32_t>();
+
+      if (start < 0 ||
+          stop <= start ||
+          stop > full_length)
+      {
+        ALOG_ERR(PSTR("Preset Layout: Invalid range [%ld,%ld)"),
+          (long)start,
+          (long)stop);
+
+        return false;
+      }
+
+      requested[requested_count].start = start;
+      requested[requested_count].stop  = stop;
+
+      requested_count++;
+    }
+  }
+  else
+  {
+    // Preserve existing explicitly addressed legacy segment commands.
+    for (uint8_t i = 0; i < MAX_NUM_SEGMENTS; i++)
+    {
+      char key[24];
+      snprintf(key, sizeof(key), "Segment%u", i);
+
+      if (preset.containsKey(key)) return true;
+    }
+
+    // Only ordinary effect presets implicitly restore the entire tree.
+    if (preset["Effects"].isNull() && preset["EF"].isNull())
+    {
+      return true;
+    }
+
+    if (full_length == 0) return false;
+
+    requested_count = 1;
+
+    requested[0].start = 0;
+    requested[0].stop  = full_length;
+
+    // Retain support for an explicitly supplied root-level range.
+    if (preset.containsKey("PixelRange") ||
+        preset.containsKey("PR"))
+    {
+      JsonArray range = preset["PixelRange"].as<JsonArray>();
+
+      if (range.isNull())
+      {
+        range = preset["PR"].as<JsonArray>();
+      }
+
+      if (range.isNull() ||
+          range.size() != 2 ||
+          !range[0].is<int32_t>() ||
+          !range[1].is<int32_t>())
+      {
+        return false;
+      }
+
+      const int32_t start = range[0].as<int32_t>();
+      const int32_t stop  = range[1].as<int32_t>();
+
+      if (start < 0 ||
+          stop <= start ||
+          stop > full_length)
+      {
+        return false;
+      }
+
+      requested[0].start = start;
+      requested[0].stop  = stop;
+    }
+  }
+
+  /******************************************************************
+   * Determine whether geometry has actually changed
+   ******************************************************************/
+
+  layout_changed = segments.size() != requested_count;
+
+  if (!layout_changed)
+  {
+    for (size_t i = 0; i < requested_count; i++)
+    {
+      const Segment& seg = segments[i];
+
+      if (seg.start  != requested[i].start ||
+          seg.stop   != requested[i].stop ||
+          seg.startY != 0 ||
+          seg.stopY  != 1)
+      {
+        layout_changed = true;
+        break;
+      }
+    }
+  }
+
+  // Preserve animation state and normal transitions when possible.
+  if (!layout_changed) return true;
+
+  ALOG_INF(PSTR("Preset Layout: Changing from %u to %u segments"),
+    (unsigned)segments.size(),
+    (unsigned)requested_count);
+
+  /******************************************************************
+   * Terminate transitions associated with the outgoing geometry
+   ******************************************************************/
+
+  for (Segment& seg : segments)
+  {
+    seg.stopTransition();
+  }
+
+  /******************************************************************
+   * Remove surplus segments
+   ******************************************************************/
+
+  while (segments.size() > requested_count)
+  {
+    segments.pop_back();
+  }
+
+  /******************************************************************
+   * Create missing segments
+   ******************************************************************/
+
+  while (segments.size() < requested_count)
+  {
+    const size_t i = segments.size();
+
+    Segment_AppendNew(
+      requested[i].start,
+      requested[i].stop,
+      i
+    );
+
+    if (segments.size() <= i)
+    {
+      ALOG_ERR(PSTR("Preset Layout: Segment creation failed"));
+      return false;
+    }
+  }
+
+  /******************************************************************
+   * Configure incoming geometry
+   ******************************************************************/
+
+  for (size_t i = 0; i < requested_count; i++)
+  {
+    Segment& seg = segments[i];
+
+    seg.start  = requested[i].start;
+    seg.stop   = requested[i].stop;
+    seg.startY = 0;
+    seg.stopY  = 1;
+
+    seg.refreshGeometry();
+
+    if (seg.stop != requested[i].stop)
+    {
+      ALOG_ERR(PSTR("Preset Layout: Pixel buffer allocation failed"));
+      return false;
+    }
+
+    seg.refreshLightCapabilities();
+
+    seg.markForReset();
+    seg.call = 0;
+
+    ALOG_INF(PSTR("Preset Layout: Segment %u [%u,%u) length=%u"),
+      (unsigned)i,
+      seg.start,
+      seg.stop,
+      seg.length());
+  }
+
+  setMainSegmentId(0);
+
+  return true;
+}
+
+#endif // ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
+
+
 /**
  * @brief Gets called every loop, returns if none are waiting
  * 
@@ -510,6 +783,13 @@ void mAnimatorLight::SubTask_Presets()
   
 
   bool changePreset = false;
+
+  #ifdef ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
+  bool preset_layout_changed = false;
+  uint16_t preset_transition_restore_ms = getTransition();
+  #endif
+
+
   uint16_t tmpPreset = presetToApply; // store temporary since deserializeState() may call applyPreset()
   uint8_t tmpMode   = callModeToApply;
  
@@ -692,10 +972,9 @@ void mAnimatorLight::SubTask_Presets()
   if (changePreset) notify(tmpMode); // force UDP notification
 
   stateUpdated(tmpMode);  // was colorUpdated() if anything breaks
-  Serial.println("stateUpdated() missing");
+  
   updateInterfaces(tmpMode);
-  Serial.println("updateInterfaces() missing");
-
+  
 
 }
 

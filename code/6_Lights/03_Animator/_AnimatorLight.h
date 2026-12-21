@@ -1305,6 +1305,10 @@ bool playlistUsesEffects = false;
 
 uint32_t tSaved_playlist_debug = 0;
 
+#ifdef ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
+bool Preset_ApplySegmentLayout(JsonObject preset, bool& layout_changed);
+#endif
+
 
 void shufflePlaylist();
 void unloadPlaylist();
