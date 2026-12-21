@@ -116,6 +116,8 @@ void mAnimatorLight::serializeState(JsonObject root, bool forPreset, bool includ
     root[F("pl")] = currentPlaylist;
     #endif
 
+    root["bs"] = blendingStyle;
+
     JsonObject nl = root.createNestedObject("nl");
     nl["on"] = nightlightActive;
     nl["dur"] = nightlightDelayMins;
@@ -428,6 +430,20 @@ bool  mAnimatorLight::deserializeState(JsonObject root, byte callMode, uint16_t 
     }
     if (realtimeMode && !realtimeOverride && useMainSegmentOnly) { // keep live segment frozen if live
       getMainSegment().freeze = true;
+    }
+  }
+
+  if (root["bs"].is<int>())
+  {
+    const int style = root["bs"].as<int>();
+
+    if ((style >= 0 && style <= 19) || style == TRANSITION_FADE_OVER)
+    {
+      if (blendingStyle != style)
+      {
+        blendingStyle = style;
+        stateChanged = true;
+      }
     }
   }
 

@@ -2347,6 +2347,11 @@ function readState(s,command=false)
 	// tr = s.transition;
 	// gId('tt').value = tr/10;
 
+	if (s.bs !== undefined) {
+		gId('bs').value = s.bs;
+	}
+
+
 	populateSegments(s);
 	var selc=0;
 	var sellvl=0; // 0: selc is invalid, 1: selc is mainseg, 2: selc is first selected

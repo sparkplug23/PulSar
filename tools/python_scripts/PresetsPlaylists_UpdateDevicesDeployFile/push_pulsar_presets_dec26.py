@@ -27,7 +27,7 @@ src_preset_file = r"notes\PresetJsonFiles\Christmas2026_Shared_20Dec26\presets.j
 
 dest_devices = [
     "192.168.2.102", # Office, ConeH
-    "192.168.0.207", # whitehall
+    # "192.168.0.207", # whitehall
     # "192.168.2.47", # Meadows, Front
     # "192.168.0.173", # meadows side
     # "192.168.0.174", # 2d matrix p2

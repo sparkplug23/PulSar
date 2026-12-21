@@ -4150,7 +4150,10 @@ void mAnimatorLight::Segment::beginDraw(uint16_t prog) {
   for (unsigned i = 0; i < NUM_COLORS; i++) _currentColors[i] = segcol[i].colour;
   // load palette into _currentPalette
   loadPalette(Segment::_currentPalette, palette);
-  if (isInTransition() && prog < 0xFFFFU && tkr_anim->blendingStyle == TRANSITION_FADE) {
+  // if (isInTransition() && prog < 0xFFFFU && tkr_anim->blendingStyle == TRANSITION_FADE) {
+  if (isInTransition() && prog < 0xFFFFU && TRANSITION_IS_FADE(tkr_anim->blendingStyle) &&
+    !(tkr_anim->blendingStyle == TRANSITION_FADE_OVER && getOldSegment()))
+  {
     // blend colors
     for (unsigned i = 0; i < NUM_COLORS; i++) _currentColors[i] = color_blend16(_t->_colors[i], segcol[i].colour, prog);
     // blend palettes
