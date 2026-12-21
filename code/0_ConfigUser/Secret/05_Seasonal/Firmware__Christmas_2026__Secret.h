@@ -1583,7 +1583,8 @@ R"=====(
           "Function":"Static Palette",
           "Intensity":127,
           "Speed":255,
-          "Grouping":1,
+          "Grouping":50,
+          "Opacity":0,
           "Decimate":0,
           "RateMs":1000
         },

@@ -100,6 +100,13 @@
 #define TRANSITION_PUSH_MASK       0x10
 #define TRANSITION_COUNT           18
 
+#define TRANSITION_FADE_OVER       0x20  // Fade from frozen previous effect
+
+#define TRANSITION_IS_FADE(style)  ((style) == TRANSITION_FADE || (style) == TRANSITION_FADE_OVER)
+
+
+
+
 #define NUM_COLORS 5
 
 // WLED Error modes

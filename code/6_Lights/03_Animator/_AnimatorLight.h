@@ -1104,7 +1104,7 @@ unsigned long lastEditTime _INIT(0);
 // unsigned long countdownTime _INIT(1514764800L);
 bool countdownOverTriggered _INIT(true);
 
-uint8_t blendingStyle = 0;
+uint8_t blendingStyle = TRANSITION_FADE_OVER;
 bool          transitionActive         _INIT(false);
 uint16_t transitionDelay          _INIT(750);    // global transition duration
 uint16_t      transitionDelayDefault   _INIT(750);    // default transition time (stored in cfg.json)

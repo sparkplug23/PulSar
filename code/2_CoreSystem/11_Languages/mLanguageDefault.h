@@ -1714,6 +1714,8 @@
 
 #define D_OVERRIDE "Override"
 
+#define D_OPACITY "Opacity"
+
 #define D_PIXELS_UPDATE_NUMBER "PixelUpdateNum"
 #define D_PIXELS_UPDATE_PERCENTAGE "PixelUpdatePerc"
 

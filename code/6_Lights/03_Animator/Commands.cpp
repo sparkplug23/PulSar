@@ -581,6 +581,14 @@ void mAnimatorLight::subparse_JSONCommand(JsonParserObject obj, uint8_t segment_
 
 
         
+    if(jtok = getTokenIncludingAlias(jobj, PM_OPACITY, "OP"))
+    { 
+      SEGMENT_I(segment_index).opacity = jtok.getInt();  
+      ALOG_INF( PSTR(D_LOG_PIXEL  D_COMMAND_NVALUE_K(D_EFFECTS D_OPACITY)), SEGMENT_I(segment_index).opacity);
+      data_buffer.isserviced++;
+    }
+
+
     /*******************************************************************************************************************************************************************************************************************
      * Grouping:
      *   Grouping      / GP  = Absolute pixels per group

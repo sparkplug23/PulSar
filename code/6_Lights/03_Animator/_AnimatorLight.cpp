@@ -70,15 +70,13 @@ int8_t mAnimatorLight::Tasker(uint8_t function, JsonParserObject obj)
     case TASK_JSON_COMMAND_ID:
       parse_JSONCommand(obj);
     break;
-        /************
-     * STORAGE SECTION *
-     *******************/
+    /************
+     * STORAGE SECTION * 
+    *******************/  
     #ifdef ENABLE_FEATURE_LIGHTING__SETTINGS__SAVE_MODULE_DATA
     case TASK_FILESYSTEM__SAVE__MODULE_DATA__ID:
       Save_Module();
     break;
-    #endif
-    #if defined(USE_MODULE_NETWORK_WEBSERVER) && defined(ENABLE_FEATURE_LIGHTING__CORE__PRESETS)
     case TASK_FILESYSTEM__HANDLE_FILE_CHANGES_FROM_EDIT_URL__ID:
       Handle_FileSave_Edits();
     break;
@@ -1702,10 +1700,19 @@ void mAnimatorLight::SubTask_Effects()
         //   segO->call++;                     // increment old mode run counter
         //   Segment::modeBlend(false);        // unset flag
         // }
+        // Segment *segO = seg.getOldSegment();
+        // if (segO && segO->isActive() && (seg.effect_id != segO->effect_id || blendingStyle != TRANSITION_FADE ||
+        //     (segO->name != seg.name && segO->name && seg.name && strncmp(segO->name, seg.name, WLED_MAX_SEGNAME_LEN) != 0)))
+        // {
+
         Segment *segO = seg.getOldSegment();
-        if (segO && segO->isActive() && (seg.effect_id != segO->effect_id || blendingStyle != TRANSITION_FADE ||
+
+        if (segO && segO->isActive() &&
+            blendingStyle != TRANSITION_FADE_OVER &&
+            (seg.effect_id != segO->effect_id || blendingStyle != TRANSITION_FADE ||
             (segO->name != seg.name && segO->name && seg.name && strncmp(segO->name, seg.name, WLED_MAX_SEGNAME_LEN) != 0)))
         {
+          
           segO->live_palette.updated = false;
 
           Segment::modeBlend(true);
@@ -2460,7 +2467,7 @@ void mAnimatorLight::blendSegment(const Segment &topSegment) const {
   const Segment *segO = topSegment.getOldSegment();
   const bool hasGrouping = topSegment.groupLength() != 1;
 
-  opacity = 255;
+  // opacity = 255;
 
 //   if (topSegment.progress() > 63000U)
 // {
@@ -2493,7 +2500,7 @@ void mAnimatorLight::blendSegment(const Segment &topSegment) const {
   // );
 
   // fast path: handle the default case - no transitions, no grouping/spacing, no mirroring, no CCT
-  if (!segO && blendingStyle == TRANSITION_FADE && !hasGrouping && !topSegment.mirror && !topSegment.mirror_y) {
+  if (!segO && TRANSITION_IS_FADE(blendingStyle) && !hasGrouping && !topSegment.mirror && !topSegment.mirror_y) {
     // DEBUG_PRINT_LN("Fast Path");
     if (isMatrix && stopIndx <= matrixSize && !_pixelCCT) {
 #ifdef ENABLE_FEATURE_LIGHTING__2D_MATRIX // WLED_DISABLE_2D
@@ -2688,15 +2695,15 @@ void mAnimatorLight::blendSegment(const Segment &topSegment) const {
       } else
 #endif
       if (x < vCols && y < vRows) c_a = seg->getPixelColorRaw(x + y*vCols); // will get clipped pixel from old segment or unclipped pixel from new segment
-      // if (segO && blendingStyle == TRANSITION_FADE
+      // if (segO && TRANSITION_IS_FADE(blendingStyle)
       //   && (topSegment.effect_id != segO->effect_id || (segO->name != topSegment.name && segO->name && topSegment.name && strncmp(segO->name, topSegment.name, WLED_MAX_SEGNAME_LEN) != 0))
       //   && x < oCols && y < oRows) {
       //   // we need to blend old segment using fade as pixels are not clipped
       //   c_a = color_blend16(c_a, segO->getPixelColorRaw(x + y*oCols), progInv);
-      // } else if (blendingStyle != TRANSITION_FADE) {
+      // } else if (!TRANSITION_IS_FADE(blendingStyle)) {
 
 
-      if (segO && blendingStyle == TRANSITION_FADE
+      if (segO && TRANSITION_IS_FADE(blendingStyle)
 #ifdef ENABLE_FEATURE_LIGHTING__CORE__PIXEL_DECIMATION
           && ((segO->decimate > 1 && oCols > 0 && oRows > 0) || (x < oCols && y < oRows))
 #else
@@ -2711,7 +2718,7 @@ void mAnimatorLight::blendSegment(const Segment &topSegment) const {
 #else
         c_a = color_blend16(c_a, segO->getPixelColorRaw(x + y*oCols), progInv);
 #endif
-      } else if (blendingStyle != TRANSITION_FADE) {
+      } else if (!TRANSITION_IS_FADE(blendingStyle)) {
 
         // if we have global brightness change (not On/Off change) we will ignore transition style and just fade brightness (see led.cpp)
         // workaround for On/Off transition
@@ -2832,7 +2839,7 @@ void mAnimatorLight::blendSegment(const Segment &topSegment) const {
 #endif
       if (i < vLen) c_a = seg->getPixelColorRaw(i); // will get clipped pixel from old segment or unclipped pixel from new segment
       // if (segO && tkr_anim->blendingStyle == TRANSITION_FADE && topSegment.effect_id != segO->effect_id && i < oLen) {
-        if (segO && tkr_anim->blendingStyle == TRANSITION_FADE
+        if (segO && TRANSITION_IS_FADE(tkr_anim->blendingStyle)
 #ifdef ENABLE_FEATURE_LIGHTING__CORE__PIXEL_DECIMATION
             && ((segO->decimate > 1 && oLen > 0) || i < oLen)
 #else
@@ -2852,7 +2859,8 @@ void mAnimatorLight::blendSegment(const Segment &topSegment) const {
 #else
         c_a = color_blend16(c_a, segO->getPixelColorRaw(i), progInv);
 #endif
-      } else if (tkr_anim->blendingStyle != TRANSITION_FADE) {
+
+      } else if (!TRANSITION_IS_FADE(blendingStyle)) {
         // if we have global brightness change (not On/Off change) we will ignore transition style and just fade brightness (see led.cpp)
         // workaround for On/Off transition
         // (bri != briT) && !bri => from On to Off
@@ -5345,7 +5353,7 @@ uint8_t mAnimatorLight::Segment::differs(const Segment& b) const {
   if (offset != b.offset)       d |= SEG_DIFFERS_GSO;
   if (grouping != b.grouping)   d |= SEG_DIFFERS_GSO;
   if (spacing != b.spacing)     d |= SEG_DIFFERS_GSO;
-  // if (opacity != b.opacity)     d |= SEG_DIFFERS_BRI;
+  if (opacity != b.opacity)     d |= SEG_DIFFERS_BRI;
   // if (mode != b.mode)           d |= SEG_DIFFERS_FX;
   if (speed != b.speed)         d |= SEG_DIFFERS_FX;
   if (intensity != b.intensity) d |= SEG_DIFFERS_FX;
