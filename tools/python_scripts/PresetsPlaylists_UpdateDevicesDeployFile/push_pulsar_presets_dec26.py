@@ -18,8 +18,11 @@ import uuid
 # ======================== CONFIGURATION ========================
 # src_preset_file = r"notes\PresetJsonFiles\Christmas2026_Shared_9Nov26\presets.json"
 # src_preset_file = r"notes\PresetJsonFiles\Christmas2026_Shared_20Dec26\presets.json"
-src_preset_file = r"notes\PresetJsonFiles\Christmas2026_Shared_21Dec26_MultiSeg\presets.json"
+# src_preset_file = r"notes\PresetJsonFiles\Christmas2026_Shared_21Dec26_MultiSeg\presets.json"
 
+
+
+src_preset_file = r"U:\GitHub\PulSar\notes\PresetJsonFiles\Christmas2026\MeadowsFrontTree\presets.json"
 
 
 # dest_devices = [
@@ -32,9 +35,9 @@ flag_forced_overwrite = True
 
 dest_devices = [
     # Installed 2026 outside
-    "192.168.2.102", # Office, ConeH
+    # "192.168.2.102", # Office, ConeH
     # "192.168.0.207", # whitehall
-    # "192.168.2.47", # Meadows, Front
+    "192.168.2.133", # Meadows, Front
     # "192.168.0.173", # meadows side
 
 

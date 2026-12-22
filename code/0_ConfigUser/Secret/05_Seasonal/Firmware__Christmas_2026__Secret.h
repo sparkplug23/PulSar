@@ -252,7 +252,7 @@
     R"=====(
     {
       "BusConfig":[
-        {"n":"L1","Pin":4,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":300},
+        {"n":"L1","Pin":4,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":300}, 
         {"n":"L2","Pin":5,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":300,"Length":300},
         {"n":"L3","Pin":6,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":600,"Length":300},
         {"n":"L4","Pin":7,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":900,"Length":300},
@@ -441,7 +441,7 @@ R"=====(
       "Grouping":1,
       "Decimate":1,
       "Custom1":255,
-      "Custom2":220,
+      "Custom2":220
     },
     "BrightnessRGB":100
   }],
@@ -639,49 +639,52 @@ R"=====(
   #define BUSCONFIG_MAX_PINS_FOR_PARALLEL_I2S 1000
   #define MAX_LED_MEMORY 64000*5
 
+  
+  #define ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
 
-      #define USE_LIGHTING_TEMPLATE__OVERRIDE
-      #define USE_LIGHTING_TEMPLATE
-      DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
-      R"=====(
-      {
-        "BusConfig":[
-          {"n":"L1","Pin":4,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":500},
-          {"n":"L2","Pin":5,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":500,"Length":500},
-          {"n":"L3","Pin":6,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1000,"Length":500},
-          {"n":"L4","Pin":7,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1500,"Length":500},
-          {"n":"L5","Pin":15,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2000,"Length":200},
-          {"n":"L6","Pin":16,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2200,"Length":200},
-          {"n":"L7","Pin":17,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2400,"Length":200},
-          {"n":"L8","Pin":18,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2600,"Length":200},
-          {"n":"R1","Pin":1,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2800,"Length":200},
-          {"n":"R2","Pin":2,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3000,"Length":250},
-          {"n":"R3","Pin":42,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3250,"Length":250},
-          {"n":"R4","Pin":41,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3500,"Length":250},
-          {"n":"R5","Pin":40,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3750,"Length":250},
-          {"n":"R6","Pin":39,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4000,"Length":250},
-          {"n":"R7","Pin":38,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4250,"Length":250},
-          {"n":"R8","Pin":21,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4500,"Length":250}
-        ],
-        "Segments":[{
-          "PixelRange":[0,4750],
-          "ColourPalette":"Snowy 02",
-          "Palette2":"Cold White",
-          "Effects":{
-            "Function":"Static Palette",
-            "Intensity":1,
-            "Speed":255,
-            "Grouping":30,
-            "Decimate":1,
-            "Custom1":255,
-            "Custom2":220,
-            "RateMs":1000
-          },
-          "BrightnessRGB":100
-        }],
-        "BrightnessRGB":80
-      }
-      )=====";
+
+  #define USE_LIGHTING_TEMPLATE__OVERRIDE
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {"n":"L1","Pin":4,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":250},
+      {"n":"L2","Pin":5,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":250,"Length":250},
+      {"n":"L3","Pin":6,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":500,"Length":500},
+      {"n":"L4","Pin":7,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1000,"Length":500},
+      {"n":"L5","Pin":15,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1500,"Length":500},
+      {"n":"L6","Pin":16,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2000,"Length":500},
+      {"n":"L7","Pin":17,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2500,"Length":250},
+      {"n":"L8","Pin":18,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2750,"Length":200},
+      {"n":"R1","Pin":1,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2950,"Length":200},
+      {"n":"R2","Pin":2,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3150,"Length":200},
+      {"n":"R3","Pin":42,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3350,"Length":200},
+      {"n":"R4","Pin":41,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3550,"Length":200},
+      {"n":"R5","Pin":40,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3750,"Length":200},
+      {"n":"R6","Pin":39,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3950,"Length":200},
+      {"n":"R7","Pin":38,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4150,"Length":200},
+      {"n":"R8","Pin":47,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4350,"Length":200}
+    ],
+    "Segments":[{
+      "PixelRange":[0,4550],
+      "ColourPalette":"Snowy 02",
+      "Palette2":"Cold White",
+      "Effects":{
+        "Function":"Static Palette",
+        "Intensity":1,
+        "Speed":255,
+        "Grouping":30,
+        "Decimate":1,
+        "Custom1":255,
+        "Custom2":220,
+        "RateMs":1000
+      },
+      "BrightnessRGB":100
+    }],
+    "BrightnessRGB":80
+  }
+  )=====";
 
   // lets make the last 2 pins, be much larger out. 500 each? with power injection
   // Cut into 4 sections, then connect two, and power inject in between with T junctions.
@@ -1250,13 +1253,13 @@ R"=====(
    * SECTION: Network Configs
   ************************************/
 
-  #ifndef MQTT_HOST
-  #define MQTT_HOST "192.168.1.70"
-  #endif
+  // #ifndef MQTT_HOST
+  // #define MQTT_HOST "192.168.1.70"
+  // #endif
 
-  #ifndef MQTT_PORT
-  #define MQTT_PORT 1883
-  #endif
+  // #ifndef MQTT_PORT
+  // #define MQTT_PORT 1883
+  // #endif
 
   /***********************************
    * SECTION: Lighting Configs
@@ -1585,14 +1588,14 @@ R"=====(
           "Function":"Static Palette",
           "Intensity":127,
           "Speed":255,
-          "Grouping":50,
-          "Opacity":0,
+          "Grouping":1,
+          "Opacity":255,
           "Decimate":0,
           "RateMs":1000
         },
         "BrightnessRGB":100
       }],
-      "BrightnessRGB":5
+      "BrightnessRGB":100
     }
     )=====";
 

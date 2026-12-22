@@ -1,6 +1,6 @@
 {
   "0":{},
-  "1":{"n":"*SegTest Full Red","Pal":"Red","Effects":{"FX":"Static Palette","IX":127,"SX":0,"GP":1,"DC":0,"RA":20},"BrightnessRGB":100},
+  "1":{"n":"*21121420 SegTest Full Red","Pal":"Red","Effects":{"FX":"Static Palette","IX":127,"SX":0,"GP":1,"DC":0,"RA":20},"BrightnessRGB":100},
   "2":{"n":"*SegTest Split Blue Green","Segments":[{"Name":"Main","PixelRange":[0,3000],"Pal":"Blue","Effects":{"FX":"Static Palette","IX":127,"SX":0,"GP":1,"DC":0,"RA":20},"BrightnessRGB":100},{"Name":"Secondary","PixelRange":[3000,4000],"Pal":"Green","Effects":{"FX":"Static Palette","IX":127,"SX":0,"GP":1,"DC":0,"RA":20},"BrightnessRGB":100}],"BrightnessRGB":100},
   "3":{"n":"*SegTest Split Green Red","Segments":[{"Name":"Main","PixelRange":[0,3000],"Pal":"Green","Effects":{"FX":"Static Palette","IX":127,"SX":0,"GP":1,"DC":0,"RA":20},"BrightnessRGB":100},{"Name":"Secondary","PixelRange":[3000,4000],"Pal":"Red","Effects":{"FX":"Static Palette","IX":127,"SX":0,"GP":1,"DC":0,"RA":20},"BrightnessRGB":100}],"BrightnessRGB":100},
   "4":{"n":"*SegTest Full Blue","Pal":"Blue","Effects":{"FX":"Static Palette","IX":127,"SX":0,"GP":1,"DC":0,"RA":20},"BrightnessRGB":100},

@@ -19,6 +19,9 @@ platformio_override.ini
 code/0_ConfigUser/G1_mUserConfig_Secret.h
 code/0_ConfigUser/G0_mFirmwareCustom_Secret.h
 
+# Ignore local folders prefixed with gitignore_
+gitignore_*/
+
 saved_compiles/**/*.elf
 # Generated webpage headers
 /code/3_Network/21_WebServer/Webpages/Generated/
@@ -48,3 +51,5 @@ build_output/
 
 # Generated firmware build-matrix reports
 /tools/python_scripts/firmware_build_matrix/build_reports/code/3_Network/21_WebServer/Webpages/Generated/
+# Local backup and generated folders
+gitignore*/
