@@ -800,7 +800,7 @@ R"=====(
       },
       "BrightnessRGB":100
     }],
-    "Preset":{"Load":20000},
+    "Preset":{"Load":20402},
     "BrightnessRGB":100
   }
   )=====";
@@ -928,15 +928,18 @@ R"=====(
       {
         "Name":"House Front Icicles 95x10",
         "PixelRange":[0,95,0,10],
-        "ColourPalette":"Blue and White",
+        "ColourPalette":"Colourful",
         "ColourType":3,
+        "SegColour1": {
+          "RGBWC":[0,0,0,0,0]
+        },
         "Effects":{
-          "Function":"Melting Drips",
+          "Function":"Tetrix",
           "Speed":127,
           "Intensity":127,
           "Grouping":1,
           "RateMs":20,
-          "Check1":1,
+          "Check1":0,
           "Check2":1,
           "Check3":1
         }
