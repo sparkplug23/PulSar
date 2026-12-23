@@ -220,6 +220,8 @@
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
 
+  
+  #define ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
 
   // #define ENABLE_FEATURE_LIGHTS__EFFECT_SPECIALISED__CHRISTMAS_MULTIFUNCTION_CONTROLLER_DEV
   // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_HARDWARE_TESTING
@@ -723,6 +725,7 @@ R"=====(
 
 
 #ifdef DEVICE_XMAS26__MEADOWS__SIDE_TREE__ESP32S3_N16R8
+
   #ifndef DEVICENAME_CTR
   #define DEVICENAME_CTR          "coxmas24__redboard_01"
   #endif
@@ -734,101 +737,85 @@ R"=====(
   #endif
   #define DEVICENAME_ROOMHINT_CTR "testgroup"
 
-  // #define USE_MODULE_LIGHTS_HUB75
+  /***********************************
+   * SECTION: Lighting Configs
+  ************************************/
+
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
   #define FIRMWARE_DEFAULT__LIGHTING_WEBUI__ADVANCED
   #define FIRMWARE_DEFAULT__WEBSERVER__ADVANCED
   #define FIRMWARE_DEFAULT__LIGHTING_EFFECTS__ALL
   #define BOARD_HAS_PSRAM
 
-
-// #define ENABLE_DEBUGFEATURE_LIGHTING__TRACE_PIXEL_SET_GET_SHOW_FIRST_NUMBER_LOGGED_WITH_VALUE 1
-
-
-
+  // #define USE_MODULE_LIGHTS_HUB75
   // #define ENABLE_FEATURE_LIGHTING__2D_MATRIX
   // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__SOUND_REACTIVE
 
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
 
-
   // #define ENABLE_FEATURE_LIGHTS__EFFECT_SPECIALISED__CHRISTMAS_MULTIFUNCTION_CONTROLLER_DEV
   // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_HARDWARE_TESTING
   // #define ENABLE_FEATURE_LIGHTS__EFFECT_SPECIALISED__RAY_TRACING
 
-  /***********************************
-  * SECTION: Enable Grouped
-  ************************************/  
+  #define ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
 
-  /***********************************
-  * SECTION: Network Configs
-  ************************************/  
-
-  /***********************************
-   * SECTION: Lighting Configs
-  ************************************/   
+  // #define ENABLE_DEBUGFEATURE_LIGHTING__TRACE_PIXEL_SET_GET_SHOW_FIRST_NUMBER_LOGGED_WITH_VALUE 1
 
   #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X16
 
   #define BUSCONFIG_MAX_PINS_FOR_PARALLEL_I2S 1000
   #define MAX_LED_MEMORY 64000*5
 
-
-#define USE_LIGHTING_TEMPLATE__OVERRIDE
-#define USE_LIGHTING_TEMPLATE
-DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
-R"=====(
-{
-  "BusConfig":[
-    {"n":"L1","Pin":4,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":300},
-    {"n":"L2","Pin":5,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":300,"Length":300},
-    {"n":"L3","Pin":6,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":600,"Length":300},
-    {"n":"L4","Pin":7,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":900,"Length":300},
-    {"n":"L5","Pin":15,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1200,"Length":300},
-    {"n":"L6","Pin":16,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1500,"Length":300},
-    {"n":"L7","Pin":17,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1800,"Length":300},
-    {"n":"L8","Pin":18,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2100,"Length":300},
-    {"n":"R1","Pin":1,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2400,"Length":300},
-    {"n":"R2","Pin":2,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2700,"Length":300},
-    {"n":"R3","Pin":42,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3000,"Length":300},
-    {"n":"R4","Pin":41,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3300,"Length":300},
-    {"n":"R5","Pin":40,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3600,"Length":300},
-    {"n":"R6","Pin":39,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":3900,"Length":300},
-    {"n":"R7","Pin":38,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4200,"Length":300},
-    {"n":"R8","Pin":47,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":4500,"Length":300}
-  ],
-  "Segments":[{
-    "PixelRange":[0,4800],
-    "ColourPalette":"Rainbow",
-    "Palette2":"Cold White",
-    "Effects":{
-      "Function":"Candles",
-      "Intensity":1,
-      "Speed":255,
-      "Grouping":30,
-      "Decimate":1,
-      "Custom1":255,
-      "Custom2":220,
-      "RateMs":1000
-    },
+  #define USE_LIGHTING_TEMPLATE__OVERRIDE
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {"n":"L1","Pin":4,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":300},
+      {"n":"L2","Pin":5,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":300,"Length":300},
+      {"n":"L3","Pin":6,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":600,"Length":300},
+      {"n":"L4","Pin":7,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":900,"Length":300},
+      {"n":"L5","Pin":15,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1200,"Length":300},
+      {"n":"L6","Pin":16,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1500,"Length":300},
+      {"n":"L7","Pin":17,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1800,"Length":100},
+      {"n":"L8","Pin":18,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":1900,"Length":200},
+      {"n":"R1","Pin":1,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2100,"Length":300},
+      {"n":"R2","Pin":2,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":2400,"Length":300}
+    ],
+    "Segments":[{
+      "PixelRange":[0,2700],
+      "ColourPalette":"Rainbow",
+      "Palette2":"Cold White",
+      "Effects":{
+        "Function":"Candles",
+        "Intensity":1,
+        "Speed":255,
+        "Grouping":30,
+        "Decimate":1,
+        "Custom1":255,
+        "Custom2":220,
+        "RateMs":1000
+      },
+      "BrightnessRGB":100
+    }],
+    "Preset":{"Load":20000},
     "BrightnessRGB":100
-  }],
-  "Preset":{"Load":20000},
-  "BrightnessRGB":100
-}
-)=====";
+  }
+  )=====";
 
-  // lets make the last 2 pins, be much larger out. 500 each? with power injection
-  // Cut into 4 sections, then connect two, and power inject in between with T junctions.
-      
+  /***********************************
+   * SECTION: Module Template
+  ************************************/
+
   #define USE_MODULE_TEMPLATE
-  DEFINE_PGM_CTR(MODULE_TEMPLATE) 
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
   "{"
     "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
     "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
     "\"" D_GPIO_NUMBER "\":{"
-      "\"0\":\"" D_GPIO_KEY1_INV_CTR  "\""
+      "\"0\":\"" D_GPIO_KEY1_INV_CTR "\""
     "},"
     "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
     "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""

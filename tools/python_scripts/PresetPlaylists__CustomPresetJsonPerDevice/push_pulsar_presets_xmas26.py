@@ -25,16 +25,16 @@ flag_forced_overwrite = True
 # All preset folders are initialized, even when disabled.
 device_presets = [
     # OFFICE TESTERS
-    [False, "192.168.2.102", "ConeHTree"],
+    # [True, "192.168.2.102", "ConeHTree"],
     # [False, "",              "MeadowsHub75Icicles"],  # IP needed; not yet installed
 
     # MEADOWS
     # [True,  "192.168.2.133", "MeadowsFrontTree"],
-    # [False, "192.168.0.173", "MeadowsSideTree"],
+    [True, "192.168.2.11", "MeadowsSideTree"],
     # [False, "",              "MeadowsIcicles"],       # IP needed; currently broken
 
     # WHITEHALL
-    # [False, "192.168.0.207", "WhitehallFrontTree"],
+    # [True, "192.168.0.207", "WhitehallFrontTree"],
 ]
 
 filesystem_path = "/presets.json"
