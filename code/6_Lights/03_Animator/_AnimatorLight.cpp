@@ -837,31 +837,31 @@ void mAnimatorLight::EveryLoop()
     BusManager::setBrightness(bri); // fix re-initialised bus' brightness
 
     #ifdef ENABLE_FEATURE_LIGHTING__2D_MATRIX
-    /***
-     * Matrix can only be loaded after the busses have been created, and segments have been created.
-     * An easy way to do this to ensure order is perhaps have "isMatrix" not started (ie not loading panels)
-     * until this section of code runs (Which would only be called after segments have been created)
-     */
-    if(panel.size()) // if there are panels waiting to be loading
+    if (panel.size())
     {
-      ALOG_INF(PSTR("PANELS: %d"), panel.size());    
+      ALOG_INF(PSTR("PANELS: %d"), panel.size());
       setUpMatrix();
       makeAutoSegments();
-      if(SEGMENT.stopY > 1000){ ALOG_ERR(PSTR("SEGMENT.stopY > 1000")); SEGMENT.stopY = 33;} // debug issue
+      if (SEGMENT.stopY > 1000) {
+        ALOG_ERR(PSTR("SEGMENT.stopY > 1000"));
+        SEGMENT.stopY = 33;
+      }
     }
+    #endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX
 
-    /***
-     * Either 1D or 2D custom maps can now be loaded after busses and any 2d matrix have been started
+    /**
+     * Custom pixel mapping is independent of 2D matrix support.
+     * Load after busses, segments and any optional matrix geometry.
      */
-    if (loadLedmap >= 0) {
+    if (loadLedmap >= 0)
+    {
       ALOG_HGL(PSTR("Loading LED map."));
-      deserializeMap(loadLedmap); // load custom LED map
+      bool loaded = deserializeMap(loadLedmap);
+      ALOG_INF(PSTR("LED map loaded=%u entries=%u"), loaded, customMappingSize);
       loadLedmap = -1;
     }
 
-    
-
-    #endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX
+    updatePixelBuffer();
 
       
     // allocate frame buffer after matrix has been set up (gaps!)
@@ -6615,6 +6615,108 @@ bool mAnimatorLight::Segment::isPixelClipped(int i) const {
   }
   return false;
 }
+
+
+bool mAnimatorLight::deserializeMap(unsigned n) {
+  char fileName[32];
+  strcpy_P(fileName, PSTR("/ledmap"));
+  if (n) sprintf(fileName +7, "%d", n);
+  strcat_P(fileName, PSTR(".json"));
+  bool isFile = FILE_SYSTEM.exists(fileName);
+
+  customMappingSize = 0; // prevent use of mapping if anything goes wrong
+  currentLedmap = 0;
+  if (n == 0 || isFile) interfaceUpdateCallMode = CALL_MODE_WS_SEND; // schedule WS update (to inform UI)
+  uint32_t lengthTotalBefore = getLengthTotal();
+
+  #ifdef ENABLE_FEATURE_LIGHTING__2D_MATRIX
+  if (!isFile && n == 0 && isMatrix) {
+    setUpMatrix();
+    if (getLengthTotal() != lengthTotalBefore)
+      updatePixelBuffer();
+    return false;
+  }
+  #endif
+
+  if (!isFile || !tkr_jsona->requestJSONBufferLock(JSON_LOCK_LEDMAP)) return false;
+
+  StaticJsonDocument<64> filter;
+  filter[F("width")]  = true;
+  filter[F("height")] = true;
+  if (!tkr_mfile->readObjectFromFile(fileName, nullptr, tkr_jsona->pDoc, &filter)) {
+    DEBUG_PRINTF_P(PSTR("ERROR Invalid ledmap in %s\n"), fileName);
+    tkr_jsona->releaseJSONBufferLock();
+    return false; // if file does not load properly then exit
+  } else
+    DEBUG_PRINTF_P(PSTR("Reading LED map from %s\n"), fileName);
+
+  #ifdef ENABLE_FEATURE_LIGHTING__2D_MATRIX
+  JsonObject root = tkr_jsona->pDoc->as<JsonObject>();
+
+  if (n == 0 && (!root[F("width")].isNull() || !root[F("height")].isNull())) {
+    Segment::maxWidth = min(max(root[F("width")].as<int>(), 1), 255);
+    Segment::maxHeight = min(max(root[F("height")].as<int>(), 1), 255);
+    isMatrix = true;
+    DEBUG_PRINTF_P(PSTR("LED map width=%d, height=%d\n"), Segment::maxWidth, Segment::maxHeight);
+  }
+  #endif
+
+  d_free(customMappingTable);
+  customMappingTable = static_cast<uint16_t*>(d_malloc(sizeof(uint16_t)*getLengthTotal())); // prefer DRAM for speed
+
+  if (customMappingTable) {
+    DEBUG_PRINTF_P(PSTR("ledmap allocated: %uB\n"), sizeof(uint16_t)*getLengthTotal());
+    File f = FILE_SYSTEM.open(fileName, "r");
+    f.find("\"map\":[");
+    while (f.available()) { // f.position() < f.size() - 1
+      char number[32];
+      size_t numRead = f.readBytesUntil(',', number, sizeof(number)-1); // read a single number (may include array terminating "]" but not number separator ',')
+      number[numRead] = 0;
+      if (numRead > 0) {
+        char *end = strchr(number,']'); // we encountered end of array so stop processing if no digit found
+        bool foundDigit = (end == nullptr);
+        int i = 0;
+        if (end != nullptr) do {
+          if (number[i] >= '0' && number[i] <= '9') foundDigit = true;
+          if (foundDigit || &number[i++] == end) break;
+        } while (i < 32);
+        if (!foundDigit) break;
+        int index = atoi(number);
+        if (index < 0 || index > 65535) index = 0xFFFF; // prevent integer wrap around
+        customMappingTable[customMappingSize++] = index;
+        if (end != nullptr) break; // array closing ']' was in this chunk; stop before atoi() coerces trailing JSON keys into bogus entries
+        if (customMappingSize >= getLengthTotal()) break;
+      } else break; // there was nothing to read, stop
+    }
+    currentLedmap = n;
+    f.close();
+
+    #ifdef WLED_DEBUG
+    DEBUG_PRINT(F("Loaded ledmap:"));
+    for (unsigned i=0; i<customMappingSize; i++) {
+      if (!(i%Segment::maxWidth)) DEBUG_PRINTLN();
+      DEBUG_PRINTF_P(PSTR("%4d,"), customMappingTable[i] < 0xFFFFU ? customMappingTable[i] : -1);
+    }
+    DEBUG_PRINTLN();
+    #endif
+/*
+    JsonArray map = root[F("map")];
+    if (!map.isNull() && map.size()) {  // not an empty map
+      customMappingSize = min((unsigned)map.size(), (unsigned)getLengthTotal());
+      for (unsigned i=0; i<customMappingSize; i++) customMappingTable[i] = (uint16_t) (map[i]<0 ? 0xFFFFU : map[i]);
+      currentLedmap = n;
+    }
+*/
+  } else {
+    DEBUG_PRINTLN(F("ERROR LED map allocation error."));
+  }
+
+  tkr_jsona->releaseJSONBufferLock();
+  if (getLengthTotal() != lengthTotalBefore)
+    updatePixelBuffer(); // allocate _pixels[] to match new length
+  return (customMappingSize > 0);
+}
+
 
 
 void WLED_O2_ATTR mAnimatorLight::Segment::setPixelColor(int i, uint32_t col, bool flag_brightness_already_applied)

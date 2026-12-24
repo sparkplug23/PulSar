@@ -75,102 +75,7 @@
 // }
 
 
-bool mAnimatorLight::deserializeMap(unsigned n) {
-  char fileName[32];
-  strcpy_P(fileName, PSTR("/ledmap"));
-  if (n) sprintf(fileName +7, "%d", n);
-  strcat_P(fileName, PSTR(".json"));
-  bool isFile = FILE_SYSTEM.exists(fileName);
 
-  customMappingSize = 0; // prevent use of mapping if anything goes wrong
-  currentLedmap = 0;
-  if (n == 0 || isFile) interfaceUpdateCallMode = CALL_MODE_WS_SEND; // schedule WS update (to inform UI)
-  uint32_t lengthTotalBefore = getLengthTotal();
-
-  if (!isFile && n==0 && isMatrix) {
-    // 2D panel support creates its own ledmap (on the fly) if a ledmap.json does not exist
-    setUpMatrix();
-    if (getLengthTotal() != lengthTotalBefore)
-      updatePixelBuffer(); // allocate _pixels[] to match new length
-    return false;
-  }
-
-  if (!isFile || !tkr_jsona->requestJSONBufferLock(JSON_LOCK_LEDMAP)) return false;
-
-  StaticJsonDocument<64> filter;
-  filter[F("width")]  = true;
-  filter[F("height")] = true;
-  if (!tkr_mfile->readObjectFromFile(fileName, nullptr, tkr_jsona->pDoc, &filter)) {
-    DEBUG_PRINTF_P(PSTR("ERROR Invalid ledmap in %s\n"), fileName);
-    tkr_jsona->releaseJSONBufferLock();
-    return false; // if file does not load properly then exit
-  } else
-    DEBUG_PRINTF_P(PSTR("Reading LED map from %s\n"), fileName);
-
-  JsonObject root = tkr_jsona->pDoc->as<JsonObject>();
-  // if we are loading default ledmap (at boot) set matrix width and height from the ledmap (compatible with WLED MM ledmaps)
-  if (n == 0 && (!root[F("width")].isNull() || !root[F("height")].isNull())) {
-    Segment::maxWidth  = min(max(root[F("width")].as<int>(), 1), 255);
-    Segment::maxHeight = min(max(root[F("height")].as<int>(), 1), 255);
-    isMatrix = true;
-    DEBUG_PRINTF_P(PSTR("LED map width=%d, height=%d\n"), Segment::maxWidth, Segment::maxHeight);
-  }
-
-  d_free(customMappingTable);
-  customMappingTable = static_cast<uint16_t*>(d_malloc(sizeof(uint16_t)*getLengthTotal())); // prefer DRAM for speed
-
-  if (customMappingTable) {
-    DEBUG_PRINTF_P(PSTR("ledmap allocated: %uB\n"), sizeof(uint16_t)*getLengthTotal());
-    File f = FILE_SYSTEM.open(fileName, "r");
-    f.find("\"map\":[");
-    while (f.available()) { // f.position() < f.size() - 1
-      char number[32];
-      size_t numRead = f.readBytesUntil(',', number, sizeof(number)-1); // read a single number (may include array terminating "]" but not number separator ',')
-      number[numRead] = 0;
-      if (numRead > 0) {
-        char *end = strchr(number,']'); // we encountered end of array so stop processing if no digit found
-        bool foundDigit = (end == nullptr);
-        int i = 0;
-        if (end != nullptr) do {
-          if (number[i] >= '0' && number[i] <= '9') foundDigit = true;
-          if (foundDigit || &number[i++] == end) break;
-        } while (i < 32);
-        if (!foundDigit) break;
-        int index = atoi(number);
-        if (index < 0 || index > 65535) index = 0xFFFF; // prevent integer wrap around
-        customMappingTable[customMappingSize++] = index;
-        if (end != nullptr) break; // array closing ']' was in this chunk; stop before atoi() coerces trailing JSON keys into bogus entries
-        if (customMappingSize >= getLengthTotal()) break;
-      } else break; // there was nothing to read, stop
-    }
-    currentLedmap = n;
-    f.close();
-
-    #ifdef WLED_DEBUG
-    DEBUG_PRINT(F("Loaded ledmap:"));
-    for (unsigned i=0; i<customMappingSize; i++) {
-      if (!(i%Segment::maxWidth)) DEBUG_PRINTLN();
-      DEBUG_PRINTF_P(PSTR("%4d,"), customMappingTable[i] < 0xFFFFU ? customMappingTable[i] : -1);
-    }
-    DEBUG_PRINTLN();
-    #endif
-/*
-    JsonArray map = root[F("map")];
-    if (!map.isNull() && map.size()) {  // not an empty map
-      customMappingSize = min((unsigned)map.size(), (unsigned)getLengthTotal());
-      for (unsigned i=0; i<customMappingSize; i++) customMappingTable[i] = (uint16_t) (map[i]<0 ? 0xFFFFU : map[i]);
-      currentLedmap = n;
-    }
-*/
-  } else {
-    DEBUG_PRINTLN(F("ERROR LED map allocation error."));
-  }
-
-  tkr_jsona->releaseJSONBufferLock();
-  if (getLengthTotal() != lengthTotalBefore)
-    updatePixelBuffer(); // allocate _pixels[] to match new length
-  return (customMappingSize > 0);
-}
 
 
 // // setUpMatrix() - constructs ledmap array from matrix of panels with WxH pixels
@@ -388,13 +293,14 @@ void mAnimatorLight::setUpMatrix()
 
     customMappingSize = 0; // prevent use of mapping if anything goes wrong
 
-    if (customMappingTable != nullptr) delete[] customMappingTable;
+    d_free(customMappingTable);
     customMappingTable = nullptr;
 
     // Segment::maxWidth and Segment::maxHeight are set according to panel layout
     // and the product will include at least all leds in matrix
     // if actual LEDs are more, getLengthTotal() will return correct number of LEDs
-    customMappingTable = new uint16_t[mappingSize];
+    customMappingTable = static_cast<uint16_t*>(d_malloc(sizeof(uint16_t) * mappingSize));
+
 
     if (customMappingTable != nullptr)
     {
