@@ -29,10 +29,10 @@ device_presets = [
     # [False, "",              "MeadowsHub75Icicles"],  # IP needed; not yet installed
 
     # MEADOWS
-    # [True,  "192.168.2.133", "MeadowsFrontTree"],
-    [True, "192.168.2.11", "MeadowsSideTree"],
-    # [False, "",              "MeadowsIcicles"],
-    [True,  "192.168.2.15",  "MeadowsWreath"],
+    [True, "192.168.2.133", "MeadowsFrontTree"],
+    [True, "192.168.2.11",  "MeadowsSideTree"],
+    [True, "192.168.2.56",  "MeadowsIcicles"],
+    [True, "192.168.2.15",  "MeadowsWreath"],
 
     # WHITEHALL
     # [True, "192.168.0.207", "WhitehallFrontTree"],

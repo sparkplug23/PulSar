@@ -5275,9 +5275,12 @@ void mAnimatorLight::Init(void) // tmp thrown in this file for wsevent
 
   WAIT_WITH_PRINT_TICK(1000);
 
-  DEBUG_LINE_HERE4
   #ifdef ENABLE_FEATURE_LIGHTING__CORE__PRESETS
   initPresetsFile(true);
+  #endif
+
+  #ifdef USE_LEDMAP_TEMPLATE
+  initLedmapFile();
   #endif
 
   DEBUG_LINE_HERE4

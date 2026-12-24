@@ -5273,7 +5273,12 @@ inline uint32_t HueSatBrt(uint16_t hue, uint8_t sat, uint8_t brt, bool white_fro
     bool checkSegmentAlignment() const;
     bool hasRGBWBus() const;
     bool hasCCTBus() const;
+    
     bool deserializeMap(unsigned n = 0);
+
+    #ifdef USE_LEDMAP_TEMPLATE
+    void initLedmapFile();
+    #endif
 
     inline bool isUpdating() const           { return !BusManager::canAllShow(); } // return true if the strip is being sent pixel updates
     inline bool isServicing() const          { return _isServicing; }           // returns true if strip.service() is executing

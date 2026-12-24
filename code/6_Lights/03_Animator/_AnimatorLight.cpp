@@ -861,9 +861,6 @@ void mAnimatorLight::EveryLoop()
       loadLedmap = -1;
     }
 
-    updatePixelBuffer();
-
-      
     // allocate frame buffer after matrix has been set up (gaps!)
     updatePixelBuffer();
     
@@ -6717,6 +6714,62 @@ bool mAnimatorLight::deserializeMap(unsigned n) {
   return (customMappingSize > 0);
 }
 
+
+#ifdef USE_LEDMAP_TEMPLATE
+
+void mAnimatorLight::initLedmapFile()
+{
+  const char* fileName = "/ledmap.json";
+
+  bool write_template = !FILE_SYSTEM.exists(fileName);
+
+  #ifdef USE_LEDMAP_TEMPLATE__OVERRIDE
+  write_template = true;
+  #endif
+
+  if (!write_template) return;
+
+  const size_t template_length = strlen_P(LEDMAP_TEMPLATE);
+
+  ALOG_INF(PSTR("LED Map: Loading PROGMEM template (%u bytes)"), (unsigned)template_length);
+
+  File f = FILE_SYSTEM.open(fileName, "w");
+
+  if (!f)
+  {
+    ALOG_ERR(PSTR("LED Map: Failed to open %s"), fileName);
+    tkr_mfile->errorFlag = ERR_FS_GENERAL;
+    return;
+  }
+
+  uint8_t buffer[256];
+  size_t offset = 0;
+
+  while (offset < template_length)
+  {
+    const size_t bytes_to_write = min(sizeof(buffer), template_length - offset);
+
+    memcpy_P(buffer, LEDMAP_TEMPLATE + offset, bytes_to_write);
+
+    if (f.write(buffer, bytes_to_write) != bytes_to_write)
+    {
+      f.close();
+
+      ALOG_ERR(PSTR("LED Map: Template write failed at byte %u"), (unsigned)offset);
+
+      tkr_mfile->errorFlag = ERR_FS_GENERAL;
+      return;
+    }
+
+    offset += bytes_to_write;
+  }
+
+  f.close();
+
+  ALOG_INF(PSTR("LED Map: Template loaded into %s (%u bytes)"), fileName, (unsigned)offset);
+}
+
+#endif // USE_LEDMAP_TEMPLATE
 
 
 void WLED_O2_ATTR mAnimatorLight::Segment::setPixelColor(int i, uint32_t col, bool flag_brightness_already_applied)
