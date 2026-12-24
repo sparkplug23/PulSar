@@ -1,6 +1,6 @@
 {
   "0":{},
-  "1":{"n":"*23121626 SegTest Full Red","Pal":"Red","Effects":{"FX":"Static Palette","IX":127,"SX":0,"GP":1,"DC":0,"RA":20,"OP":255},"BrightnessRGB":100},
+  "1":{"n":"*24121134 SegTest Full Red","Pal":"Red","Effects":{"FX":"Static Palette","IX":127,"SX":0,"GP":1,"DC":0,"RA":20,"OP":255},"BrightnessRGB":100},
   "4":{"n":"*SegTest Full Blue","Pal":"Blue","Effects":{"FX":"Static Palette","IX":127,"SX":0,"GP":1,"DC":0,"RA":20,"OP":255},"BrightnessRGB":100},
   "100":{"n":"21121316 Static SlowTrans","Pal":"Snowy 02","Effects":{"FX":"Static Palette","IX":127,"SX":0,"GP":1,"DC":0,"Reverse":0,"RA":4000,"OP":255},"BrightnessRGB":100,"OneshotTransitionTimeMs":2000},
   "101":{"n":"Step 2ColG1","Pal":"Colourful Pairs 01","Effects":{"FX":"Stepping Palette","IX":1,"SX":80,"GP":1,"DC":1,"RA":3000,"OP":255},"BrightnessRGB":100},

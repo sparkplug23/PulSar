@@ -896,58 +896,58 @@ R"=====(
   #define ENABLE_FEATURE_LIGHTING__WEBSOCKETS
 
 
-  
   #define USE_LIGHTING_TEMPLATE__OVERRIDE
-  #define USE_LIGHTING_TEMPLATE
-  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
-  R"=====(
-  {
-    "BusConfig":[
-      {
-        "Name":"L1",
-        "Pin":2,
-        "BusType":"WS2812_RGB",
-        "ColourOrder":"RGB",
-        "Start":0,
-        "Length":950
+#define USE_LIGHTING_TEMPLATE
+DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+R"=====(
+{
+  "BusConfig":[
+    {
+      "Name":"L1",
+      "Pin":2,
+      "BusType":"WS2812_RGB",
+      "ColourOrder":"RGB",
+      "Start":0,
+      "Length":950
+    }
+  ],
+  "MatrixConfig":[
+    {
+      "Width":95,
+      "Height":10,
+      "BottomStart":0,
+      "RightStart":0,
+      "Vertical":1,
+      "Serpentine":0,
+      "xOffset":0,
+      "yOffset":0
+    }
+  ],
+  "Segments":[
+    {
+      "Name":"House Front Icicles 95x10",
+      "PixelRange":[0,95,0,10],
+      "ColourPalette":"Colourful",
+      "ColourType":3,
+      "SegColour1":{
+        "RGBWC":[0,0,0,0,0]
+      },
+      "Effects":{
+        "Function":"Tetrix",
+        "Map1D2D":1,
+        "Speed":0,
+        "Intensity":0,
+        "Grouping":1,
+        "RateMs":20,
+        "Check1":0,
+        "Check2":1,
+        "Check3":1
       }
-    ],
-    "MatrixConfig":[
-      {
-        "Width":95,
-        "Height":10,
-        "BottomStart":0,
-        "RightStart":0,
-        "Vertical":1,
-        "Serpentine":0,
-        "xOffset":0,
-        "yOffset":0
-      }
-    ],
-    "Segments":[
-      {
-        "Name":"House Front Icicles 95x10",
-        "PixelRange":[0,95,0,10],
-        "ColourPalette":"Colourful",
-        "ColourType":3,
-        "SegColour1": {
-          "RGBWC":[0,0,0,0,0]
-        },
-        "Effects":{
-          "Function":"Tetrix",
-          "Speed":127,
-          "Intensity":127,
-          "Grouping":1,
-          "RateMs":20,
-          "Check1":0,
-          "Check2":1,
-          "Check3":1
-        }
-      }
-    ],
-    "BrightnessRGB":20
-  }
-  )=====";
+    }
+  ],
+  "BrightnessRGB":20
+}
+)=====";
 
 
 
@@ -1300,7 +1300,7 @@ R"=====(
       "BrightnessRGB":100
     }],
     "Preset":{"Load":20000},
-    "BrightnessRGB":60
+    "BrightnessRGB":100
   }
   )=====";
 
@@ -1322,6 +1322,110 @@ R"=====(
 
 #endif // DEVICE_XMAS26__WHITEHALL__SNOW_TREE_ESP32S3_N16R8
 
+
+#ifdef DEVICE_XMAS26__WHITEHALL__SHELF_VILLAGE
+
+  #ifndef DEVICENAME_CTR
+  #define DEVICENAME_CTR "wh_xmas26__shelf_village"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+  #define DEVICENAME_FRIENDLY_CTR "WH26 Shelf Village#DiningRoom"
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+  #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
+  #endif
+  #define DEVICENAME_ROOMHINT_CTR "Whitehall"
+
+  /***********************************
+   * SECTION: Lighting Configs
+   ************************************/
+
+  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+  #define FIRMWARE_DEFAULT__LIGHTING_WEBUI__ADVANCED
+  #define FIRMWARE_DEFAULT__WEBSERVER__ADVANCED
+
+  #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X8
+
+  #define USE_LIGHTING_TEMPLATE__OVERRIDE
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {"n":"L1","Pin":9,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":100}
+    ],
+    "Segments":[{
+      "Name":"Shelf Village",
+      "PixelRange":[0,100],
+      "ColourPalette":"Snowy 02",
+      "Palette2":"Cold White",
+      "Effects":{
+        "Function":"Candles",
+        "Speed":26,
+        "Intensity":127,
+        "Grouping":1,
+        "Decimate":0,
+        "RateMs":25
+      },
+      "BrightnessRGB":100
+    }],
+    "BrightnessRGB":100,
+    "BrightnessCCT":0
+  }
+  )=====";
+
+
+  
+  /***********************************
+   * SECTION: Presets Template
+  ************************************/
+
+  #define USE_PRESETS_TEMPLATE
+  #define USE_PRESETS_TEMPLATE__OVERRIDE
+
+  DEFINE_PGM_CTR(PRESETS_TEMPLATE)
+  R"=====(
+  {
+    "0":{},
+    "1":{
+      "n":"Village - Snow and Candles",
+      "Segments":[
+        {
+          "Name":"Background",
+          "PixelRange":[0,91],
+          "Pal":"Snowy 02",
+          "SegColour0":{"RGB":[0,0,0]},
+          "Effects":{"FX":"Gradient","SX":30,"IX":127,"GP":1,"DC":0,"RA":23,"OP":100}
+        },
+        {
+          "Name":"Windows",
+          "PixelRange":[91,100],
+          "Pal":"Golden",
+          "Effects":{"FX":"Candles","SX":96,"IX":180,"GP":1,"DC":0,"RA":23,"OP":255}
+        }
+      ],
+      "BrightnessRGB":100
+    }
+  }
+  )=====";
+
+
+
+  /***********************************
+   * SECTION: Module Template
+   ************************************/
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIO_NUMBER "\":{},"
+    "\"" D_BASE         "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT     "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
+#endif // DEVICE_XMAS26__WHITEHALL__SHELF_VILLAGE
 
 /**************************************************************************************************************************************************
 ****************************************************************************************************************************************************************

@@ -31,7 +31,8 @@ device_presets = [
     # MEADOWS
     # [True,  "192.168.2.133", "MeadowsFrontTree"],
     [True, "192.168.2.11", "MeadowsSideTree"],
-    # [False, "",              "MeadowsIcicles"],       # IP needed; currently broken
+    # [False, "",              "MeadowsIcicles"],
+    [True,  "192.168.2.15",  "MeadowsWreath"],
 
     # WHITEHALL
     # [True, "192.168.0.207", "WhitehallFrontTree"],

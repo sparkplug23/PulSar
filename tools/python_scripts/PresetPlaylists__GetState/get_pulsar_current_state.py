@@ -17,7 +17,8 @@ devices = [
     # MEADOWS
     [False, "192.168.2.133", "MeadowsFrontTree"],
     # [True,  "192.168.2.11",  "MeadowsSideTree"],
-    [True, "192.168.2.56",              "MeadowsIcicles"],       # IP needed; currently broken
+    [True, "192.168.2.56", "MeadowsIcicles"],
+    [True,  "192.168.2.15",  "MeadowsWreath"],
 
     # WHITEHALL
     [False, "192.168.0.207", "WhitehallFrontTree"],

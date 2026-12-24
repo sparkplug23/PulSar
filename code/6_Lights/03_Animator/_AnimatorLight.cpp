@@ -6411,7 +6411,8 @@ void mAnimatorLight::makeAutoSegments(bool forceReset) {
     else if (getActiveSegmentsNum() == 1) {
       size_t i = getLastActiveSegmentId();
       #ifdef ENABLE_FEATURE_LIGHTING__2D_MATRIX
-      segments[i].setGeometry(0, Segment::maxWidth, 1, 0, 0xFFFF, 0, Segment::maxHeight);
+      // segments[i].setGeometry(0, Segment::maxWidth, 1, 0, 0xFFFF, 0, Segment::maxHeight);
+      segments[i].setGeometry(0, Segment::maxWidth, 1, 0, 0xFFFF, 0, Segment::maxHeight, segments[i].map1D2D);
       #else
       segments[i].setGeometry(0, _length);
       #endif

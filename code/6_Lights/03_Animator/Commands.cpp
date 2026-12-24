@@ -721,6 +721,23 @@ void mAnimatorLight::subparse_JSONCommand(JsonParserObject obj, uint8_t segment_
       data_buffer.isserviced++;
     }
 
+    #ifdef ENABLE_FEATURE_LIGHTING__2D_MATRIX
+    if (jtok = getTokenIncludingAlias(jobj, "Map1D2D", "m12"))
+    {
+      Segment& seg = SEGMENT_I(segment_index);
+      uint8_t mapping = constrain(jtok.getInt(), 0, 7);
+
+      if (seg.map1D2D != mapping)
+      {
+        seg.map1D2D = mapping;
+        seg.markForReset();
+      }
+
+      ALOG_INF(PSTR("Map1D2D %d"), seg.map1D2D);
+      data_buffer.isserviced++;
+    }
+    #endif
+
 
     if (jtok = jobj["Params"]) { 
       if (jtok.isArray()) {
