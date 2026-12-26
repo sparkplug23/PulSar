@@ -2608,7 +2608,7 @@ static const char PM_EFFECT_DESCRI__BLEND_TWO_PALETTES[] PROGMEM =
  **********************************************************************************************************************************************************************************/
 void mAnimatorLight::EffectAnim__Twinkle_Palette_Onto_Palette()
 {
-  const uint16_t segment_length = SEGMENT.length();
+  const uint16_t segment_length = SEGLEN;
   if (segment_length == 0 || SEGMENT.palette_loaded == nullptr) return;
   if (!SEGMENT.EnsurePalette2Loaded(SEGMENT.palette2_id)) return;
 
