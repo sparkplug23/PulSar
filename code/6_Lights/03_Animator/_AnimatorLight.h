@@ -5828,7 +5828,8 @@ typedef enum mapping1D2D {
   M12_pBar = 1,
   M12_pArc = 2,
   M12_pCorner = 3,
-  M12_sPinwheel = 4
+  M12_sPinwheel = 4,
+  M12_Pixels_ColumnMajor = 5
 } mapping1D2D_t;
 
 

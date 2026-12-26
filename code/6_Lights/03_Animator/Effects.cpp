@@ -1040,16 +1040,28 @@ void mAnimatorLight::EffectAnim__Rotating_Previous_Animation()
   if (SEGMENT.flags.animator_first_run)
   {
     const uint16_t physical_length = SEGMENT.length();
-    const uint16_t copy_length     = std::min<uint16_t>(SEGLEN, physical_length);
+    const uint16_t copy_length = std::min<uint16_t>(SEGLEN, physical_length);
 
     for (uint16_t pixel = 0; pixel < copy_length; ++pixel)
     {
-      const uint32_t colour = getPixelColor(SEGMENT.start + pixel);
+      uint32_t source_index = SEGMENT.start + pixel;
+
+      #ifdef ENABLE_FEATURE_LIGHTING__2D_MATRIX
+      if (SEGMENT.is2D() && SEGMENT.map1D2D == M12_Pixels_ColumnMajor)
+      {
+        const uint16_t x = pixel / SEGMENT.vHeight();
+        const uint16_t y = pixel % SEGMENT.vHeight();
+
+        source_index = (SEGMENT.startY + y) * Segment::maxWidth + SEGMENT.start + x;
+      }
+      #endif
+
+      const uint32_t colour = getPixelColor(source_index);
       SEGMENT.setPixelColor(pixel, colour);
     }
 
     SEGMENT.flags.animator_first_run = false;
-  }
+}
 
   const uint32_t now          = effect_start_time;
   const uint16_t move_px_base = map(

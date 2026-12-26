@@ -5296,6 +5296,11 @@ uint32_t WLED_O2_ATTR mAnimatorLight::Segment::getPixelColor(int i) const
         x = i % vW;
         y = i / vW;
         break;
+
+      case M12_Pixels_ColumnMajor:
+        x = i / vH;
+        y = i % vH;
+        break;
       case M12_pBar:
         if (vStrip > 0) { x = vStrip - 1; y = vH - i - 1; }
         else            { y = vH - i - 1; };
@@ -6833,6 +6838,10 @@ void WLED_O2_ATTR mAnimatorLight::Segment::setPixelColor(int i, uint32_t col, bo
     switch (map1D2D) {
       case M12_Pixels:
         setPixelColorRaw(XY(i % vW, i / vW), col);
+        break;
+
+      case M12_Pixels_ColumnMajor:
+        setPixelColorRaw(XY(i / vH, i % vH), col);
         break;
 
       case M12_pBar:
