@@ -1,3 +1,4 @@
+
 """Push device-specific Christmas 2026 PulSar presets.json files via the /edit filesystem API.
 
 No external packages required.
@@ -80,6 +81,36 @@ def http_get(url):
     request = Request(url, headers={"Cache-Control": "no-cache"})
     with HTTP.open(request, timeout=http_timeout_seconds) as response:
         return response.read()
+
+
+def read_existing_presets(endpoint, download_url):
+    # A new or freshly formatted device may not have presets.json yet.
+    try:
+        return http_get(download_url)
+
+    except HTTPError as exc:
+        if exc.code != 404:
+            raise
+
+        # Confirm the filesystem API is working and the file is genuinely absent.
+        # A failed download of an existing file must never bypass the backup.
+        list_url = endpoint + "?" + urlencode({"list": "/"})
+
+        try:
+            files = json.loads(http_get(list_url).decode("utf-8-sig"))
+        except (UnicodeError, json.JSONDecodeError) as list_exc:
+            raise RuntimeError("Invalid device filesystem listing") from list_exc
+
+        if not isinstance(files, list) or any(
+            not isinstance(entry, dict) or not isinstance(entry.get("name"), str)
+            for entry in files
+        ):
+            raise RuntimeError("Unexpected device filesystem listing")
+
+        if any("/" + entry["name"].lstrip("/") == filesystem_path for entry in files):
+            raise RuntimeError("Existing presets file could not be downloaded") from exc
+
+        return None
 
 
 def http_post_file(url, filename, payload):
@@ -174,7 +205,7 @@ def prepare_source(src, revision_stamp):
         ]
 
         if not preset_keys:
-            raise ValueError('No valid named presets found in range 1-19999')
+            raise ValueError("No valid named presets found in range 1-19999")
 
         lowest_preset_key = min(preset_keys, key=int)
         lowest_preset = parsed[lowest_preset_key]
@@ -209,6 +240,7 @@ def prepare_source(src, revision_stamp):
 
     revision_message = f"Preset {lowest_preset_key} revision: {old_name!r} -> {new_name!r}"
     return payload, revision_message, len(parsed)
+
 
 def main():
     try:
@@ -273,42 +305,58 @@ def main():
         label = f"{folder} ({name})"
         print(f"\n--- {label} ---")
         print(f"Source: {source}")
+
         try:
             endpoint = base + "/edit"
+
             # Read current file first. Do not overwrite if a backup cannot be made.
+            # If the file is genuinely absent, allow first-time installation.
             download_url = endpoint + "?" + urlencode({"download": filesystem_path})
-            original = http_get(download_url)
-            if not original:
-                raise RuntimeError("Existing presets file is empty; refusing overwrite")
-            try:
-                json.loads(original.decode("utf-8-sig"))
-            except (UnicodeError, json.JSONDecodeError) as exc:
-                raise RuntimeError(f"Existing device file is not valid JSON: {exc}") from exc
+            original = read_existing_presets(endpoint, download_url)
 
-            backup_path = save_backup(source, original)
-            print(f"Backup: {backup_path} ({len(original)} bytes)")
+            if original is None:
+                print("No existing presets file. Performing first-time installation.")
+                action = "Create"
 
-            if original == payload:
-                print("Already identical; skipped upload.")
-                results.append((label, "IDENTICAL"))
-                continue
+            else:
+                action = "Overwrite"
+
+                if not original:
+                    raise RuntimeError("Existing presets file is empty; refusing overwrite")
+
+                try:
+                    json.loads(original.decode("utf-8-sig"))
+                except (UnicodeError, json.JSONDecodeError) as exc:
+                    raise RuntimeError(f"Existing device file is not valid JSON: {exc}") from exc
+
+                backup_path = save_backup(source, original)
+                print(f"Backup: {backup_path} ({len(original)} bytes)")
+
+                if original == payload:
+                    print("Already identical; skipped upload.")
+                    results.append((label, "IDENTICAL"))
+                    continue
 
             if not flag_forced_overwrite:
-                answer = input(f"Overwrite {base}{filesystem_path}? [y/N]: ").strip().lower()
+                answer = input(f"{action} {base}{filesystem_path}? [y/N]: ").strip().lower()
                 if answer != "y":
                     print("Skipped.")
                     results.append((label, "SKIPPED"))
                     continue
             else:
-                print("Forced overwrite enabled; proceeding without confirmation.")
+                print(f"Forced overwrite enabled; proceeding to {action.lower()} without confirmation.")
 
             # FileEditor::handleUpload opens the incoming filename in write mode.
+            # This creates the file if it does not exist, or overwrites it if it does.
             # The multipart form field must be named 'data'.
             response_text = http_post_file(endpoint, filesystem_path, payload)
+
             if "UPLOADED:" not in response_text or filesystem_path not in response_text:
                 raise RuntimeError(f"Unexpected upload response: {response_text[:200]!r}")
 
+            # Download the uploaded file and verify that it matches the source exactly.
             verified_data = http_get(download_url)
+
             if verified_data != payload:
                 raise RuntimeError(
                     f"Readback mismatch: local {sha256(payload)}, device {sha256(verified_data)}"
