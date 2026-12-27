@@ -1088,7 +1088,7 @@ IRAM_ATTR [[gnu::hot]] uint32_t mPalette::GetColourFromPreloadedPaletteBuffer_U3
     }
   }
   else {
-    ALOG_INF(PSTR("Missing %d"), id);
+    ALOG_INF(PSTR("MissingA %d"), id);
   }
 
   return colour32;
@@ -1675,7 +1675,7 @@ uint8_t mPalette::GetColoursInPalette(uint16_t palette_id)
   ***************************************************************/
   else
   {
-    ALOG_INF(PSTR("Missing %d"), palette_id);
+    ALOG_INF(PSTR("MissingB %d"), palette_id);
   }
 
   return 1; // error!
