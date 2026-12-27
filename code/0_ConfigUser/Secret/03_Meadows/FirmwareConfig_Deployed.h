@@ -9392,7 +9392,7 @@ R"=====(
 
 
 
-#ifdef DEVICE_MEADOWS__ATTIC__HEATING_HEADER_TANK_BACKUP
+#ifdef DEVICE_MEADOWS__ATTIC__HEATING_HEADER_TANK_MONITOR
 
   #ifndef DEVICENAME_CTR
     #define DEVICENAME_CTR "attic__heating_header_tank"
@@ -9409,6 +9409,8 @@ R"=====(
   #define MQTT_HOST "192.168.3.70"
   #define MQTT_PORT 1883
 
+  #define ENABLE_TEMPLATE_SECTION__SENSORS__TOF_VL53L1X
+
   /***********************************
    * SECTION: Sensor Configs
   ************************************/
@@ -9417,13 +9419,20 @@ R"=====(
   #define USE_MODULE_SENSORS_DS18X20
     #define DS18X20_MAX_SENSORS 2
 
+    
+ #ifdef ENABLE_TEMPLATE_SECTION__SENSORS__TOF_VL53L1X
+  #define USE_MODULE_SENSORS__TOF_VL53L1X
+  #define ENABLE_DEVFEATURE_I2C__SET_WIRE_INSTANCE_WITH_TWOWIRE_ZERO
+  #define VL53L1X_DISTANCE_MODE Short
+ #endif
+
   /***********************************
    * SECTION: GPIO Template
   ************************************/
 
-  white pipe out
-  pipe into it
-  TOF, can easily add this
+  // white pipe out
+  // pipe into it
+  // TOF, can easily add this
 
   #define USE_MODULE_TEMPLATE
   DEFINE_PGM_CTR(MODULE_TEMPLATE)
@@ -9431,7 +9440,11 @@ R"=====(
     "\"" D_NAME "\":\"" DEVICENAME_CTR "\","
     "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
     "\"" D_GPIOC "\":{"
-      "\"23\":\"" D_GPIO_DS18X20_1_CTR "\""
+    #if defined(USE_MODULE_SENSORS__TOF_VL53L1X)
+    "\"21\":\"" D_GPIO_I2C_SDA_CTR   "\","   
+    "\"22\":\"" D_GPIO_I2C_SCL_CTR   "\","
+    #endif
+      "\"15\":\"" D_GPIO_DS18X20_1_CTR "\""
     "},"
     "\"" D_BASE "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
     "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
@@ -9442,12 +9455,12 @@ R"=====(
   ************************************/
 
   // Upper sensor, positioned below overflow pipe
-  #define D_DEVICE_SENSOR_DB18S20_0_NAME    "HeaderTankTop"
-  #define D_DEVICE_SENSOR_DB18S20_0_ADDRESS "[40,174,159,3,0,0,0,1]"
+  #define D_DEVICE_SENSOR_DB18S20_0_NAME    "HeaderTankTop1"
+  #define D_DEVICE_SENSOR_DB18S20_0_ADDRESS "[40,81,243,191,0,0,0,228]"
 
   // Lower sensor, positioned above normal water level
-  #define D_DEVICE_SENSOR_DB18S20_1_NAME    "HeaderTankBottom"
-  #define D_DEVICE_SENSOR_DB18S20_1_ADDRESS "[40,68,132,149,240,1,60,87]"
+  #define D_DEVICE_SENSOR_DB18S20_1_NAME    "HeaderTankBottom1"
+  #define D_DEVICE_SENSOR_DB18S20_1_ADDRESS "[40,233,60,189,0,0,0,8]"
 
   /***********************************
    * SECTION: Function Template
@@ -9460,6 +9473,9 @@ R"=====(
       "\"" D_MODULE__SENSORS__DB18S20__CTR "\":["
         "\"" D_DEVICE_SENSOR_DB18S20_0_NAME "\","
         "\"" D_DEVICE_SENSOR_DB18S20_1_NAME "\""
+      "],"
+      "\"" D_MODULE__SENSORS__TOF_VL53L0X__CTR "\":["
+        "\"" "RadiatorHeaderTank" "\""
       "]"
     "},"
     "\"" D_SENSORADDRESS "\":{"

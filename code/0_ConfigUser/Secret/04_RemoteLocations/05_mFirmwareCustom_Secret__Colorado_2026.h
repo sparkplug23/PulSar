@@ -2667,7 +2667,7 @@ while the thought is in my head, can you also use the node discovery we did on t
         {
           "Name":"Icicles 100x10",
           "PixelRange":[0,100,0,10],
-          "ColourPalette":"Rainbow",
+          "ColourPalette":"3ow",
           "ColourType":3,
           "Effects":{
             "Function":"PS Ballpit",
