@@ -5986,5 +5986,281 @@
 
 
 
+/**********************************************************************************************************************
+ * HUB75 P2.5 - PEBBLE TREE TESTBED
+ * 128x64 panel exposed as 8192 linear pixels.
+ **********************************************************************************************************************/
+
+#ifdef DEVICE_TESTBED__LGT__HUB75__PEBBLE_TREE
+
+  #ifndef DEVICENAME_CTR
+    #define DEVICENAME_CTR "testbed__lgt__hub75__pebble_tree"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+    #define DEVICENAME_FRIENDLY_CTR "HUB75 P2.5 Pebble Tree#Testbed"
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
+  #endif
+  #define DEVICENAME_ROOMHINT_CTR "testgroup"
+
+  /***********************************
+   * SECTION: Lighting Configs
+  ************************************/
+
+  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
+  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
+
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
+  #define ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
+
+  /***********************************
+   * SECTION: Module Template
+  ************************************/
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIO_NUMBER "\":{"
+      "\"0\":\"" D_GPIO_KEY1_INV_CTR "\""
+    "},"
+    "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
+  /***********************************
+   * SECTION: Lighting Template
+  ************************************/
+
+  #define USE_LIGHTING_TEMPLATE
+  #define USE_LIGHTING_TEMPLATE__OVERRIDE
+
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {
+        "Name":"HUB75 P2.5 Pebble Tree",
+        "BusType":"HUB75E",
+        "ColourOrder":"BGR",
+        "Start":0,
+        "Length":8192
+      }
+    ],
+    "Segments":[
+      {
+        "Name":"Main",
+        "PixelRange":[0,8192],
+        "ColourPalette":"Rainbow",
+        "Effects":{
+          "Function":"Static Palette",
+          "Speed":127,
+          "Intensity":127,
+          "Grouping":1,
+          "RateMs":20
+        },
+        "BrightnessRGB":100,
+        "BrightnessCCT":0
+      }
+    ],
+    "BrightnessRGB":30,
+    "BrightnessCCT":0
+  }
+  )=====";
+
+#endif // DEVICE_TESTBED__LGT__HUB75__PEBBLE_TREE
+
+
+
+/**********************************************************************************************************************
+ * HUB75 P2.5 - BULLET TREE TESTBED
+ * 128x64 panel exposed as 8192 linear pixels.
+ * Boots as a single segment; presets can split the 7808-pixel main and 384-pixel trunk.
+ **********************************************************************************************************************/
+
+#ifdef DEVICE_TESTBED__LGT__HUB75__BULLET_TREE
+
+  #ifndef DEVICENAME_CTR
+    #define DEVICENAME_CTR "testbed__lgt__hub75__bullet_tree"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+    #define DEVICENAME_FRIENDLY_CTR "HUB75 P2.5 Bullet Tree#Testbed"
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
+  #endif
+  #define DEVICENAME_ROOMHINT_CTR "testgroup"
+
+  /***********************************
+   * SECTION: Lighting Configs
+  ************************************/
+
+  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
+  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
+
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
+  #define ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
+
+  /***********************************
+   * SECTION: Module Template
+  ************************************/
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIO_NUMBER "\":{"
+      "\"0\":\"" D_GPIO_KEY1_INV_CTR "\""
+    "},"
+    "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
+  /***********************************
+   * SECTION: Lighting Template
+  ************************************/
+
+  #define USE_LIGHTING_TEMPLATE
+  #define USE_LIGHTING_TEMPLATE__OVERRIDE
+
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {
+        "Name":"HUB75 P2.5 Bullet Tree",
+        "BusType":"HUB75E",
+        "ColourOrder":"BGR",
+        "Start":0,
+        "Length":8192
+      }
+    ],
+    "Segments":[
+      {
+        "Name":"Main",
+        "PixelRange":[0,8192],
+        "ColourPalette":"Rainbow",
+        "Effects":{
+          "Function":"Static Palette",
+          "Speed":127,
+          "Intensity":127,
+          "Grouping":1,
+          "RateMs":20
+        },
+        "BrightnessRGB":100,
+        "BrightnessCCT":0
+      }
+    ],
+    "BrightnessRGB":30,
+    "BrightnessCCT":0
+  }
+  )=====";
+
+#endif // DEVICE_TESTBED__LGT__HUB75__BULLET_TREE
+
+
+
+/**********************************************************************************************************************
+ * HUB75 P2.5 - ICICLES TESTBED
+ * 128x64 full matrix for 2D and icicle effects.
+ **********************************************************************************************************************/
+
+#ifdef DEVICE_TESTBED__LGT__HUB75__ICICLES
+
+  #ifndef DEVICENAME_CTR
+    #define DEVICENAME_CTR "testbed__lgt__hub75__icicles"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+    #define DEVICENAME_FRIENDLY_CTR "HUB75 P2.5 Icicles#Testbed"
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
+  #endif
+  #define DEVICENAME_ROOMHINT_CTR "testgroup"
+
+  /***********************************
+   * SECTION: Lighting Configs
+  ************************************/
+
+  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
+  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
+
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
+  #define ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
+
+  /***********************************
+   * SECTION: Module Template
+  ************************************/
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIO_NUMBER "\":{"
+      "\"0\":\"" D_GPIO_KEY1_INV_CTR "\""
+    "},"
+    "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
+  /***********************************
+   * SECTION: Lighting Template
+  ************************************/
+
+  #define USE_LIGHTING_TEMPLATE
+  #define USE_LIGHTING_TEMPLATE__OVERRIDE
+
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {
+        "Name":"HUB75 P2.5 Icicles",
+        "BusType":"HUB75E",
+        "ColourOrder":"BGR",
+        "Start":0,
+        "Length":8192
+      }
+    ],
+    "MatrixConfig":[
+      {
+        "Width":128,
+        "Height":64,
+        "BottomStart":0,
+        "RightStart":0,
+        "Vertical":0,
+        "Serpentine":0,
+        "xOffset":0,
+        "yOffset":0
+      }
+    ],
+    "Segments":[
+      {
+        "Name":"Icicles",
+        "PixelRange":[0,128,0,64],
+        "ColourPalette":"Rainbow",
+        "Effects":{
+          "Function":"Static Palette",
+          "Speed":127,
+          "Intensity":127,
+          "Grouping":1,
+          "RateMs":20
+        },
+        "BrightnessRGB":100,
+        "BrightnessCCT":0
+      }
+    ],
+    "BrightnessRGB":30,
+    "BrightnessCCT":0
+  }
+  )=====";
+
+#endif // DEVICE_TESTBED__LGT__HUB75__ICICLES
+
+
 #endif // _CONFIG_USER_FIRMWARE_CUSTOM_SECRET_ACTIVE_TESTGROUPS_BETA_H
 
