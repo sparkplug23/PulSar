@@ -46,7 +46,7 @@ device_presets = [
 
 filesystem_path = "/presets.json"
 backup_folder_name = "gitignore_Backup"
-http_timeout_seconds = 15
+http_timeout_seconds = 5
 
 # ===============================================================
 
