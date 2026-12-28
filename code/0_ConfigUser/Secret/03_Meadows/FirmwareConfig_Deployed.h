@@ -9304,95 +9304,10 @@ R"=====(
 #endif // END DEVICE
 
 
-#ifdef DEVICE_MEADOWS__ATTIC__HEATING_HEADER_TANK
-
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "attic__heating_header_tank"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "Heating Header Tank#Attic"
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-
-  #define DEVICENAME_ROOMHINT_CTR "Attic"
-
-  #define MQTT_HOST "192.168.3.70"
-  #define MQTT_PORT 1883
-
-  /***********************************
-   * SECTION: Sensor Configs
-  ************************************/
-
-  #define USE_MODULE_SENSORS_INTERFACE
-  #define USE_MODULE_SENSORS_DS18X20
-    #define DS18X20_MAX_SENSORS 2
-
-  /***********************************
-   * SECTION: GPIO Template
-  ************************************/
-
-  #define USE_MODULE_TEMPLATE
-  DEFINE_PGM_CTR(MODULE_TEMPLATE)
-  "{"
-    "\"" D_NAME "\":\"" DEVICENAME_CTR "\","
-    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
-    "\"" D_GPIOC "\":{"
-      "\"23\":\"" D_GPIO_DS18X20_1_CTR "\""
-    "},"
-    "\"" D_BASE "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
-    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
-  "}";
-
-  /***********************************
-   * SECTION: Device Configs
-  ************************************/
-
-  // Upper sensor, positioned below overflow pipe
-  #define D_DEVICE_SENSOR_DB18S20_0_NAME    "HeaderTankTop"
-  #define D_DEVICE_SENSOR_DB18S20_0_ADDRESS "[40,174,159,3,0,0,0,1]"
-
-  // Lower sensor, positioned above normal water level
-  #define D_DEVICE_SENSOR_DB18S20_1_NAME    "HeaderTankBottom"
-  #define D_DEVICE_SENSOR_DB18S20_1_ADDRESS "[40,68,132,149,240,1,60,87]"
-
-  /***********************************
-   * SECTION: Function Template
-  ************************************/
-
-  #define USE_FUNCTION_TEMPLATE
-  DEFINE_PGM_CTR(FUNCTION_TEMPLATE)
-  "{"
-    "\"" D_DEVICENAME "\":{"
-      "\"" D_MODULE__SENSORS__DB18S20__CTR "\":["
-        "\"" D_DEVICE_SENSOR_DB18S20_0_NAME "\","
-        "\"" D_DEVICE_SENSOR_DB18S20_1_NAME "\""
-      "]"
-    "},"
-    "\"" D_SENSORADDRESS "\":{"
-      "\"" D_MODULE__SENSORS__DB18S20__CTR "\":{"
-        "\"" D_DEVICE_SENSOR_DB18S20_0_NAME "\":" D_DEVICE_SENSOR_DB18S20_0_ADDRESS ","
-        "\"" D_DEVICE_SENSOR_DB18S20_1_NAME "\":" D_DEVICE_SENSOR_DB18S20_1_ADDRESS
-      "}"
-    "},"
-    "\"" D_MODULE__NETWORK__MQTT__CTR "\":{"
-      "\"UpdateSeconds\":{"
-        "\"IfChanged\":2,"
-        "\"TelePeriod\":5,"
-        "\"ConfigPeriod\":120"
-      "},"
-      "\"" D_REALTIME_SLOWDOWN "\":0"
-    "}"
-  "}";
-
-#endif
 
 
 
-
-
-#ifdef DEVICE_MEADOWS__ATTIC__HEATING_HEADER_TANK_MONITOR
+#ifdef DEVICE_MEADOWS__ATTIC__HEATING_HEADER_TANK_PRIMARY
 
   #ifndef DEVICENAME_CTR
     #define DEVICENAME_CTR "attic__heating_header_tank"
@@ -9455,11 +9370,11 @@ R"=====(
   ************************************/
 
   // Upper sensor, positioned below overflow pipe
-  #define D_DEVICE_SENSOR_DB18S20_0_NAME    "HeaderTankTop1"
+  #define D_DEVICE_SENSOR_DB18S20_0_NAME    "HeaderTankTop"
   #define D_DEVICE_SENSOR_DB18S20_0_ADDRESS "[40,81,243,191,0,0,0,228]"
 
   // Lower sensor, positioned above normal water level
-  #define D_DEVICE_SENSOR_DB18S20_1_NAME    "HeaderTankBottom1"
+  #define D_DEVICE_SENSOR_DB18S20_1_NAME    "HeaderTankBottom"
   #define D_DEVICE_SENSOR_DB18S20_1_ADDRESS "[40,233,60,189,0,0,0,8]"
 
   /***********************************
@@ -9495,6 +9410,94 @@ R"=====(
   "}";
 
 #endif
+
+
+#ifdef DEVICE_MEADOWS__ATTIC__HEATING_HEADER_TANK_MONITOR_SECONDARY
+
+  #ifndef DEVICENAME_CTR
+    #define DEVICENAME_CTR "attic__heating_header_tank"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+    #define DEVICENAME_FRIENDLY_CTR "Heating Header Tank#Attic"
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
+  #endif
+
+  #define DEVICENAME_ROOMHINT_CTR "Attic"
+
+  #define MQTT_HOST "192.168.3.70"
+  #define MQTT_PORT 1883
+
+  /***********************************
+   * SECTION: Sensor Configs
+  ************************************/
+
+  #define USE_MODULE_SENSORS_INTERFACE
+  #define USE_MODULE_SENSORS_DS18X20
+    #define DS18X20_MAX_SENSORS 2
+
+  /***********************************
+   * SECTION: GPIO Template
+  ************************************/
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIOC "\":{"
+      "\"23\":\"" D_GPIO_DS18X20_1_CTR "\""
+    "},"
+    "\"" D_BASE "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
+  /***********************************
+   * SECTION: Device Configs
+  ************************************/
+
+  // Upper sensor, positioned below overflow pipe
+  #define D_DEVICE_SENSOR_DB18S20_0_NAME    "HeaderTankTopSecondary"
+  #define D_DEVICE_SENSOR_DB18S20_0_ADDRESS "[40,174,159,3,0,0,0,1]"
+
+  // Lower sensor, positioned above normal water level
+  #define D_DEVICE_SENSOR_DB18S20_1_NAME    "HeaderTankBottomSecondary"
+  #define D_DEVICE_SENSOR_DB18S20_1_ADDRESS "[40,68,132,149,240,1,60,87]"
+
+  /***********************************
+   * SECTION: Function Template
+  ************************************/
+
+  #define USE_FUNCTION_TEMPLATE
+  DEFINE_PGM_CTR(FUNCTION_TEMPLATE)
+  "{"
+    "\"" D_DEVICENAME "\":{"
+      "\"" D_MODULE__SENSORS__DB18S20__CTR "\":["
+        "\"" D_DEVICE_SENSOR_DB18S20_0_NAME "\","
+        "\"" D_DEVICE_SENSOR_DB18S20_1_NAME "\""
+      "]"
+    "},"
+    "\"" D_SENSORADDRESS "\":{"
+      "\"" D_MODULE__SENSORS__DB18S20__CTR "\":{"
+        "\"" D_DEVICE_SENSOR_DB18S20_0_NAME "\":" D_DEVICE_SENSOR_DB18S20_0_ADDRESS ","
+        "\"" D_DEVICE_SENSOR_DB18S20_1_NAME "\":" D_DEVICE_SENSOR_DB18S20_1_ADDRESS
+      "}"
+    "},"
+    "\"" D_MODULE__NETWORK__MQTT__CTR "\":{"
+      "\"UpdateSeconds\":{"
+        "\"IfChanged\":2,"
+        "\"TelePeriod\":5,"
+        "\"ConfigPeriod\":120"
+      "},"
+      "\"" D_REALTIME_SLOWDOWN "\":0"
+    "}"
+  "}";
+
+#endif
+
+
+
 
 
 
