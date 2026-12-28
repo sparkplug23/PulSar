@@ -46,7 +46,7 @@
 // #define DEVICE_XMAS26__MEADOWS__REDBOARD_SPLITTING_NEW_REELS
 // green window tree - maybe place behind curtain to see outside? or, in the window upstairs! no, would need matching.
 // #define DEVICE_XMAS26__OFFICE__HUB75E_1D_TESTER
-#define DEVICE_XMAS26__OFFICE__HUB75E_2D_TESTER
+// #define DEVICE_XMAS26__OFFICE__HUB75E_2D_TESTER
 
 
 /**************************************************************************************************************************************************
