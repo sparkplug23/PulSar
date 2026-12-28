@@ -26,7 +26,7 @@
 
 #if !(defined(WLED_DISABLE_PARTICLESYSTEM2D) && defined(WLED_DISABLE_PARTICLESYSTEM1D))
   #include "ParticleSystem.h" // include particle system code only if at least one system is enabled
-  #ifdef WLED_DISABLE_PARTICLESYSTEM2D
+  #ifdef WLED_DISABLE_PART ICLESYSTEM2D
     #define WLED_PS_DONT_REPLACE_2D_FX
   #endif
   #ifdef WLED_DISABLE_PARTICLESYSTEM1D
