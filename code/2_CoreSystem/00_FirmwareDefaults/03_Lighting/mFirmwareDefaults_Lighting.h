@@ -938,6 +938,18 @@
 #endif
 
 
+/**
+ * Presets support automatic segment layout changes.
+ */
+
+
+#if defined(ENABLE_FEATURE_LIGHTING__CORE__PRESETS) && !defined(ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS)
+
+  #define ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
+
+#endif
+
+
 
 /**
  * 2D audio effects can only exist when both parent capabilities exist.
