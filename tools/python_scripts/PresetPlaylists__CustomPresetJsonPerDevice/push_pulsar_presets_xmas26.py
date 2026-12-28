@@ -31,8 +31,8 @@ device_presets = [
 
     # MEADOWS
     # [True, "192.168.2.133", "MeadowsFrontTree"], 
-    [True, "192.168.2.8",                                     "MeadowsFrontTreeTester"], # 1DTESTER =  also push to 1d tester on desk, so I can see what outside is doing
-    # [True, "192.168.2.11",  "MeadowsSideTree"],
+    # [True, "192.168.2.8",                                     "MeadowsFrontTreeTester"], # 1DTESTER =  also push to 1d tester on desk, so I can see what outside is doing
+    [True, "192.168.2.11",  "MeadowsSideTree"],
     [True, "192.168.2.76",                                     "MeadowsSideTreeTester"], # 1DTESTER =  also push to 1d tester on desk, so I can see what outside is doing
     # [True, "192.168.2.56",  "MeadowsIcicles"],
     # [True, "192.168.2.15",  "MeadowsWreath"],
