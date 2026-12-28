@@ -1769,7 +1769,7 @@ static const char PM_EFFECT_DESCRI__ROTATING_PALETTE[] PROGMEM =
  **********************************************************************************************************************************************************************************/
 void mAnimatorLight::EffectAnim__Stepping_Palette()
 {
-  const uint16_t segment_length = SEGMENT.length();
+  const uint16_t segment_length = SEGLEN;
 
   if (segment_length == 0) return;
   if (SEGMENT.palette_loaded == nullptr) return;
