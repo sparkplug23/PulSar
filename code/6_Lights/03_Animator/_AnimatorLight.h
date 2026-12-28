@@ -19,6 +19,8 @@
 
 #include "dynarray.h"
 
+#define ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS // after xmas26, will be merged as intergrated code. 
+
 // #define ENABLE_FEATURE_PLAYLIST__DEBUG_MESSAGES
 #define ENABLE_DEBUGFEATURE_LIGHTING__PIXEL_OUT_OF_BOUNDS
 
