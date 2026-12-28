@@ -5017,6 +5017,9 @@ uint16_t mAnimatorLight::Segment::virtualLength() const {
       case M12_pBar:
         vLen = vH;
         break;
+      case M12_pColumn:
+        vLen = vW;
+        break;
       case M12_pCorner:
         vLen = max(vW,vH); // get the longest dimension
         break;
@@ -5062,6 +5065,8 @@ uint16_t mAnimatorLight::Segment::virtualLength() const {
     {
       case M12_pBar:
         return vH;
+      case M12_pColumn:
+        return vW;
 
       case M12_pCorner:
         return max(vW, vH);
@@ -5300,6 +5305,10 @@ uint32_t WLED_O2_ATTR mAnimatorLight::Segment::getPixelColor(int i) const
       case M12_Pixels_ColumnMajor:
         x = i / vH;
         y = i % vH;
+        break;
+      case M12_pColumn:
+        x = i;
+        y = 0;
         break;
       case M12_pBar:
         if (vStrip > 0) { x = vStrip - 1; y = vH - i - 1; }
@@ -6842,6 +6851,10 @@ void WLED_O2_ATTR mAnimatorLight::Segment::setPixelColor(int i, uint32_t col, bo
 
       case M12_Pixels_ColumnMajor:
         setPixelColorRaw(XY(i / vH, i % vH), col);
+        break;
+
+      case M12_pColumn:
+        for (int y = 0; y < vH; y++) setPixelColorRaw(XY(i, y), col);
         break;
 
       case M12_pBar:
