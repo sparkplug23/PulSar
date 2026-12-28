@@ -21,6 +21,7 @@ repo_root = Path(r"U:\GitHub\PulSar")
 preset_root = repo_root / "notes" / "PresetJsonFiles" / "Christmas2026"
 
 flag_forced_overwrite = True
+flag_backup = False  # Save existing device presets before upload.
 
 # Each row: [enabled, device IP / hostname, preset subdirectory].
 # All preset folders are initialized, even when disabled.
@@ -154,7 +155,8 @@ def initialize_sources():
     for _, _, folder in device_presets:
         source = preset_root / folder / "presets.json"
         source.parent.mkdir(parents=True, exist_ok=True)
-        (source.parent / backup_folder_name).mkdir(exist_ok=True)
+        if flag_backup:
+            (source.parent / backup_folder_name).mkdir(exist_ok=True)
         try:
             with source.open("xb") as f:
                 f.write(b"{}\n")
@@ -300,6 +302,7 @@ def main():
     print(f"Destination: {filesystem_path}")
     print(f"Target devices: {len(targets)}")
     print(f"Forced overwrite: {'ENABLED' if flag_forced_overwrite else 'DISABLED'}")
+    print(f"Backup: {'ENABLED' if flag_backup else 'DISABLED'}")
 
     results = []
 
@@ -312,7 +315,8 @@ def main():
         try:
             endpoint = base + "/edit"
 
-            # Read current file first. Do not overwrite if a backup cannot be made.
+            # Read current file first for validation and identical-file detection.
+            # When backups are enabled, a backup must succeed before overwrite.
             # If the file is genuinely absent, allow first-time installation.
             download_url = endpoint + "?" + urlencode({"download": filesystem_path})
             original = read_existing_presets(endpoint, download_url)
@@ -332,8 +336,9 @@ def main():
                 except (UnicodeError, json.JSONDecodeError) as exc:
                     raise RuntimeError(f"Existing device file is not valid JSON: {exc}") from exc
 
-                backup_path = save_backup(source, original)
-                print(f"Backup: {backup_path} ({len(original)} bytes)")
+                if flag_backup:
+                    backup_path = save_backup(source, original)
+                    print(f"Backup: {backup_path} ({len(original)} bytes)")
 
                 if original == payload:
                     print("Already identical; skipped upload.")
