@@ -9307,10 +9307,10 @@ R"=====(
 #ifdef DEVICE_MEADOWS__ATTIC__HEATING_HEADER_TANK
 
   #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "attic__heating_header_tank"
+    #define DEVICENAME_CTR "attic__heating_header_tank_sec"
   #endif
   #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "Heating Header Tank#Attic"
+    #define DEVICENAME_FRIENDLY_CTR "Heating Header Tank Secondary#Attic"
   #endif
   #ifndef DEVICENAME_DESCRIPTION_CTR
     #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
@@ -9350,11 +9350,11 @@ R"=====(
   ************************************/
 
   // Upper sensor, positioned below overflow pipe
-  #define D_DEVICE_SENSOR_DB18S20_0_NAME    "HeaderTankTop"
+  #define D_DEVICE_SENSOR_DB18S20_0_NAME    "TankTopSecondary"
   #define D_DEVICE_SENSOR_DB18S20_0_ADDRESS "[40,174,159,3,0,0,0,1]"
 
   // Lower sensor, positioned above normal water level
-  #define D_DEVICE_SENSOR_DB18S20_1_NAME    "HeaderTankBottom"
+  #define D_DEVICE_SENSOR_DB18S20_1_NAME    "TankBottomSecondary"
   #define D_DEVICE_SENSOR_DB18S20_1_ADDRESS "[40,68,132,149,240,1,60,87]"
 
   /***********************************
@@ -9395,10 +9395,10 @@ R"=====(
 #ifdef DEVICE_MEADOWS__ATTIC__HEATING_HEADER_TANK_MONITOR
 
   #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "attic__heating_header_tank"
+    #define DEVICENAME_CTR "attic__heating_header_tank_pri"
   #endif
   #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "Heating Header Tank#Attic"
+    #define DEVICENAME_FRIENDLY_CTR "Heating Header Tank Primary#Attic"
   #endif
   #ifndef DEVICENAME_DESCRIPTION_CTR
     #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
@@ -9455,11 +9455,11 @@ R"=====(
   ************************************/
 
   // Upper sensor, positioned below overflow pipe
-  #define D_DEVICE_SENSOR_DB18S20_0_NAME    "HeaderTankTop1"
+  #define D_DEVICE_SENSOR_DB18S20_0_NAME    "TankTopPrimary"
   #define D_DEVICE_SENSOR_DB18S20_0_ADDRESS "[40,81,243,191,0,0,0,228]"
 
   // Lower sensor, positioned above normal water level
-  #define D_DEVICE_SENSOR_DB18S20_1_NAME    "HeaderTankBottom1"
+  #define D_DEVICE_SENSOR_DB18S20_1_NAME    "TankBottomPrimary"
   #define D_DEVICE_SENSOR_DB18S20_1_ADDRESS "[40,233,60,189,0,0,0,8]"
 
   /***********************************
@@ -9474,8 +9474,8 @@ R"=====(
         "\"" D_DEVICE_SENSOR_DB18S20_0_NAME "\","
         "\"" D_DEVICE_SENSOR_DB18S20_1_NAME "\""
       "],"
-      "\"" D_MODULE__SENSORS__TOF_VL53L0X__CTR "\":["
-        "\"" "RadiatorHeaderTank" "\""
+      "\"" D_MODULE__SENSORS__TOF_VL53L1X__CTR "\":["
+        "\"" "TankHeight" "\""
       "]"
     "},"
     "\"" D_SENSORADDRESS "\":{"
