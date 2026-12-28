@@ -8,6 +8,22 @@
  *  ** This list should track the ini file
 \*********************************************************************************************/
 
+/**********************************************************************************************************************
+ * PulSar 2027 - Lighting Testbed Categories
+ *
+ * The primary development objective determines the category, not the output hardware.
+ *
+ * #  | Category             | Development focus                                                                       | Subcategories / examples
+ * ---+----------------------+-----------------------------------------------------------------------------------------+----------------------------------------------------
+ * 01 | Animation Engine     | Effects, transitions, blending, playlists, rendering performance and memory management  | High pixel count 1D testers, multi-segment effects
+ * 02 | Data Buses           | Physical output drivers, communication, timing and electrical performance               | Serial Pixel, HUB75, Analog
+ * 03 | Matrix Displays      | Regular matrix geometry, segment layouts, 2D effects and particle systems               | 8x32, 32x8, 16x16, HUB75
+ * 04 | Pixel Mapping        | Irregular physical geometry, logical-to-physical mapping and camera-assisted 3D mapping | ConeH, ConeV, village windows, irregular matrices
+ * 05 | Specialised Displays | Application-specific lighting arrangements                                              | Seven-segment clocks, indicators, progress displays
+ * 06 | Colour Testing       | Gamma, palettes, colour accuracy, brightness and colour temperature                     | RGB, RGBW, RGBCCT comparisons
+ * 07 | Mega Trees           | Dedicated large-scale tree development, spatial effects and external sequencing         | Garden mega tree, xLights integration
+ **********************************************************************************************************************/
+
 #include "2_CoreSystem/mGlobalMacros.h"
 #include "2_CoreSystem/11_Languages/mLanguageDefault.h"
 
