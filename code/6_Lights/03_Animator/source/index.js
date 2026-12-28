@@ -1135,6 +1135,7 @@ function populateSegments(s)
 							`<option value="4" ${inst.m12==4?' selected':''}>Pinwheel</option>`+
 							`<option value="5" ${inst.m12==5?' selected':''}>Column-major Pixels</option>`+
 							`<option value="6" ${inst.m12==6?' selected':''}>Columns</option>`+
+							`<option value="7" ${inst.m12==7?' selected':''}>Rows</option>`+
 						`</select></div>`+
 					`</div>`;
 		let sndSim = `<div data-snd="si" class="lbl-s hide">Sound sim<br>`+
