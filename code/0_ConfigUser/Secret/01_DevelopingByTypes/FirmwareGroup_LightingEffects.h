@@ -6223,7 +6223,7 @@
       {
         "Name":"HUB75 P2.0 Icicles",
         "BusType":"HUB75E",
-        "ColourOrder":"GBR",
+        "ColourOrder":"BGR",
         "Start":0,
         "Length":8192
       }
@@ -6272,7 +6272,7 @@
       {
         "Name":"HUB75 P2.0 Icicles",
         "BusType":"HUB75E",
-        "ColourOrder":"GBR",
+        "ColourOrder":"BGR",
         "Start":0,
         "Length":8192
       }
