@@ -1,0 +1,393 @@
+{
+  "schema_version": 1,
+  "dataset_name": "PulSar lighting power calibration",
+  "created_date": "2026-12-29",
+  "last_updated_date": "2026-12-29",
+  "purpose": "Append actual bench measurements over time. Generate device-specific ESP32 power profiles later, without overwriting raw observations.",
+  "units": {
+    "voltage": "V",
+    "current": "mA",
+    "power": "W",
+    "channel_value": "0-255",
+    "brightness": "percent",
+    "temperature": "degC"
+  },
+  "rules": [
+    "Keep raw observed current; do not subtract idle or normalize in the measurement records.",
+    "Use null for missing or unknown data, never zero unless a value of zero was actually measured.",
+    "Normalize addressable pixel measurements to 100 pixels only in a derived calibration step; retain actual test pixel count.",
+    "Normalize HUB75 measurements per complete physical panel, including the panel's onboard circuitry, not per 100 pixels.",
+    "Record panel resolution, pitch, physical driver/row chip markings and scan ratio individually; record firmware driver settings separately.",
+    "Record a separate session for a different specimen, supply voltage, panel chip/configuration, instrument, or measurement boundary.",
+    "Keep repeat readings as new rows with a timestamp or sequence number; do not silently replace prior readings.",
+    "RGB white is all RGB channels on, distinct from a dedicated white LED channel."
+  ],
+  "hardware": [
+    {
+      "id": "pebble_12v_rgb",
+      "name": "Pebble 12V RGB",
+      "type": "addressable_pixels",
+      "rated_voltage_v": 12,
+      "channels": [
+        "R",
+        "G",
+        "B"
+      ],
+      "chip_type": null,
+      "chip_type_confirmed": false,
+      "reference_basis": {
+        "unit": "pixel",
+        "quantity": 100
+      },
+      "specimen_details": {
+        "manufacturer": null,
+        "model": null,
+        "batch": null,
+        "pixel_spacing_mm": null
+      },
+      "notes": []
+    },
+    {
+      "id": "pebble_5v_rgb",
+      "name": "Pebble 5V RGB",
+      "type": "addressable_pixels",
+      "rated_voltage_v": 5,
+      "channels": [
+        "R",
+        "G",
+        "B"
+      ],
+      "chip_type": null,
+      "chip_type_confirmed": false,
+      "reference_basis": {
+        "unit": "pixel",
+        "quantity": 100
+      },
+      "specimen_details": {
+        "manufacturer": null,
+        "model": null,
+        "batch": null,
+        "pixel_spacing_mm": null
+      },
+      "notes": []
+    },
+    {
+      "id": "bullet_12v_rgb",
+      "name": "Bullet 12V RGB",
+      "type": "addressable_pixels",
+      "rated_voltage_v": 12,
+      "channels": [
+        "R",
+        "G",
+        "B"
+      ],
+      "chip_type": "WS2811",
+      "chip_type_confirmed": false,
+      "reference_basis": {
+        "unit": "pixel",
+        "quantity": 100
+      },
+      "specimen_details": {
+        "manufacturer": null,
+        "model": null,
+        "batch": null,
+        "pixel_spacing_mm": null
+      },
+      "notes": []
+    },
+    {
+      "id": "bullet_5v_rgb",
+      "name": "Bullet 5V RGB",
+      "type": "addressable_pixels",
+      "rated_voltage_v": 5,
+      "channels": [
+        "R",
+        "G",
+        "B"
+      ],
+      "chip_type": null,
+      "chip_type_confirmed": false,
+      "reference_basis": {
+        "unit": "pixel",
+        "quantity": 100
+      },
+      "specimen_details": {
+        "manufacturer": null,
+        "model": null,
+        "batch": null,
+        "pixel_spacing_mm": null
+      },
+      "notes": []
+    },
+    {
+      "id": "ws2812_5v_rgb",
+      "name": "WS2812 5V RGB strip",
+      "type": "addressable_pixels",
+      "rated_voltage_v": 5,
+      "channels": [
+        "R",
+        "G",
+        "B"
+      ],
+      "chip_type": "WS2812",
+      "chip_type_confirmed": false,
+      "reference_basis": {
+        "unit": "pixel",
+        "quantity": 100
+      },
+      "specimen_details": {
+        "manufacturer": null,
+        "model": null,
+        "batch": null,
+        "pixel_spacing_mm": null
+      },
+      "notes": []
+    },
+    {
+      "id": "sk6812_5v_rgbw",
+      "name": "SK6812 5V RGBW strip",
+      "type": "addressable_pixels",
+      "rated_voltage_v": 5,
+      "channels": [
+        "R",
+        "G",
+        "B",
+        "W"
+      ],
+      "chip_type": "SK6812",
+      "chip_type_confirmed": false,
+      "reference_basis": {
+        "unit": "pixel",
+        "quantity": 100
+      },
+      "specimen_details": {
+        "manufacturer": null,
+        "model": null,
+        "batch": null,
+        "pixel_spacing_mm": null
+      },
+      "notes": []
+    },
+    {
+      "id": "ws2815_12v_rgb",
+      "name": "WS2815 12V strip (channel type to confirm)",
+      "type": "addressable_pixels",
+      "rated_voltage_v": 12,
+      "channels": null,
+      "chip_type": "WS2815",
+      "chip_type_confirmed": false,
+      "reference_basis": {
+        "unit": "pixel",
+        "quantity": 100
+      },
+      "specimen_details": {
+        "manufacturer": null,
+        "model": null,
+        "batch": null,
+        "pixel_spacing_mm": null
+      },
+      "notes": []
+    },
+    {
+      "id": "hub75_p25_128x64_01",
+      "name": "HUB75E P2.5 128x64 test panel",
+      "type": "hub75_panel",
+      "rated_voltage_v": 5,
+      "channels": [
+        "R",
+        "G",
+        "B"
+      ],
+      "reference_basis": {
+        "unit": "panel",
+        "quantity": 1
+      },
+      "panel": {
+        "width_px": 128,
+        "height_px": 64,
+        "pitch_mm": 2.5,
+        "scan_ratio": "1/32",
+        "physical_width_mm": null,
+        "physical_height_mm": null,
+        "led_driver_chip": null,
+        "row_driver_chip": null,
+        "manufacturer": null,
+        "model": null,
+        "board_revision": null
+      },
+      "notes": [
+        "Physical IC markings must be checked; firmware driver selection is not proof of the physical chip.",
+        "Measure the entire panel including its onboard circuitry."
+      ]
+    },
+    {
+      "id": "hub75_p20_128x64_01",
+      "name": "HUB75E P2.0 128x64 test panel",
+      "type": "hub75_panel",
+      "rated_voltage_v": 5,
+      "channels": [
+        "R",
+        "G",
+        "B"
+      ],
+      "reference_basis": {
+        "unit": "panel",
+        "quantity": 1
+      },
+      "panel": {
+        "width_px": 128,
+        "height_px": 64,
+        "pitch_mm": 2.0,
+        "scan_ratio": null,
+        "physical_width_mm": null,
+        "physical_height_mm": null,
+        "led_driver_chip": null,
+        "row_driver_chip": null,
+        "manufacturer": null,
+        "model": null,
+        "board_revision": null
+      },
+      "notes": [
+        "Dimensions and chip markings to confirm before measurement."
+      ]
+    }
+  ],
+  "test_plan": {
+    "brightness_percent": [
+      0,
+      10,
+      25,
+      50,
+      75,
+      100
+    ],
+    "patterns": {
+      "black": {
+        "R": 0,
+        "G": 0,
+        "B": 0
+      },
+      "red": {
+        "R": 255,
+        "G": 0,
+        "B": 0
+      },
+      "green": {
+        "R": 0,
+        "G": 255,
+        "B": 0
+      },
+      "blue": {
+        "R": 0,
+        "G": 0,
+        "B": 255
+      },
+      "rgb_white": {
+        "R": 255,
+        "G": 255,
+        "B": 255
+      },
+      "white_channel": {
+        "W": 255
+      },
+      "warm_white_channel": {
+        "W1": 255
+      },
+      "cool_white_channel": {
+        "W2": 255
+      },
+      "all_channels": {
+        "description": "All channels physically present set to 255"
+      }
+    },
+    "additional_tests": [
+      "Power on with LEDs black (idle)",
+      "Controller-only idle if measured together with LEDs",
+      "Partial pixel coverage at a fixed brightness",
+      "Repeat warmed-up readings"
+    ]
+  },
+  "measurement_record_template": {
+    "sequence": null,
+    "timestamp": null,
+    "pattern": null,
+    "channel_values": null,
+    "global_brightness_percent": null,
+    "segment_brightness_percent": null,
+    "active_pixels": null,
+    "voltage_v": null,
+    "current_ma": null,
+    "power_w_reported": null,
+    "temperature_c": null,
+    "notes": null
+  },
+  "sessions": [
+    {
+      "id": "hub75_p25_2026-12-29_01",
+      "hardware_id": "hub75_p25_128x64_01",
+      "date": "2026-12-29",
+      "status": "planned",
+      "specimen_id": null,
+      "quantity": {
+        "unit": "panel",
+        "count": 1
+      },
+      "test_pixels": 8192,
+      "measurement_boundary": "panel_only",
+      "measurement_boundary_confirmed": false,
+      "instrument": null,
+      "supply_setpoint_v": 5,
+      "firmware": {
+        "device": "testbed__lgt__hub75__icicles",
+        "option": "FULL_PANEL_AS_2D",
+        "firmware_panel_driver": "ICN2038S",
+        "clock_mhz": 16,
+        "latch_blanking": 1,
+        "clock_phase": false,
+        "gamma_enabled": null,
+        "colour_order": null,
+        "power_limiting_enabled": null,
+        "git_commit": null
+      },
+      "notes": [
+        "Planned initial full-panel calibration. Confirm actual measurement boundary, voltage, panel IC markings and firmware settings when readings arrive."
+      ],
+      "measurements": []
+    }
+  ],
+  "legacy_references": {
+    "source": "PulSar development: code/6_Lights/00_Interface/PowerProfiles.h (original profile design dated 2025-10-10)",
+    "status": "unverified_reference_only",
+    "notes": "The header mixes cited historical laboratory values, rough anchors and placeholders. These entries are not new measurements and must not be used as validated calibration data until the original workbook or test context is recovered.",
+    "observations": [
+      {
+        "hardware_id": "pebble_12v_rgb",
+        "rated_len_px_in_header": 200,
+        "idle_ma_in_header": 49,
+        "single_channel_ma_per_100_in_header": {
+          "R": 865,
+          "G": 865,
+          "B": 865
+        },
+        "source_note": "Header describes idle as a prior lab value; measurement boundary and channel slopes need verification."
+      },
+      {
+        "hardware_id": "bullet_12v_rgb",
+        "rated_len_px_in_header": 100,
+        "idle_ma_in_header": 202,
+        "single_channel_ma_per_100_in_header": {
+          "R": 867,
+          "G": 867,
+          "B": 867
+        },
+        "all_channels_ma_per_100_in_header": 2324,
+        "source_note": "Header refers to earlier idle table and empirical fit; full-on slope marked placeholder. Verify before calibration."
+      }
+    ]
+  },
+  "derived_esp32_profiles": {
+    "status": "not_generated",
+    "profiles": [],
+    "notes": "Create a separate device calibration file after sufficient measured data; keep estimated coefficients and interpolation separate from raw measurements."
+  }
+}
