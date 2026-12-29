@@ -32,9 +32,11 @@ markings in the session metadata. The script does not disable protection or
 change bus geometry.
 
 Each test waits for Enter before sending a command, then waits for a reading.
-Enter a value in mA (e.g. `850` or `850mA`), amps (`0.850A`), or append a
-measured voltage (`0.850A,5.02`). A missing voltage is saved as null. **Bare current readings are mA:** if the
-meter displays 0.239 A, enter `0.239A` or `239mA`, not `0.239`.
+Enter current in amps (e.g. `0.850` or `0.850A`), or append a measured
+voltage (`0.850,5.02`). A missing voltage is saved as null. Explicit mA
+inputs (`850mA`) also work. The draft stores current in `current_ma`. Readings
+from earlier script versions entered as bare amps may have been stored as mA;
+review those separately rather than applying automatic conversions.
 Press Enter to skip the reading, r to resend the test, or q to stop. Values
 are appended to the separate draft immediately, preserving prior draft rows.
 The draft includes the session ID, hardware metadata, device name and raw
