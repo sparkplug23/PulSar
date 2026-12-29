@@ -237,7 +237,7 @@
       "panel": {
         "width_px": 128,
         "height_px": 64,
-        "pitch_mm": 2.0,
+        "pitch_mm": 2,
         "scan_ratio": null,
         "physical_width_mm": null,
         "physical_height_mm": null,
@@ -326,7 +326,7 @@
       "id": "hub75_p25_2026-12-29_01",
       "hardware_id": "hub75_p25_128x64_01",
       "date": "2026-12-29",
-      "status": "in_progress",
+      "status": "complete",
       "specimen_id": null,
       "quantity": {
         "unit": "panel",
@@ -334,7 +334,7 @@
       },
       "test_pixels": 8192,
       "measurement_boundary": "panel_only",
-      "measurement_boundary_confirmed": false,
+      "measurement_boundary_confirmed": true,
       "instrument": null,
       "supply_setpoint_v": 5,
       "firmware": {
@@ -350,12 +350,15 @@
         "git_commit": null
       },
       "notes": [
-        "Planned initial full-panel calibration. Confirm actual measurement boundary, voltage, panel IC markings and firmware settings when readings arrive."
+        "Planned initial full-panel calibration. Confirm actual measurement boundary, voltage, panel IC markings and firmware settings when readings arrive.",
+        "User confirmed panel-only current (ESP32 controller excluded) and 5.00 V supply for the completed run. Voltage recorded from session-level confirmation, not independently sampled at each test point.",
+        "Reviewed import from calibration_drafts/hub75_p25_2026-12-29_01_master_brightness.json: sequences 3–24 only, preserving source sequence and measured currents. Prior invalid/incomplete observations retained separately in excluded_measurements.",
+        "Root MQTT Brightness command used to set actual bus brightness; RGBWC colour channels held at full value, segment opacity 255. Physical IC markings remain unverified; ICN2038S is the configured firmware driver, not a confirmed physical chip."
       ],
       "measurements": [
         {
-          "sequence": 1,
-          "timestamp": "2026-12-29T11:27:09+00:00",
+          "sequence": 3,
+          "timestamp": "2026-12-29T11:58:33+00:00",
           "pattern": "black",
           "channel_values": {
             "R": 0,
@@ -365,15 +368,15 @@
           "global_brightness_percent": 0,
           "segment_brightness_percent": 100,
           "active_pixels": 0,
-          "voltage_v": null,
-          "current_ma": 0.239,
+          "voltage_v": 5,
+          "current_ma": 237,
           "power_w_reported": null,
           "temperature_c": null,
           "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
         },
         {
-          "sequence": 2,
-          "timestamp": "2026-12-29T11:27:48+00:00",
+          "sequence": 4,
+          "timestamp": "2026-12-29T11:58:39+00:00",
           "pattern": "black",
           "channel_values": {
             "R": 0,
@@ -383,11 +386,457 @@
           "global_brightness_percent": 100,
           "segment_brightness_percent": 100,
           "active_pixels": 0,
-          "voltage_v": null,
-          "current_ma": 0.239,
+          "voltage_v": 5,
+          "current_ma": 239,
           "power_w_reported": null,
           "temperature_c": null,
           "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 5,
+          "timestamp": "2026-12-29T11:58:46+00:00",
+          "pattern": "red",
+          "channel_values": {
+            "R": 255,
+            "G": 0,
+            "B": 0
+          },
+          "global_brightness_percent": 10,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 461,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 6,
+          "timestamp": "2026-12-29T11:58:52+00:00",
+          "pattern": "red",
+          "channel_values": {
+            "R": 255,
+            "G": 0,
+            "B": 0
+          },
+          "global_brightness_percent": 25,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 813,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 7,
+          "timestamp": "2026-12-29T11:59:02+00:00",
+          "pattern": "red",
+          "channel_values": {
+            "R": 255,
+            "G": 0,
+            "B": 0
+          },
+          "global_brightness_percent": 50,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 1376,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 8,
+          "timestamp": "2026-12-29T12:00:35+00:00",
+          "pattern": "red",
+          "channel_values": {
+            "R": 255,
+            "G": 0,
+            "B": 0
+          },
+          "global_brightness_percent": 75,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 1905,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 9,
+          "timestamp": "2026-12-29T12:01:06+00:00",
+          "pattern": "red",
+          "channel_values": {
+            "R": 255,
+            "G": 0,
+            "B": 0
+          },
+          "global_brightness_percent": 100,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 2461,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 10,
+          "timestamp": "2026-12-29T12:01:11+00:00",
+          "pattern": "green",
+          "channel_values": {
+            "R": 0,
+            "G": 255,
+            "B": 0
+          },
+          "global_brightness_percent": 10,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 346,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 11,
+          "timestamp": "2026-12-29T12:01:16+00:00",
+          "pattern": "green",
+          "channel_values": {
+            "R": 0,
+            "G": 255,
+            "B": 0
+          },
+          "global_brightness_percent": 25,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 514,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 12,
+          "timestamp": "2026-12-29T12:01:21+00:00",
+          "pattern": "green",
+          "channel_values": {
+            "R": 0,
+            "G": 255,
+            "B": 0
+          },
+          "global_brightness_percent": 50,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 784,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 13,
+          "timestamp": "2026-12-29T12:01:27+00:00",
+          "pattern": "green",
+          "channel_values": {
+            "R": 0,
+            "G": 255,
+            "B": 0
+          },
+          "global_brightness_percent": 75,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 1037,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 14,
+          "timestamp": "2026-12-29T12:01:33+00:00",
+          "pattern": "green",
+          "channel_values": {
+            "R": 0,
+            "G": 255,
+            "B": 0
+          },
+          "global_brightness_percent": 100,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 1305,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 15,
+          "timestamp": "2026-12-29T12:01:37+00:00",
+          "pattern": "blue",
+          "channel_values": {
+            "R": 0,
+            "G": 0,
+            "B": 255
+          },
+          "global_brightness_percent": 10,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 320,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 16,
+          "timestamp": "2026-12-29T12:01:41+00:00",
+          "pattern": "blue",
+          "channel_values": {
+            "R": 0,
+            "G": 0,
+            "B": 255
+          },
+          "global_brightness_percent": 25,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 447,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 17,
+          "timestamp": "2026-12-29T12:01:51+00:00",
+          "pattern": "blue",
+          "channel_values": {
+            "R": 0,
+            "G": 0,
+            "B": 255
+          },
+          "global_brightness_percent": 50,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 650,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 18,
+          "timestamp": "2026-12-29T12:02:02+00:00",
+          "pattern": "blue",
+          "channel_values": {
+            "R": 0,
+            "G": 0,
+            "B": 255
+          },
+          "global_brightness_percent": 75,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 841,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 19,
+          "timestamp": "2026-12-29T12:02:16+00:00",
+          "pattern": "blue",
+          "channel_values": {
+            "R": 0,
+            "G": 0,
+            "B": 255
+          },
+          "global_brightness_percent": 100,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 1043,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 20,
+          "timestamp": "2026-12-29T12:02:33+00:00",
+          "pattern": "rgb_white",
+          "channel_values": {
+            "R": 255,
+            "G": 255,
+            "B": 255
+          },
+          "global_brightness_percent": 10,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 656,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 21,
+          "timestamp": "2026-12-29T12:02:45+00:00",
+          "pattern": "rgb_white",
+          "channel_values": {
+            "R": 255,
+            "G": 255,
+            "B": 255
+          },
+          "global_brightness_percent": 25,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 1294,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 22,
+          "timestamp": "2026-12-29T12:02:58+00:00",
+          "pattern": "rgb_white",
+          "channel_values": {
+            "R": 255,
+            "G": 255,
+            "B": 255
+          },
+          "global_brightness_percent": 50,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 2330,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 23,
+          "timestamp": "2026-12-29T12:03:07+00:00",
+          "pattern": "rgb_white",
+          "channel_values": {
+            "R": 255,
+            "G": 255,
+            "B": 255
+          },
+          "global_brightness_percent": 75,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 3302,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 24,
+          "timestamp": "2026-12-29T12:03:15+00:00",
+          "pattern": "rgb_white",
+          "channel_values": {
+            "R": 255,
+            "G": 255,
+            "B": 255
+          },
+          "global_brightness_percent": 100,
+          "segment_brightness_percent": 100,
+          "active_pixels": 8192,
+          "voltage_v": 5,
+          "current_ma": 4328,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        }
+      ],
+      "excluded_measurements": [
+        {
+          "source": "Earlier master entries from the initial script",
+          "reason": "Entered in amperes but stored as milliamperes; superseded by the complete corrected run. Preserve originals for audit, not calibration.",
+          "measurements": [
+            {
+              "sequence": 1,
+              "timestamp": "2026-12-29T11:27:09+00:00",
+              "pattern": "black",
+              "channel_values": {
+                "R": 0,
+                "G": 0,
+                "B": 0
+              },
+              "global_brightness_percent": 0,
+              "segment_brightness_percent": 100,
+              "active_pixels": 0,
+              "voltage_v": null,
+              "current_ma": 0.239,
+              "power_w_reported": null,
+              "temperature_c": null,
+              "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+            },
+            {
+              "sequence": 2,
+              "timestamp": "2026-12-29T11:27:48+00:00",
+              "pattern": "black",
+              "channel_values": {
+                "R": 0,
+                "G": 0,
+                "B": 0
+              },
+              "global_brightness_percent": 100,
+              "segment_brightness_percent": 100,
+              "active_pixels": 0,
+              "voltage_v": null,
+              "current_ma": 0.239,
+              "power_w_reported": null,
+              "temperature_c": null,
+              "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+            }
+          ]
+        },
+        {
+          "source": "calibration_drafts/hub75_p25_2026-12-29_01_master_brightness.json",
+          "reason": "Incomplete first run; anomalous powered-black current of 2000 mA. Repeat run is internally consistent.",
+          "measurements": [
+            {
+              "sequence": 1,
+              "timestamp": "2026-12-29T11:49:37+00:00",
+              "pattern": "black",
+              "channel_values": {
+                "R": 0,
+                "G": 0,
+                "B": 0
+              },
+              "global_brightness_percent": 0,
+              "segment_brightness_percent": 100,
+              "active_pixels": 0,
+              "voltage_v": null,
+              "current_ma": 237,
+              "power_w_reported": null,
+              "temperature_c": null,
+              "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+            },
+            {
+              "sequence": 2,
+              "timestamp": "2026-12-29T11:49:50+00:00",
+              "pattern": "black",
+              "channel_values": {
+                "R": 0,
+                "G": 0,
+                "B": 0
+              },
+              "global_brightness_percent": 100,
+              "segment_brightness_percent": 100,
+              "active_pixels": 0,
+              "voltage_v": null,
+              "current_ma": 2000,
+              "power_w_reported": null,
+              "temperature_c": null,
+              "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+            }
+          ]
         }
       ]
     }
