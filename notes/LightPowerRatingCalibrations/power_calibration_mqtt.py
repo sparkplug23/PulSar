@@ -11,7 +11,7 @@ import time
 import uuid
 
 # Edit these defaults, or pass them on the command line.
-MQTT_BROKER = os.getenv("PULSAR_MQTT_BROKER", "")
+MQTT_BROKER = os.getenv("192.168.3.70", "")
 MQTT_PORT = 1883
 DEVICE_NAME = "testbed__lgt__hub75__icicles"
 SESSION_ID = "hub75_p25_2026-12-29_01"

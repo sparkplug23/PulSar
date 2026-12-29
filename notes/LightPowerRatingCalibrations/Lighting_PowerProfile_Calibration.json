@@ -326,7 +326,7 @@
       "id": "hub75_p25_2026-12-29_01",
       "hardware_id": "hub75_p25_128x64_01",
       "date": "2026-12-29",
-      "status": "planned",
+      "status": "in_progress",
       "specimen_id": null,
       "quantity": {
         "unit": "panel",
@@ -352,7 +352,44 @@
       "notes": [
         "Planned initial full-panel calibration. Confirm actual measurement boundary, voltage, panel IC markings and firmware settings when readings arrive."
       ],
-      "measurements": []
+      "measurements": [
+        {
+          "sequence": 1,
+          "timestamp": "2026-12-29T11:27:09+00:00",
+          "pattern": "black",
+          "channel_values": {
+            "R": 0,
+            "G": 0,
+            "B": 0
+          },
+          "global_brightness_percent": 0,
+          "segment_brightness_percent": 100,
+          "active_pixels": 0,
+          "voltage_v": null,
+          "current_ma": 0.239,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        },
+        {
+          "sequence": 2,
+          "timestamp": "2026-12-29T11:27:48+00:00",
+          "pattern": "black",
+          "channel_values": {
+            "R": 0,
+            "G": 0,
+            "B": 0
+          },
+          "global_brightness_percent": 100,
+          "segment_brightness_percent": 100,
+          "active_pixels": 0,
+          "voltage_v": null,
+          "current_ma": 0.239,
+          "power_w_reported": null,
+          "temperature_c": null,
+          "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+        }
+      ]
     }
   ],
   "legacy_references": {
