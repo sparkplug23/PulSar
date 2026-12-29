@@ -12,7 +12,7 @@ import time
 import uuid
 
 # Edit these defaults, or pass them on the command line.
-MQTT_BROKER = "192.168.3.70"  # Enter your broker IP or hostname here, or leave blank to be prompted.
+MQTT_BROKER = ""  # Set locally or pass --broker HOST.
 MQTT_PORT = 1883
 DEVICE_NAME = "testbed__lgt__hub75__icicles"
 SESSION_ID = "hub75_p25_2026-12-29_01"
@@ -63,7 +63,7 @@ def build_steps(channels, brightness_levels):
 
 
 def parse_reading(value):
-    """Examples: 850, 0.850A, 850mA, 0.850A,5.02 (optional measured voltage)."""
+    """Examples: 0.850, 0.850A, 850mA, 0.850,5.02 (optional measured voltage)."""
     parts = [p.strip().lower() for p in value.split(",")]
     if len(parts) not in (1, 2) or not parts[0]:
         raise ValueError("Enter current, optionally followed by comma and measured voltage.")
@@ -73,7 +73,7 @@ def parse_reading(value):
     elif raw.endswith("a"):
         current = float(raw[:-1]) * 1000
     else:
-        current = float(raw)
+        current = float(raw) * 1000  # Bare readings are amps; store milliamps.
     voltage = float(parts[1].removesuffix("v")) if len(parts) == 2 else None
     if not math.isfinite(current) or current < 0:
         raise ValueError("Current must be a finite non-negative value.")
@@ -269,7 +269,7 @@ def main():
             sender.publish(command_for(colors, brightness))
             time.sleep(args.settle)
             while True:
-                raw = input("Verify colour/brightness. Enter current (e.g. 239mA or 0.239A; bare numbers = mA), optional ,voltage; Enter=skip, r=repeat, q=quit: ").strip()
+                raw = input("Verify colour/brightness. Enter current in A (e.g. 0.239), optional ,voltage; Enter=skip, r=repeat, q=quit: ").strip()
                 if raw.lower() == "q":
                     return
                 if raw.lower() == "r":
@@ -291,7 +291,7 @@ def main():
                               voltage_v=voltage, current_ma=current,
                               notes=f"Manual reading; MQTT device {args.device}")
                 save_reading(args.dataset, output, session, hardware, args.device, record)
-                print(f"Saved draft reading #{record['sequence']}: {current:g} mA"
+                print(f"Saved draft reading #{record['sequence']}: {current / 1000:g} A"
                       + (f" at {voltage:g} V" if voltage is not None else ""))
                 break
     except KeyboardInterrupt:
