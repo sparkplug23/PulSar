@@ -6,16 +6,18 @@ import json
 import math
 import os
 from pathlib import Path
+import tempfile
 import threading
 import time
 import uuid
 
 # Edit these defaults, or pass them on the command line.
-MQTT_BROKER = os.getenv("192.168.3.70", "")
+MQTT_BROKER = "192.168.3.70"  # Enter your broker IP or hostname here, or leave blank to be prompted.
 MQTT_PORT = 1883
 DEVICE_NAME = "testbed__lgt__hub75__icicles"
 SESSION_ID = "hub75_p25_2026-12-29_01"
 DATASET = Path(__file__).with_name("Lighting_PowerProfile_Calibration.json")
+DRAFTS_DIR = Path(__file__).with_name("calibration_drafts")
 SETTLE_SECONDS = 2.0
 
 
@@ -82,18 +84,61 @@ def parse_reading(value):
     return current, voltage
 
 
-def save_reading(path, session_id, record):
-    # Reload the latest data, retaining previous observations and other sessions.
-    data = json.loads(path.read_text(encoding="utf-8"))
-    session = next(s for s in data["sessions"] if s["id"] == session_id)
-    rows = session["measurements"]
+def protect_master(master, output):
+    # Reject the master itself, including symlink and hard-link aliases.
+    if master.resolve() == output.resolve() or (
+        output.exists() and master.exists() and output.samefile(master)
+    ):
+        raise ValueError("Draft output must be separate from the master calibration JSON.")
+
+
+def load_draft(path, session, hardware, device):
+    if path.exists():
+        draft = json.loads(path.read_text(encoding="utf-8"))
+        if (draft.get("format") != "pulsar_calibration_draft_v1"
+                or draft.get("session_id") != session["id"]
+                or draft.get("hardware_id") != hardware["id"]
+                or draft.get("device") != device
+                or not isinstance(draft.get("measurements"), list)):
+            raise ValueError("Existing output is not a matching calibration draft. Choose another --output.")
+        return draft
+    return {
+        "format": "pulsar_calibration_draft_v1",
+        "status": "awaiting_review",
+        "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "session_id": session["id"],
+        "hardware_id": hardware["id"],
+        "device": device,
+        "session_metadata": {k: v for k, v in session.items() if k != "measurements"},
+        "hardware_metadata": hardware,
+        "measurements": [],
+    }
+
+
+def save_reading(master, output, session, hardware, device, record):
+    protect_master(master, output)
+    # Reload the draft for every reading, preserving repeated observations.
+    draft = load_draft(output, session, hardware, device)
+    rows = draft["measurements"]
     record["sequence"] = max((r.get("sequence") or 0 for r in rows), default=0) + 1
     rows.append(record)
-    session["status"] = "in_progress"
-    data["last_updated_date"] = datetime.now().date().isoformat()
-    temp = path.with_suffix(".json.tmp")
-    temp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(temp, path)
+    draft["last_updated_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    # Atomic replacement of the draft only, never of the master.
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
+                                     prefix=output.name + ".", suffix=".tmp", delete=False) as temp:
+        tmp_path = Path(temp.name)
+        try:
+            json.dump(draft, temp, indent=2, ensure_ascii=False)
+            temp.write("\n")
+        except BaseException:
+            temp.close()
+            tmp_path.unlink(missing_ok=True)
+            raise
+    try:
+        os.replace(tmp_path, output)
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 class MqttSender:
@@ -145,16 +190,17 @@ class MqttSender:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--broker", default=MQTT_BROKER)
+    parser.add_argument("--broker", default=MQTT_BROKER or os.getenv("PULSAR_MQTT_BROKER", ""))
     parser.add_argument("--port", type=int, default=MQTT_PORT)
     parser.add_argument("--device", default=DEVICE_NAME)
     parser.add_argument("--session", default=SESSION_ID)
-    parser.add_argument("--dataset", type=Path, default=DATASET)
+    parser.add_argument("--dataset", type=Path, default=DATASET, help="Read-only master calibration data.")
+    parser.add_argument("--output", type=Path, help="Draft JSON path (default: calibration_drafts/<session>.json).")
     parser.add_argument("--brightness", nargs="+", type=int,
                         help="Override test_plan brightness values (0-100).")
     parser.add_argument("--max-brightness", type=int, default=100)
     parser.add_argument("--settle", type=float, default=SETTLE_SECONDS)
-    parser.add_argument("--resume", action="store_true", help="Skip combinations already measured in this session.")
+    parser.add_argument("--resume", action="store_true", help="Skip combinations already measured in this draft.")
     parser.add_argument("--dry-run", action="store_true", help="Print commands; no MQTT and no file changes.")
     args = parser.parse_args()
     if any(c in args.device for c in "+#/") or not args.device.strip():
@@ -167,6 +213,14 @@ def main():
         parser.error("Unknown session. Available: " + ", ".join(sessions))
     session = sessions[args.session]
     hardware = next(h for h in dataset["hardware"] if h["id"] == session["hardware_id"])
+    if any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for c in session["id"]):
+        parser.error("Session ID must contain only letters, digits, underscores or hyphens.")
+    output = args.output or DRAFTS_DIR / f"{session['id']}.json"
+    try:
+        protect_master(args.dataset, output)
+        draft = load_draft(output, session, hardware, args.device)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
     levels = args.brightness if args.brightness is not None else dataset["test_plan"]["brightness_percent"]
     if any(not 0 <= level <= 100 for level in levels):
         parser.error("Brightness must be 0-100.")
@@ -182,11 +236,13 @@ def main():
                   for name, brightness, colors in steps}.values())
     if args.resume:
         recorded = {(r["pattern"], r["global_brightness_percent"])
-                    for r in session["measurements"] if r.get("current_ma") is not None}
+                    for r in draft["measurements"] if r.get("current_ma") is not None}
         steps = [step for step in steps if (step[0], step[1]) not in recorded]
     topic = f"{args.device}/set/python"
     print(f"Session: {session['id']} | {hardware['name']} | {session['test_pixels']} test pixels")
     print(f"MQTT topic: {topic} | {len(steps)} tests")
+    print(f"Read-only master: {args.dataset}")
+    print(f"Draft output: {output}")
     if args.dry_run:
         for i, (name, level, colors) in enumerate(steps, 1):
             print(f"{i:02d} {name:15s} {level:3d}%  {json.dumps(command_for(colors, level), separators=(',', ':'))}")
@@ -235,8 +291,8 @@ def main():
                               active_pixels=session["test_pixels"] if any(colors.values()) and brightness else 0,
                               voltage_v=voltage, current_ma=current,
                               notes=f"Manual reading; MQTT device {args.device}")
-                save_reading(args.dataset, session["id"], record)
-                print(f"Saved reading #{record['sequence']}: {current:g} mA"
+                save_reading(args.dataset, output, session, hardware, args.device, record)
+                print(f"Saved draft reading #{record['sequence']}: {current:g} mA"
                       + (f" at {voltage:g} V" if voltage is not None else ""))
                 break
     except KeyboardInterrupt:
