@@ -6192,10 +6192,7 @@
   #if defined(DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__FULL_PANEL_AS_2D) && defined(DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__MATCH_ICICLES_AS_PARTIAL_PANEL_AS_2D)
     #error "Select only one HUB75 icicles geometry option"
   #endif
-  #if defined(DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__MATCH_ICICLES_AS_PARTIAL_PANEL_AS_2D)
-    #define HUB75_LOGICAL_WIDTH 100
-    #define HUB75_LOGICAL_HEIGHT 10
-  #elif !defined(DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__FULL_PANEL_AS_2D)
+  #if !defined(DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__MATCH_ICICLES_AS_PARTIAL_PANEL_AS_2D) && !defined(DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__FULL_PANEL_AS_2D)
     #define DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__FULL_PANEL_AS_2D
   #endif
 
@@ -6225,7 +6222,7 @@
   #define USE_LIGHTING_TEMPLATE
   #define USE_LIGHTING_TEMPLATE__OVERRIDE
 
-  #if defined(DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__MATCH_ICICLES_AS_PARTIAL_PANEL_AS_2D)
+  #ifdef DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__MATCH_ICICLES_AS_PARTIAL_PANEL_AS_2D
 
   DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
   R"=====(
@@ -6236,7 +6233,8 @@
         "BusType":"HUB75E",
         "ColourOrder":"BGR",
         "Start":0,
-        "Length":1000
+        "Length":1000,
+        "Width":100
       }
     ],
     "MatrixConfig":[
@@ -6272,7 +6270,9 @@
   }
   )=====";
 
-  #else // Full physical panel (128 x 64)
+  #endif // DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__MATCH_ICICLES_AS_PARTIAL_PANEL_AS_2D
+
+  #ifdef DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__FULL_PANEL_AS_2D
 
   DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
   R"=====(
@@ -6283,7 +6283,8 @@
         "BusType":"HUB75E",
         "ColourOrder":"BGR",
         "Start":0,
-        "Length":8192
+        "Length":8192,
+        "Width":128
       }
     ],
     "MatrixConfig":[
@@ -6319,7 +6320,7 @@
   }
   )=====";
 
-  #endif
+  #endif // DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__FULL_PANEL_AS_2D
 
 
 #endif // DEVICE_TESTBED__LGT__HUB75__ICICLES
