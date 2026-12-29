@@ -25,14 +25,12 @@ def command_for(channels, brightness):
     """Palette 0 = SegColour0; Solid fills the entire existing segment."""
     rgbw = [channels.get(c, 0) for c in ("R", "G", "B", "W")]
     return {
-        "BrightnessRGB": brightness,
-        "BrightnessCCT": brightness if rgbw[3] else 0,
+        # Master brightness updates BusManager; BrightnessRGB only changes the stored value.
+        "Brightness": brightness,
         "Segment0": {
             "ColourPalette": 0,
             "SegColour0": {
                 "RGBWC": rgbw + [0],  # Fifth byte is CCT, not a second white channel.
-                "BrightnessRGB": 100,
-                "BrightnessCCT": 100,
             },
             "Effects": {
                 "Function": "Solid", "ColourType": 4 if "W" in channels else 3,
@@ -95,7 +93,7 @@ def protect_master(master, output):
 def load_draft(path, session, hardware, device):
     if path.exists():
         draft = json.loads(path.read_text(encoding="utf-8"))
-        if (draft.get("format") != "pulsar_calibration_draft_v1"
+        if (draft.get("format") != "pulsar_calibration_draft_v2"
                 or draft.get("session_id") != session["id"]
                 or draft.get("hardware_id") != hardware["id"]
                 or draft.get("device") != device
@@ -103,8 +101,9 @@ def load_draft(path, session, hardware, device):
             raise ValueError("Existing output is not a matching calibration draft. Choose another --output.")
         return draft
     return {
-        "format": "pulsar_calibration_draft_v1",
+        "format": "pulsar_calibration_draft_v2",
         "status": "awaiting_review",
+        "brightness_command": "Brightness",
         "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "session_id": session["id"],
         "hardware_id": hardware["id"],
@@ -195,7 +194,7 @@ def main():
     parser.add_argument("--device", default=DEVICE_NAME)
     parser.add_argument("--session", default=SESSION_ID)
     parser.add_argument("--dataset", type=Path, default=DATASET, help="Read-only master calibration data.")
-    parser.add_argument("--output", type=Path, help="Draft JSON path (default: calibration_drafts/<session>.json).")
+    parser.add_argument("--output", type=Path, help="Draft JSON path (default: calibration_drafts/<session>_master_brightness.json).")
     parser.add_argument("--brightness", nargs="+", type=int,
                         help="Override test_plan brightness values (0-100).")
     parser.add_argument("--max-brightness", type=int, default=100)
@@ -215,7 +214,7 @@ def main():
     hardware = next(h for h in dataset["hardware"] if h["id"] == session["hardware_id"])
     if any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for c in session["id"]):
         parser.error("Session ID must contain only letters, digits, underscores or hyphens.")
-    output = args.output or DRAFTS_DIR / f"{session['id']}.json"
+    output = args.output or DRAFTS_DIR / f"{session['id']}_master_brightness.json"
     try:
         protect_master(args.dataset, output)
         draft = load_draft(output, session, hardware, args.device)
@@ -270,7 +269,7 @@ def main():
             sender.publish(command_for(colors, brightness))
             time.sleep(args.settle)
             while True:
-                raw = input("Verify the displayed colour. Enter current (mA or e.g. 0.85A), optional ,voltage; Enter=skip, r=repeat, q=quit: ").strip()
+                raw = input("Verify colour/brightness. Enter current (e.g. 239mA or 0.239A; bare numbers = mA), optional ,voltage; Enter=skip, r=repeat, q=quit: ").strip()
                 if raw.lower() == "q":
                     return
                 if raw.lower() == "r":
