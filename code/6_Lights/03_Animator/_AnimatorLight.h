@@ -19,7 +19,7 @@
 
 #include "dynarray.h"
 
-#define ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS // after xmas26, will be merged as intergrated code. 
+ // after xmas26, will be merged as intergrated code. 
 
 // #define ENABLE_FEATURE_PLAYLIST__DEBUG_MESSAGES
 #define ENABLE_DEBUGFEATURE_LIGHTING__PIXEL_OUT_OF_BOUNDS
@@ -1184,81 +1184,6 @@ volatile uint16_t presetToSave = PRESET_ID_NONE;
     #endif // ENABLE_FEATURE_LIGHTING__CORE__PRESETS
 
 
-
-    // /******************************************************************************************************************************************************************************
-    // **** Playlists ***************************************************************************************************************************************************************************
-    // ******************************************************************************************************************************************************************************/
-    // #ifdef ENABLE_FEATURE_LIGHTING__CORE__PLAYLISTS
-
-    // typedef struct PlaylistEntry 
-    // {
-    //   uint8_t preset; //ID of the preset to apply, since they can be any order
-    //   uint16_t dur;   //Duration of the entry (in tenths of seconds)
-    //   uint16_t tr;    //Duration of the transition TO this entry (in tenths of seconds)
-    // } ple;
-
-
-    // byte           playlistRepeat = 1;        //how many times to repeat the playlist (0 = infinitely)
-    // byte           playlistEndPreset = 0;     //what preset to apply after playlist end (0 = stay on last preset)
-    // byte           playlistOptions = 0;       //bit 0: shuffle playlist after each iteration. bits 1-7 TBD
-
-    // PlaylistEntry *playlistEntries = nullptr;
-    // byte           playlistLen = 0;               //number of playlist entries
-    // int8_t         playlistIndex = -1;
-    // uint16_t       playlistEntryDur = 0;      //duration of the current entry in tenths of seconds
-    
-    // int16_t currentPlaylist = -1;
-
-    // uint32_t tSaved_playlist_debug = 0;
-
-
-    // void shufflePlaylist();
-    // void unloadPlaylist();
-    // int16_t loadPlaylist(JsonObject playlistObj, byte presetId);
-    // void SubTask_Playlist();
-    // void serializePlaylist(JsonObject sObj);
-
-    // void ScanPresetsFile_GeneratePlaylistIDsFromPSN_2();
-
-    // #ifdef ENABLE_FEATURE_LIGHTING__PRESETS__FILE_METADATA
-    // struct PresetFileMeta {
-    //   bool     enablePsn;     // 0/1: PSN helper enabled
-    //   bool     enablePlaylistTimeLocks; // NEW
-    //   uint8_t  parserVersion; // version of PSN parser logic
-    //   uint32_t lastScanMs;    // last PSN scan duration (ms)
-    // };
-    // bool LoadPresetFileMeta(PresetFileMeta &meta);
-    // bool SavePresetFileMeta(const PresetFileMeta &meta);
-    // bool IsPlaylistTimeLocksEnabled();
-    // static const uint8_t kPresetMetaParserVersion = 2;
-    // // Date Modified: 13Dec25
-    // #ifdef ENABLE_FEATURE_LIGHTING__PLAYLIST_TIMELOCKS
-    // // todStart/todEnd in HHMM (e.g. 1400 = 14:00), 0 => no lock.
-    // // nowHHMM in HHMM form (hour*100 + minute).
-    // static bool playlistEntryAllowedAtTime(int16_t todStart, int16_t todEnd, uint16_t nowHHMM)
-    // {
-    //   // No lock if both are zero
-    //   if (todStart == 0 && todEnd == 0) return true;
-
-    //   // Basic range sanity; treat invalid as unlocked
-    //   if (todStart < 0 || todStart > 2359 || todEnd < 0 || todEnd > 2359) return true;
-
-    //   // Normal case: window does not wrap midnight
-    //   if (todStart <= todEnd) {
-    //     return (nowHHMM >= todStart && nowHHMM < todEnd);
-    //   }
-
-    //   // Wraps midnight: e.g. 2200 -> 0200
-    //   return (nowHHMM >= todStart || nowHHMM < todEnd);
-    // }
-    // uint8_t Playlist_SelectAllowedIndexByTime(JsonObject playlist, uint8_t currentIndex, uint16_t nowHHMM);
-    // #endif
-
-    // #endif
-
-
-    // #endif // ENABLE_FEATURE_LIGHTING__CORE__PLAYLISTS
-
     /******************************************************************************************************************************************************************************
 **** Playlists ***************************************************************************************************************************************************************************
 ******************************************************************************************************************************************************************************/
@@ -1307,10 +1232,7 @@ bool playlistUsesEffects = false;
 
 uint32_t tSaved_playlist_debug = 0;
 
-#ifdef ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
 bool Preset_ApplySegmentLayout(JsonObject preset, bool& layout_changed);
-#endif
-
 
 void shufflePlaylist();
 void unloadPlaylist();
@@ -3734,26 +3656,6 @@ class Segment
       // uint16_t cycle_time__rate_ms = 1000;
     }single_animation_override_turning_off; // ie "oneshot" variables that get checked and executed one time only
 
-    
-
-    // uint16_t groupLength() { return grouping + spacing; }
-    // uint16_t virtualLength()
-    // {
-    //   uint16_t groupLen = groupLength();
-    //   uint16_t vLength = (length() + groupLen - 1) / groupLen;
-    //   if(mirror) vLength = (vLength + 1) /2;  // divide by 2 if mirror, leave at least a signle LED
-
-    //   #ifdef ENABLE_FEATURE_LIGHTING__CORE__PIXEL_DECIMATION
-    //   if(decimate > 1)   // only shrink when factor >= 2. 0 and 1 means no decimation
-    //   {
-    //     vLength = (vLength + decimate - 1) / decimate;
-    //   }
-    //   #endif // ENABLE_FEATURE_LIGHTING__CORE__PIXEL_DECIMATION
-
-    //   return vLength;
-    // }
-    // #define vLength() virtualLength() //tmp fix    
-    // inline static unsigned vWidth()                        { return virtualLength(); }
     
     inline unsigned nrOfVStrips() const {        // returns number of virtual vertical strips in 2D matrix (used to expand 1D effects into 2D)
     #ifdef ENABLE_FEATURE_LIGHTING__2D_MATRIX

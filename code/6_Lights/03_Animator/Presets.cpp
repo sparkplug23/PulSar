@@ -484,7 +484,6 @@ void mAnimatorLight::applyPresetWithFallback(uint16_t index, uint8_t callMode, u
 }
 
 
-#ifdef ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
 
 /**
  * @brief Reconcile the active segment layout with an incoming lighting preset.
@@ -754,7 +753,6 @@ bool mAnimatorLight::Preset_ApplySegmentLayout(
   return true;
 }
 
-#endif // ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
 
 
 /**
@@ -784,10 +782,8 @@ void mAnimatorLight::SubTask_Presets()
 
   bool changePreset = false;
 
-  #ifdef ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
   bool preset_layout_changed = false;
   uint16_t preset_transition_restore_ms = getTransition();
-  #endif
 
 
   uint16_t tmpPreset = presetToApply; // store temporary since deserializeState() may call applyPreset()
@@ -848,8 +844,6 @@ void mAnimatorLight::SubTask_Presets()
     #endif// ENABLE_LOG_LEVEL_INFO
 
 
-    #ifdef ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
-
     if (tkr_mfile->errorFlag == ERR_NONE)
     {
       if (!Preset_ApplySegmentLayout(fdo, preset_layout_changed))
@@ -884,8 +878,6 @@ void mAnimatorLight::SubTask_Presets()
         ALOG_INF(PSTR("Preset Layout: Transition disabled for geometry change"));
       }
     }
-
-    #endif // ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
 
 
     /**
@@ -998,7 +990,6 @@ void mAnimatorLight::SubTask_Presets()
 
   if (changePreset) notify(tmpMode); // force UDP notification
 
-  #ifdef ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
   if (preset_layout_changed)
   {
     for (Segment& seg : segments)
@@ -1008,17 +999,14 @@ void mAnimatorLight::SubTask_Presets()
 
     setTransition(0);
   }
-  #endif
 
   stateUpdated(tmpMode);
 
-  #ifdef ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
   if (preset_layout_changed)
   {
     setTransition(preset_transition_restore_ms);
     trigger();
   }
-  #endif
 
   updateInterfaces(tmpMode);
   
