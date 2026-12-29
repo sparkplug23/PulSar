@@ -6233,8 +6233,7 @@
         "BusType":"HUB75E",
         "ColourOrder":"BGR",
         "Start":0,
-        "Length":1000,
-        "Width":100
+        "Length":8192
       }
     ],
     "MatrixConfig":[
@@ -6283,8 +6282,7 @@
         "BusType":"HUB75E",
         "ColourOrder":"BGR",
         "Start":0,
-        "Length":8192,
-        "Width":128
+        "Length":8192
       }
     ],
     "MatrixConfig":[
