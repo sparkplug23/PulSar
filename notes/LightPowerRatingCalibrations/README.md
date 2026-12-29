@@ -31,7 +31,16 @@ Record any current limiting, gamma settings, measurement boundary and actual IC
 markings in the session metadata. The script does not disable protection or
 change bus geometry.
 
-Each test waits for Enter before sending a command, then waits for a reading.
+Once confirmed at startup, each test publishes automatically, waits for
+settling, then displays one short input prompt, for example (illustrative readings):
+
+```text
+[3/22] RED 10% - Enter current (A): 0.239
+[4/22] RED 25% - Enter current (A): 0.781
+```
+
+A valid reading is saved immediately and advances to the next test. MQTT
+payloads are hidden during normal runs; use `--dry-run` to inspect them.
 Enter current in amps (e.g. `0.850` or `0.850A`), or append a measured
 voltage (`0.850,5.02`). A missing voltage is saved as null. Explicit mA
 inputs (`850mA`) also work. The draft stores current in `current_ma`. Readings
