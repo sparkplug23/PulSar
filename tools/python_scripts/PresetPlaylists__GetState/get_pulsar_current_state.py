@@ -11,17 +11,20 @@ from urllib.request import Request, build_opener, ProxyHandler
 # [Enabled, IP or mDNS hostname, Device Name]
 devices = [
     # OFFICE TESTERS
-    [False, "192.168.2.102", "ConeHTree"],
-    [False, "",              "MeadowsHub75Icicles"],  # IP needed; not yet installed
+    # [False, "192.168.2.102", "ConeHTree"],
+    # [False, "",              "MeadowsHub75Icicles"],  # IP needed; not yet installed
 
     # MEADOWS
-    [False, "192.168.2.133", "MeadowsFrontTree"],
-    # [True,  "192.168.2.11",  "MeadowsSideTree"],
-    [True, "192.168.2.56", "MeadowsIcicles"],
-    [True,  "192.168.2.15",  "MeadowsWreath"],
+    [True, "192.168.2.133", "MeadowsFrontTree"], 
+    # [True, "192.168.2.102",                                     "MeadowsFrontTreeTester"], # 1DTESTER =  also push to 1d tester on desk, so I can see what outside is doing
+    # [True, "192.168.2.11",  "MeadowsSideTree"],
+    # [True, "192.168.2.76",                                     "MeadowsSideTreeTester"], # 1DTESTER =  also push to 1d tester on desk, so I can see what outside is doing
+    # [True, "192.168.2.56",  "MeadowsIcicles"],
+    # [True, "192.168.2.8",                                     "MeadowsIciclesTester"], # 1DTESTER =  also push to 1d tester on desk, so I can see what outside is doing
+    [True, "192.168.2.15",  "MeadowsWreath"],
 
     # WHITEHALL
-    [False, "192.168.0.207", "WhitehallFrontTree"],
+    # [False, "192.168.0.207", "WhitehallFrontTree"],
 ]
 
 include_names = True  # Resolve effect, palette, preset and playlist names
