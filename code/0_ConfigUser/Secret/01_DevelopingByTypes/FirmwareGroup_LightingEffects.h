@@ -6186,8 +6186,7 @@
   ************************************/
 
   #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
-  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_SM16208S
-  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__DRIVER_SHIFTREG
+  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
 
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
   #define ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
@@ -6224,7 +6223,7 @@
       {
         "Name":"HUB75 P2.0 Icicles",
         "BusType":"HUB75E",
-        "ColourOrder":"GBR",
+        "ColourOrder":"BGR",
         "Start":0,
         "Length":8192
       }
@@ -6273,7 +6272,7 @@
       {
         "Name":"HUB75 P2.0 Icicles",
         "BusType":"HUB75E",
-        "ColourOrder":"GBR",
+        "ColourOrder":"BGR",
         "Start":0,
         "Length":8192
       }
