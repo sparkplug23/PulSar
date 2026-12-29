@@ -1223,9 +1223,6 @@ BusHub75Matrix::BusHub75Matrix(const BusConfig &bc) : Bus(bc.type, bc.start, bc.
 
     mxconfig.gpio = {11, 12, 10, 9, 13, 8, 18, 5, 17, 6, 4, 7, 15, 16};
     mxconfig.driver = HUB75_I2S_CFG::ICN2038S;
-    #ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__DRIVER_SHIFTREG
-    mxconfig.driver = HUB75_I2S_CFG::SHIFTREG;
-    #endif
     mxconfig.clkphase = false;
     mxconfig.latch_blanking = 1;
     mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_16M;
