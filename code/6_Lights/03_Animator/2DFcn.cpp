@@ -276,6 +276,28 @@ void mAnimatorLight::setUpMatrix()
     const uint32_t totalLength = getLengthTotal();
     const uint32_t mappingSize = max<uint32_t>(matrixSize, totalLength);
 
+    // A cropped software matrix on a single HUB75 panel still uses the hardware row stride.
+    // Detect it from the existing physical bus geometry, not from device-specific configuration.
+    uint16_t physicalRowStride = 0;
+    #ifdef USE_MODULE_LIGHTS_HUB75
+    if (panel.size() == 1 && BusManager::getNumBusses() == 1)
+    {
+      const Bus *bus = BusManager::getBus(0);
+      const Panel &p = panel[0];
+      uint8_t pins[5] = {0};
+      if (bus && bus->isOk() && bus->getType() == TYPE_HUB75MATRIX_HS &&
+          bus->getStart() == 0 && bus->getPins(pins) == 5 && pins[2] == 1 &&
+          p.xOffset == 0 && p.yOffset == 0 &&
+          (p.vertical ? p.height : p.width) <= pins[0] &&
+          (p.vertical ? p.width : p.height) <= pins[1] &&
+          matrixSize < bus->getLength())
+      {
+        physicalRowStride = pins[0];
+        ALOG_INF(PSTR("Matrix HUB75 crop: logical=%ux%u physical=%ux%u"), static_cast<unsigned>(p.width), static_cast<unsigned>(p.height), static_cast<unsigned>(pins[0]), static_cast<unsigned>(pins[1]));
+      }
+    }
+    #endif
+
     ALOG_INF(PSTR("Matrix bounds panels=%u width=%u height=%u matrixPixels=%u outputPixels=%u"), static_cast<unsigned>(panel.size()), static_cast<unsigned>(Segment::maxWidth), static_cast<unsigned>(Segment::maxHeight), static_cast<unsigned>(matrixSize), static_cast<unsigned>(totalLength));
 
     // safety check
@@ -309,8 +331,9 @@ void mAnimatorLight::setUpMatrix()
       // fill with empty in case we don't fill the entire matrix
       for (uint32_t i = 0; i < matrixSize; i++) customMappingTable[i] = 0xFFFFU;
 
-      // trailing LEDs for ledmap (after matrix) if they exist
-      for (uint32_t i = matrixSize; i < mappingSize; i++) customMappingTable[i] = static_cast<uint16_t>(i);
+      // A HUB75 crop's remaining physical pixels are unused, not a trailing logical strip.
+      // Identity mappings here would alias active crop pixels and overwrite them during show().
+      for (uint32_t i = matrixSize; i < mappingSize; i++) customMappingTable[i] = physicalRowStride ? 0xFFFFU : static_cast<uint16_t>(i);
 
       // we will try to load a "gap" array (a JSON file)
       // the array has to have the same amount of values as mapping array (or larger)
@@ -379,8 +402,9 @@ void mAnimatorLight::setUpMatrix()
 
             if (!gapTable || gapTable[index] > 0)
             {
-              if (pix < totalLength) customMappingTable[index] = static_cast<uint16_t>(pix);
-              else ALOG_ERR(PSTR("Matrix physical overflow panel=%u pixel=%u outputPixels=%u"), static_cast<unsigned>(pan), static_cast<unsigned>(pix), static_cast<unsigned>(totalLength));
+              const uint32_t physicalIndex = physicalRowStride ? static_cast<uint32_t>(j) * physicalRowStride + i : pix;
+              if (physicalIndex < totalLength) customMappingTable[index] = static_cast<uint16_t>(physicalIndex);
+              else ALOG_ERR(PSTR("Matrix physical overflow panel=%u pixel=%u outputPixels=%u"), static_cast<unsigned>(pan), static_cast<unsigned>(physicalIndex), static_cast<unsigned>(totalLength));
             }
 
             if (!gapTable || gapTable[index] >= 0) pix++;
