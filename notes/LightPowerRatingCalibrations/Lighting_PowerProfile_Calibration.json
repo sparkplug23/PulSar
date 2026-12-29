@@ -864,14 +864,15 @@
         "latch_blanking": 1,
         "clock_phase": false,
         "gamma_enabled": null,
-        "colour_order": "BGR",
+        "colour_order": "GBR",
         "power_limiting_enabled": null,
         "git_commit": null
       },
       "notes": [
         "Separate full-panel P2.0 calibration using the existing P2.0 tester's panel selection and colour order. Firmware selection does not confirm physical IC markings. Confirm voltage and measurement boundary once measured.",
         "First ICN2038S attempt flickered; switched to Colorado SM16208S SHIFTREG driver setting for this testbed. Confirm stable operation before accepting measurements.",
-        "Corrected to match the explicit Colorado P2 templates (ICN2038S/BGR). Previous SHIFTREG experiment superseded; verify physical colours and stable operation before calibration."
+        "Corrected to match the explicit Colorado P2 templates (ICN2038S/BGR). Previous SHIFTREG experiment superseded; verify physical colours and stable operation before calibration.",
+        "User observed red and green swapped with BGR on P2.0. Changed to GBR (swaps logical red and green pin assignments while leaving blue unchanged). Retain ICN2038S mode; validate all three physical colours before recording."
       ],
       "measurements": []
     }
