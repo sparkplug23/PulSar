@@ -6174,7 +6174,7 @@
     #define DEVICENAME_CTR "testbed__lgt__hub75__icicles"
   #endif
   #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "HUB75 P2.5 Icicles#Testbed"
+    #define DEVICENAME_FRIENDLY_CTR "HUB75 P2.0 Icicles#Testbed"
   #endif
   #ifndef DEVICENAME_DESCRIPTION_CTR
     #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
@@ -6186,7 +6186,7 @@
   ************************************/
 
   #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
-  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
+  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_SM16208S
 
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
   #define ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
@@ -6221,9 +6221,9 @@
   {
     "BusConfig":[
       {
-        "Name":"HUB75 P2.5 Icicles",
+        "Name":"HUB75 P2.0 Icicles",
         "BusType":"HUB75E",
-        "ColourOrder":"BGR",
+        "ColourOrder":"GBR",
         "Start":0,
         "Length":8192
       }
@@ -6270,9 +6270,9 @@
   {
     "BusConfig":[
       {
-        "Name":"HUB75 P2.5 Icicles",
+        "Name":"HUB75 P2.0 Icicles",
         "BusType":"HUB75E",
-        "ColourOrder":"BGR",
+        "ColourOrder":"GBR",
         "Start":0,
         "Length":8192
       }
