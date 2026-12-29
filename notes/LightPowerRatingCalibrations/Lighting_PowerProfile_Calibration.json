@@ -858,7 +858,7 @@
       "firmware": {
         "device": "testbed__lgt__hub75__icicles",
         "option": "FULL_PANEL_AS_2D",
-        "firmware_panel_driver": "ICN2038S",
+        "firmware_panel_driver": "SHIFTREG",
         "firmware_panel_selection": "SM16208S",
         "clock_mhz": 16,
         "latch_blanking": 1,
@@ -866,10 +866,11 @@
         "gamma_enabled": null,
         "colour_order": "GBR",
         "power_limiting_enabled": null,
-        "git_commit": null
+        "git_commit": "3c383cc6d159b39245701b8e279801fe8340aab7"
       },
       "notes": [
-        "Separate full-panel P2.0 calibration using the existing P2.0 tester's panel selection and colour order. Firmware selection does not confirm physical IC markings. Confirm voltage and measurement boundary once measured."
+        "Separate full-panel P2.0 calibration using the existing P2.0 tester's panel selection and colour order. Firmware selection does not confirm physical IC markings. Confirm voltage and measurement boundary once measured.",
+        "First ICN2038S attempt flickered; switched to Colorado SM16208S SHIFTREG driver setting for this testbed. Confirm stable operation before accepting measurements."
       ],
       "measurements": []
     }
