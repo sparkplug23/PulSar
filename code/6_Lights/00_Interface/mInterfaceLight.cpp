@@ -405,9 +405,6 @@ void mInterfaceLight::Save_Module()
 
         JBI->Add("Start", bus->getStart());
         JBI->Add("Length", bus->getLength());
-        #ifdef USE_MODULE_LIGHTS_HUB75
-        if (bus->getConfiguredWidth()) JBI->Add("Width", bus->getConfiguredWidth());
-        #endif
         JBI->Add_P("BusType", bus->getTypeName());
 
 
@@ -1546,19 +1543,6 @@ AddLog_Array(LOG_LEVEL_INFO, PSTR("pins"), pins, pin_count);
   );
 
 #endif
-
-  #ifdef USE_MODULE_LIGHTS_HUB75
-  if (Bus::isHub75(bus_type) && (jtok = obj["Width"]))
-  {
-    const int32_t width = jtok.getInt();
-    if (width <= 0 || width > 128 || count % width != 0)
-    {
-      ALOG_ERR(PSTR("BusConfig[%d] invalid HUB75 Width/Length"), bus_index);
-      return;
-    }
-    new_config.hub75Width = static_cast<uint16_t>(width);
-  }
-  #endif
 
   if (static_cast<size_t>(bus_index) < busConfigs.size())
   {
