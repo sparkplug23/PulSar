@@ -6174,7 +6174,7 @@
     #define DEVICENAME_CTR "testbed__lgt__hub75__icicles"
   #endif
   #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "HUB75 P2.0 Icicles#Testbed"
+    #define DEVICENAME_FRIENDLY_CTR "HUB75 P2.5 Icicles#Testbed"
   #endif
   #ifndef DEVICENAME_DESCRIPTION_CTR
     #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
@@ -6221,7 +6221,7 @@
   {
     "BusConfig":[
       {
-        "Name":"HUB75 P2.0 Icicles",
+        "Name":"HUB75 P2.5 Icicles",
         "BusType":"HUB75E",
         "ColourOrder":"BGR",
         "Start":0,
@@ -6270,7 +6270,7 @@
   {
     "BusConfig":[
       {
-        "Name":"HUB75 P2.0 Icicles",
+        "Name":"HUB75 P2.5 Icicles",
         "BusType":"HUB75E",
         "ColourOrder":"BGR",
         "Start":0,
