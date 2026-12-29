@@ -1417,16 +1417,18 @@ else {
 
   this->_len = (display->width() * display->height()); // note: this returns correct number of pixels but incorrect dimensions if using virtual display (updated below)
 
-  // A logical crop changes PulSar's exposed length, not the physical HUB75 DMA geometry.
-  #if defined(HUB75_LOGICAL_WIDTH) && defined(HUB75_LOGICAL_HEIGHT)
+  // BusConfig.Width supplies the logical stride; BusConfig.Length supplies the pixel count.
+  // Keep the actual panel and DMA configuration unchanged. Legacy configs without Width use the full panel.
+  if (bc.hub75Width != 0) {
     if (bc.type != TYPE_HUB75MATRIX_HS || mxconfig.chain_length != 1 ||
-        HUB75_LOGICAL_WIDTH <= 0 || HUB75_LOGICAL_HEIGHT <= 0 ||
-        HUB75_LOGICAL_WIDTH > display->width() || HUB75_LOGICAL_HEIGHT > display->height()) {
-      DEBUGBUS_PRINTLN("HUB75 logical dimensions invalid for physical panel");
+        bc.hub75Width > display->width() || bc.count == 0 ||
+        bc.count % bc.hub75Width != 0 || bc.count / bc.hub75Width > display->height()) {
+      DEBUGBUS_PRINTLN("HUB75 BusConfig Width/Length invalid for physical panel");
       return;
     }
-    this->_len = HUB75_LOGICAL_WIDTH * HUB75_LOGICAL_HEIGHT;
-  #endif
+    _configuredWidth = bc.hub75Width;
+    this->_len = bc.count;
+  }
 
   DEBUGBUS_PRINTF("Length: %u\n", _len);
   if (this->_len > MAX_LEDS_NEO) {
@@ -1518,11 +1520,7 @@ else {
   }
 
   if (_valid) {
-    #if defined(HUB75_LOGICAL_WIDTH) && defined(HUB75_LOGICAL_HEIGHT)
-      _panelWidth = HUB75_LOGICAL_WIDTH;
-    #else
-      _panelWidth = virtualDisp ? virtualDisp->width() : display->width();  // cache width - it will never change
-    #endif
+    _panelWidth = _configuredWidth ? _configuredWidth : (virtualDisp ? virtualDisp->width() : display->width());
   }
 
   DEBUGBUS_PRINT(F("MatrixPanel_I2S_DMA "));
@@ -1593,11 +1591,7 @@ void BusHub75Matrix::show(void) {
   if (_ledBuffer) {
     // write out buffered LEDs
     unsigned width = _panelWidth;
-    #if defined(HUB75_LOGICAL_WIDTH) && defined(HUB75_LOGICAL_HEIGHT)
-      unsigned height = _len / width;
-    #else
-      unsigned height = _isVirtual ? virtualDisp->height() : display->height();
-    #endif
+    unsigned height = _configuredWidth ? _len / width : (_isVirtual ? virtualDisp->height() : display->height());
 
     //while(!previousBufferFree) delay(1);   // experimental - Wait before we allow any writing to the buffer. Stop flicker.
     size_t pix = 0; // running pixel index
@@ -1642,6 +1636,7 @@ void BusHub75Matrix::cleanup() {
   _valid = false;
   delay(30); // give some time to finish DMA
   _panelWidth = 0;
+  _configuredWidth = 0;
   deallocatePins();
   DEBUGBUS_PRINTLN(F("HUB75 output ended."));
   #ifndef CONFIG_IDF_TARGET_ESP32S3 // on ESP32-S3 deleting display/virtualDisp does not work and leads to crash (DMA issues), request reboot from user instead
