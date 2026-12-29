@@ -253,6 +253,9 @@ class Bus {
     virtual uint32_t getPixelColor(uint32_t pix) const         { return 0; }
     virtual uint8_t  getPins(uint8_t* pinArray = nullptr) const { return 0; }
     virtual uint16_t getLength() const                         { return isOk() ? _len : 0; }
+    #ifdef USE_MODULE_LIGHTS_HUB75
+    virtual uint16_t getConfiguredWidth() const                 { return 0; }
+    #endif
     virtual uint8_t  getColorOrder() const                     { return COL_ORDER_RGB; }
     virtual uint8_t  skippedLeds() const                       { return 0; }
     virtual uint16_t getFrequency() const                      { return 0U; }
@@ -379,6 +382,9 @@ struct BusConfig
 {
   uint8_t type;
   uint16_t count;
+  #ifdef USE_MODULE_LIGHTS_HUB75
+  uint16_t hub75Width = 0; // optional logical row width; 0 retains full physical panel
+  #endif
   uint16_t start;
   uint8_t colorOrder;
   bool reversed;
@@ -667,12 +673,14 @@ class BusHub75Matrix : public Bus {
     }
 
     static std::vector<LEDType> getLEDTypes(void);
+    uint16_t getConfiguredWidth() const override { return _configuredWidth; }
 
   private:
     MatrixPanel_I2S_DMA *display = nullptr;
     VirtualMatrixPanel  *virtualDisp = nullptr;
     HUB75_I2S_CFG mxconfig;
     unsigned _panelWidth = 0;
+    uint16_t _configuredWidth = 0;
     uint8_t _rows = 1; // panels per row
     uint8_t _cols = 1; // panels per column
     bool _isVirtual = false; // note: this is not strictly needed but there are padding bytes here anyway
