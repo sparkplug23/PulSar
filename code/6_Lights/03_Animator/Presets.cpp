@@ -820,21 +820,12 @@ void mAnimatorLight::SubTask_Presets()
   else
   #endif
   { 
-
-
     tkr_mfile->errorFlag = tkr_mfile->readObjectFromFileUsingId(filename, tmpPreset, tkr_jsona->pDoc) ? ERR_NONE : ERR_FS_PLOAD;
-
   } 
-
-  
 
   fdo = tkr_jsona->pDoc->as<JsonObject>();
 
-  
-
   // ALOG_HGL(PSTR("mAnimatorLight::SubTask_Presets is now being read as gDoc and not compatable with my command structure"));
-
-  // delay(4000);
 
   /**
    * @brief Run through my command structure.
@@ -842,8 +833,6 @@ void mAnimatorLight::SubTask_Presets()
    */
   if(data_buffer.requestLock(GetModuleUniqueID()))
   {
-
-
 
     data_buffer.ClearSoft();
 
@@ -853,8 +842,7 @@ void mAnimatorLight::SubTask_Presets()
     LoggingLevels level = LOG_LEVEL_INFO;
     #ifdef ENABLE_DEVFEATURE_SHOW_INCOMING_MQTT_COMMANDS
     level = LOG_LEVEL_DEV_TEST;
-    #endif
-    
+    #endif    
     #ifdef ENABLE_LOG_LEVEL_INFO
     AddLog(level, PSTR(D_LOG_LIGHT "My parser payload [len:%d] %s"), data_buffer.payload.length_used,data_buffer.payload.ctr);
     #endif// ENABLE_LOG_LEVEL_INFO
@@ -943,8 +931,7 @@ void mAnimatorLight::SubTask_Presets()
         segments_captured++;
       }
 
-      ALOG_INF(PSTR("Preset Transition: preset=%u duration=%u ms segments=%u"),
-              tmpPreset, transition_ms, segments_captured);
+      ALOG_INF(PSTR("Preset Transition: preset=%u duration=%u ms segments=%u"), tmpPreset, transition_ms, segments_captured);
     }
 
     tkr->Tasker_Interface(TASK_JSON_COMMAND_ID);
@@ -957,7 +944,6 @@ void mAnimatorLight::SubTask_Presets()
   //HTTP API commands
   const char* httpwin = fdo["win"];
   if (httpwin) { 
-
 
     String apireq = "win"; // reduce flash string usage
     apireq += F("&IN&"); // internal call
