@@ -1417,19 +1417,6 @@ else {
 
   this->_len = (display->width() * display->height()); // note: this returns correct number of pixels but incorrect dimensions if using virtual display (updated below)
 
-  // BusConfig.Width supplies the logical stride; BusConfig.Length supplies the pixel count.
-  // Keep the actual panel and DMA configuration unchanged. Legacy configs without Width use the full panel.
-  if (bc.hub75Width != 0) {
-    if (bc.type != TYPE_HUB75MATRIX_HS || mxconfig.chain_length != 1 ||
-        bc.hub75Width > display->width() || bc.count == 0 ||
-        bc.count % bc.hub75Width != 0 || bc.count / bc.hub75Width > display->height()) {
-      DEBUGBUS_PRINTLN("HUB75 BusConfig Width/Length invalid for physical panel");
-      return;
-    }
-    _configuredWidth = bc.hub75Width;
-    this->_len = bc.count;
-  }
-
   DEBUGBUS_PRINTF("Length: %u\n", _len);
   if (this->_len > MAX_LEDS_NEO) {
     DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA Too many LEDS - playing safe");
@@ -1520,7 +1507,7 @@ else {
   }
 
   if (_valid) {
-    _panelWidth = _configuredWidth ? _configuredWidth : (virtualDisp ? virtualDisp->width() : display->width());
+    _panelWidth = virtualDisp ? virtualDisp->width() : display->width();  // cache width - it will never change
   }
 
   DEBUGBUS_PRINT(F("MatrixPanel_I2S_DMA "));
@@ -1590,8 +1577,8 @@ void BusHub75Matrix::show(void) {
   if (!_valid) return;
   if (_ledBuffer) {
     // write out buffered LEDs
+    unsigned height = _isVirtual ? virtualDisp->height() : display->height();
     unsigned width = _panelWidth;
-    unsigned height = _configuredWidth ? _len / width : (_isVirtual ? virtualDisp->height() : display->height());
 
     //while(!previousBufferFree) delay(1);   // experimental - Wait before we allow any writing to the buffer. Stop flicker.
     size_t pix = 0; // running pixel index
@@ -1636,7 +1623,6 @@ void BusHub75Matrix::cleanup() {
   _valid = false;
   delay(30); // give some time to finish DMA
   _panelWidth = 0;
-  _configuredWidth = 0;
   deallocatePins();
   DEBUGBUS_PRINTLN(F("HUB75 output ended."));
   #ifndef CONFIG_IDF_TARGET_ESP32S3 // on ESP32-S3 deleting display/virtualDisp does not work and leads to crash (DMA issues), request reboot from user instead
