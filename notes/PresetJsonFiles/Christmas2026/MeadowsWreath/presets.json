@@ -115,6 +115,7 @@
   "3000":{"n":"Quiet Static","Pal":"Snowy 02","Effects":{"FX":"Static Palette","IX":127,"SX":200,"GP":1,"DC":0,"Reverse":0,"RA":4000,"OP":255},"BrightnessRGB":100,"OneshotTransitionTimeMs":8000},
   "3001":{"n":"Quiet Grouped Static","Pal":"Snowy 02","Effects":{"FX":"Static Palette","IX":20,"SX":200,"DC":0,"RA":4000,"OP":255,"GPB":8},"BrightnessRGB":100,"OneshotTransitionTimeMs":12000},
   "3002":{"n":"Quiet Return to Static","Pal":"Snowy 02","Effects":{"FX":"Static Palette","IX":127,"SX":200,"GP":1,"DC":0,"Reverse":0,"RA":4000,"OP":255},"BrightnessRGB":100,"OneshotTransitionTimeMs":12000},
+  "3003":{"n":"Warm White Static","Pal":"Warm White","Effects":{"FX":"Static Palette","IX":127,"SX":200,"GP":1,"DC":0,"Reverse":0,"RA":4000,"OP":255},"BrightnessRGB":100,"OneshotTransitionTimeMs":8000},
   "20300":{"n":"XMAS Day Meadows Synced","playlist":{"ps":[100,141,101,102,103,104,105,106,107,142,108,109,110,111,104,112,113,144,124,104,140,104],"dur":[100,300,1000,550,200,50,100,300,200,300,200,200,400,100,200,100,200,300,250,100,100,300],"transition":3000,"repeat":0,"end":0,"r":0},"on":true},
   "20301":{"n":"WR24 Quiet","playlist":{"ps":[100,106,103,134,135,100],"dur":[1200,2700,1200,900,900,1200],"transition":8000,"repeat":0,"end":0,"r":0},"on":true},
   "20302":{"n":"WR24 Colours and Motion","playlist":{"ps":[400,401,402,403,404,405,406,407,408,409,410,411,412,413,414,415,416,417],"dur":[200,1000,550,300,300,300,300,300,200,200,400,100,300,200,200,200,250,300],"transition":3000,"repeat":0,"end":0,"r":0},"on":true},
