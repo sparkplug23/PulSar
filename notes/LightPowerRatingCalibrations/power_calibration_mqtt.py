@@ -12,7 +12,7 @@ import time
 import uuid
 
 # Edit these defaults, or pass them on the command line.
-MQTT_BROKER = "192.168.3.70"  # Set locally or pass --broker HOST.
+MQTT_BROKER = ""  # Set locally or pass --broker HOST.
 MQTT_PORT = 1883
 DEVICE_NAME = "testbed__lgt__hub75__icicles"
 SESSION_ID = "hub75_p25_2026-12-29_01"
@@ -173,7 +173,6 @@ class MqttSender:
         if not self.connected.is_set():
             raise RuntimeError("MQTT broker connection lost.")
         payload = json.dumps(command, separators=(",", ":"))
-        print(f"TX {self.topic}\n{payload}")
         info = self.client.publish(self.topic, payload, qos=1, retain=False)
         if info.rc != self.mqtt.MQTT_ERR_SUCCESS:
             raise RuntimeError(f"MQTT publish failed: {info.rc}")
@@ -252,24 +251,19 @@ def main():
     broker = args.broker or input("MQTT broker IP/hostname: ").strip()
     if not broker:
         parser.error("MQTT broker is required.")
-    print("Use the intended test device only. Confirm one active segment covers the entire test sample,")
-    print("no playlist/standby or external automation is changing it, and the supply/current limit is suitable.")
-    print(f"Highest requested brightness: {args.max_brightness}%. Measurement boundary: {session['measurement_boundary']}.")
-    print("The script changes the lighting state and sends black/zero brightness on exit; it does not restore the prior effect.")
-    if input(f"Send test commands to {args.device}? [y/N] ").strip().lower() != "y":
+    print(f"Max {args.max_brightness}%: check test device, segment coverage, automation and supply limit.")
+    print("Enter to skip | r to repeat | q to quit | optional A,V | exits black.")
+    if input(f"Start {args.device}? [y/N] ").strip().lower() != "y":
         return
     sender = MqttSender(broker, args.port, args.device)
     off = command_for({}, 0)
     try:
         sender.publish(off)
         for index, (name, brightness, colors) in enumerate(steps, 1):
-            print(f"\n[{index}/{len(steps)}] {name.upper()} at {brightness}%")
-            if input("Press Enter to apply this test, or q to stop: ").strip().lower() == "q":
-                break
             sender.publish(command_for(colors, brightness))
             time.sleep(args.settle)
             while True:
-                raw = input("Verify colour/brightness. Enter current in A (e.g. 0.239), optional ,voltage; Enter=skip, r=repeat, q=quit: ").strip()
+                raw = input(f"[{index}/{len(steps)}] {name.replace('_', ' ').upper()} {brightness}% - Enter current (A): ").strip()
                 if raw.lower() == "q":
                     return
                 if raw.lower() == "r":
@@ -291,15 +285,13 @@ def main():
                               voltage_v=voltage, current_ma=current,
                               notes=f"Manual reading; MQTT device {args.device}")
                 save_reading(args.dataset, output, session, hardware, args.device, record)
-                print(f"Saved draft reading #{record['sequence']}: {current / 1000:g} A"
-                      + (f" at {voltage:g} V" if voltage is not None else ""))
                 break
     except KeyboardInterrupt:
         print("\nStopped by user.")
     finally:
         try:
             sender.publish(off)
-            print("Black/zero-brightness command sent. Verify the panel is dark.")
+            print("Done. Verify panel is dark.")
         except Exception as exc:
             print(f"Could not send final black command: {exc}. Turn the lights off manually.")
         finally:
