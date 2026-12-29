@@ -67,6 +67,7 @@
   "3000":{"n":"Quiet Static","Pal":"Snowy 02","Effects":{"FX":"Static Palette","IX":127,"SX":200,"GP":1,"DC":0,"Reverse":0,"RA":4000,"OP":255},"BrightnessRGB":100,"OneshotTransitionTimeMs":8000},
   "3001":{"n":"Quiet Grouped Static","Pal":"Snowy 02","Effects":{"FX":"Static Palette","IX":20,"SX":200,"GP":150,"DC":0,"RA":4000,"OP":255},"BrightnessRGB":100,"OneshotTransitionTimeMs":12000},
   "3002":{"n":"Quiet Return to Static","Pal":"Snowy 02","Effects":{"FX":"Static Palette","IX":127,"SX":200,"GP":1,"DC":0,"Reverse":0,"RA":4000,"OP":255},"BrightnessRGB":100,"OneshotTransitionTimeMs":12000},
+  "3003":{"n":"Warm White Static","Pal":"Warm White","Effects":{"FX":"Static Palette","IX":127,"SX":200,"GP":1,"DC":0,"Reverse":0,"RA":4000,"OP":255},"BrightnessRGB":100,"OneshotTransitionTimeMs":8000},
   "20100":{"n":"2025 N1 Test","playlist":{"ps":[114,112,115,102,103,116,137,119,127,121],"dur":[100,100,200,100,50,200,100,200,200,200],"repeat":0,"end":0,"r":1},"on":true},
   "20200":{"n":"2025 Whitehall N1","playlist":{"ps":[114,112,115,102,103,116,137,114,119,127,121],"dur":[100,100,200,100,50,200,100,50,200,200,200],"repeat":0,"end":0,"r":1},"on":true},
   "20207":{"n":"FT29 Legacy 4","playlist":{"ps":[100,101,102,103,104,105,119,107,108,109,110,111,104,112,113,104],"dur":[100,200,200,200,200,100,300,300,300,200,500,100,300,100,100,100],"repeat":0,"end":0,"r":1},"on":true},
