@@ -54,13 +54,6 @@
 // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__08__ESP32_1CH_NOWEBUI                       // ESP32 - Single Bus - Single Segment - 100 rgb leds -- giveaway
 
 
-//    ;;;;;;;;;;;; ESP32 ;;;;;;;;;;;;;;;;  -- 2D Devices
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_16W16H                  // ESP32 testing 16x16 matrix
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_32X8_VERTICAL                   // ESP32 testing 32x8 matrix // make this the new one
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_8W32H_TALL
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_32W8H_WIDE_WEIGHT_DISPLAY
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_16W16 H
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__22__ESP32_4CH_MATRIX_PYTHON_MANUAL_ROWS        // Using python script for left,centre,right to convert non-equal rows into a ledmap for 2D effects
 
 
 
@@ -87,7 +80,6 @@
 // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__BASE
 
 
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_16W16H_MAPS
 
 
 //-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1036,428 +1028,15 @@
 #endif
 
 
-#ifdef DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_8W32H_TALL
-
-  // Adding here so intelliscense shows it
-  #define FIRMWARE_DEFAULT__MODULE_TEMPLATE__GENERIC_MINIMUM
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D
-  
-  #define USE_LIGHTING_TEMPLATE
-  DEFINE_PGM_CTR(LIGHTING_TEMPLATE) 
-  R"=====(
-  {
-    "BusConfig":[
-      {
-        "Pin":32,
-        "ColourOrder":"GRB",
-        "BusType":"WS2812_RGB",
-        "Start":0,
-        "Length":256
-      }
-    ],
-    "MatrixConfig":[
-      {
-        "Width":8,
-        "Height":32,
-        "BottomStart":1,
-        "RightStart":0,
-        "Vertical":0,
-        "Serpentine":1,
-        "xOffset":0,
-        "yOffset":0
-      }
-    ],
-    "Segment0": {
-      "PixelRange": [
-        0,8,
-        0,32
-      ],
-      "ColourType":3,
-      "ColourPalette":"Orange & Teal",
-      "SegColour0": {
-        "Hue": 180,
-        "Sat": 100,
-        "BrightnessRGB": 10,
-        "BrightnessCCT": 0,
-        "CCT_TempPercentage":0
-      },
-      "SegColour1": {
-        "Hue": 25,
-        "Sat": 100,
-        "BrightnessRGB": 20,
-        "BrightnessCCT": 100,
-        "CCT_TempPercentage":100
-      },
-      "Effects": {
-        "Function":"Matrix",
-        "Speed":6,
-        "Intensity":127,
-        "Decimate":0,
-        "Grouping":1,
-        "RateMs": 5000,
-        "Custom1":163,
-        "Custom2":127,
-        "Custom3":15,
-        "Check1":1,
-        "Check2":0,
-        "Check3":1
-      },
-      "BrightnessRGB": 100,
-      "BrightnessCCT": 0
-    },
-    "BrightnessRGB": 25,
-    "BrightnessCCT": 0
-  }
-  )=====";
-
-#endif // DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_8W32H_TALL
-
-
-#ifdef DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_32W8H_WIDE
-
-
-  
-  #define USE_LIGHTING_TEMPLATE
-  DEFINE_PGM_CTR(LIGHTING_TEMPLATE) 
-  R"=====(
-  {
-    "BusConfig":[
-      {
-        "Pin":13,
-        "ColourOrder":"GRB",
-        "BusType":"WS2812_RGB",
-        "Start":0,
-        "Length":256
-      }
-    ],
-    "MatrixConfig":[
-      {
-        "Width":32,
-        "Height":8,
-        "BottomStart":0,
-        "RightStart":0,
-        "Vertical":1,
-        "Serpentine":1,
-        "xOffset":0,
-        "yOffset":0
-      }
-    ],
-    "Segment0": {
-      "PixelRange": [
-        0,32,
-        0,8
-      ],
-      "ColourType":3,
-      "ColourPalette":"IceCream Floats",
-      "SegColour0": {
-        "Hue": 180,
-        "Sat": 100,
-        "BrightnessRGB": 10,
-        "BrightnessCCT": 0,
-        "CCT_TempPercentage":0
-      },
-      "SegColour1": {
-        "RGBWC":[0,0,0,0,0]
-      },
-      "Effects": {
-        "Function":"Digital Text Clock",
-        "Speed":6,
-        "Intensity":136,
-        "Decimate":0,
-        "Grouping":1,
-        "RateMs": 1000,
-        "Custom1":1,
-        "Custom2":133,
-        "Custom3":19,
-        "Check1":1,
-        "Check2":0,
-        "Check3":1
-      },
-      "BrightnessRGB": 100,
-      "BrightnessCCT": 0
-    },
-    "BrightnessRGB": 13,
-    "BrightnessCCT": 0
-  }
-  )=====";
-
-#endif // DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_32W8H_WIDE
 
 
 
-#ifdef DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_32W8H_WIDE_WEIGHT_DISPLAY
-
-/**
- * @brief 
- * 
- * 
- 
- {
-  "Segment0": {
-    "Name":"Michael", 
-    "CustomPixelData": {
-      "Index": [
-        223, 224, 225, 226, 227, 228, 229, 230, 231,
-        232, 233, 234, 235, 236, 237, 238, 239, 240,
-        241, 242, 243, 244, 245, 246, 247, 248, 249,
-        250, 251, 252, 253, 254, 255
-      ],
-      "RGB": [
-        [255,255,0], [0,255,0], [0,0,255], [255,0,255], [255,255,0],
-        [255,0,0], [0,255,0], [0,0,255], [255,0,255], [255,255,0],
-        [255,0,0], [0,255,0], [0,0,255], [255,0,255], [255,255,0],
-        [255,0,0], [0,255,0], [0,0,255], [255,0,255], [255,255,0],
-        [255,0,0], [0,255,0], [0,0,255], [255,0,255], [255,255,0],
-        [255,0,0], [0,255,0], [0,0,255], [255,0,255], [255,255,0],
-        [255,0,0], [0,255,0], [0,0,255]
-      ]
-    }
-  }
-}
-
- 
- */
-
-  // #define ENABLE_FEATURE_LIGHTING__2D_MATRIX
-
-  #define ENABLE_DEVFEATURE_LIGHT__CUSTOM_PIXEL_DATA
-
-
-  
-  #define USE_LIGHTING_TEMPLATE
-  DEFINE_PGM_CTR(LIGHTING_TEMPLATE) 
-  R"=====(
-  {
-    "BusConfig":[
-      {
-        "Pin":2,
-        "ColourOrder":"GRB",
-        "BusType":"WS2812_RGB",
-        "Start":0,
-        "Length":256
-      }
-    ],
-    "MatrixConfig":[
-      {
-        "Width":32,
-        "Height":8,
-        "BottomStart":0,
-        "RightStart":0,
-        "Vertical":1,
-        "Serpentine":1,
-        "xOffset":0,
-        "yOffset":0
-      }
-    ],
-    "Segment0": {
-      "PixelRange": [
-        0,32,
-        0,8
-      ],
-      "ColourType":3,
-      "ColourPalette":"RGBO",
-      "SegColour0": {
-        "Hue": 180,
-        "Sat": 100,
-        "BrightnessRGB": 10,
-        "BrightnessCCT": 0,
-        "CCT_TempPercentage":0
-      },
-      "SegColour1": {
-        "Hue": 270,
-        "Sat": 100,
-        "BrightnessRGB": 5
-      },
-      "Effects": {
-        "Function":"Scrolling Text with Baseline",
-        "Speed":6,
-        "Intensity":136,
-        "Decimate":0,
-        "Grouping":1,
-        "RateMs": 5000,
-        "Custom1":1,
-        "Custom2":133,
-        "Custom3":19,
-        "Check1":1,
-        "Check2":0,
-        "Check3":1
-      },
-      "BrightnessRGB": 100,
-      "BrightnessCCT": 0
-    },
-    "BrightnessRGB": 25,
-    "BrightnessCCT": 0
-  }
-  )=====";
-
-#endif // DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_32W8H_WIDE_WEIGHT_DISPLAY
-
-#ifdef DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_16W16H
-
-// REmove these, should be in defaults
-#define ENABLE_EFFECT_DESCRIPTIONS
-#define ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
-#define ENABLE_FEATURE_LIGHTING__AUDIO__USERMOD_IMPLEMENTATION
-#define ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
-#define FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D
-// #define ENABLE_DEBUGFEATURE_TRACE__LIGHT__DETAILED_PIXEL_INDEXING
-
-#define ENABLE_DEVFEATURE_LIGHTING__MIRROR_BYTE_PACKED_PALETTES_IN_CRGBPALETTE16
-
-
-#define USE_LIGHTING_TEMPLATE
-  DEFINE_PGM_CTR(LIGHTING_TEMPLATE) 
-  R"=====(
-  {
-    "BusConfig":[
-      {
-        "Pin":13,
-        "ColourOrder":"GRB",
-        "BusType":"WS2812_RGB",
-        "Start":0,
-        "Length":256
-      }
-    ],
-    "MatrixConfig":[
-      {
-        "Width":16,
-        "Height":16,
-        "BottomStart":0,
-        "RightStart":0,
-        "Vertical":1,
-        "Serpentine":1,
-        "xOffset":0,
-        "yOffset":0
-      }
-    ],
-    "Segment0": {
-      "PixelRange": [
-        0,16,
-        0,16
-      ],
-      "ColourPalette":"Rainbow",
-      "PaletteMappingValues":[10,15,20],
-      "SegColour0": {
-        "Hue": 0,
-        "Sat":0,
-        "BrightnessRGB":100
-      },
-      "SegColour1": {
-        "Hue": 120,
-        "Sat":0,
-        "BrightnessRGB":100
-      },
-      "SegColour2": {
-        "Hue": 240,
-        "Sat":100,
-        "BrightnessRGB":100
-      },
-      "Effects": {
-          "Function":"Squared Swirl",
-          "Speed":141,
-          "Intensity":203,
-          "Custom1":255,
-          "Custom2":128,
-          "Custom3":128,
-          "Grouping":1,
-          "Decimate":0,
-          "RateMs": 25
-        },
-      "BrightnessRGB": 100,
-      "BrightnessCCT": 0
-    },
-    "BrightnessRGB": 20,
-    "BrightnessCCT": 0
-  }
-  )=====";
-          // "Function":"Black Hole",
-
-#endif // DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_16W16H
 
 
 
-#ifdef DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_16W16H_MAPS
 
-// For developing gap/map files, and testing 2d over xmas25 with new 12v matrix panel
 
-// REmove these, should be in defaults
-#define ENABLE_EFFECT_DESCRIPTIONS
-#define ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
-#define ENABLE_FEATURE_LIGHTING__AUDIO__USERMOD_IMPLEMENTATION
-#define ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
-#define FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D
-// #define ENABLE_DEBUGFEATURE_TRACE__LIGHT__DETAILED_PIXEL_INDEXING
 
-#define ENABLE_DEVFEATURE_LIGHTING__MIRROR_BYTE_PACKED_PALETTES_IN_CRGBPALETTE16
-
-#define USE_LIGHTING_TEMPLATE
-  DEFINE_PGM_CTR(LIGHTING_TEMPLATE) 
-  R"=====(
-  {
-    "BusConfig":[
-      {
-        "Pin":2,
-        "ColourOrder":"RGB",
-        "BusType":"WS2812_RGB",
-        "Start":0,
-        "Length":256
-      }
-    ],
-    "MatrixConfig":[
-      {
-        "Width":16,
-        "Height":16,
-        "BottomStart":0,
-        "RightStart":0,
-        "Vertical":1,
-        "Serpentine":1,
-        "xOffset":0,
-        "yOffset":0
-      }
-    ],
-    "Segment0": {
-      "PixelRange": [
-        0,16,
-        0,16
-      ],
-      "ColourPalette":"Orange & Teal",
-      "PaletteMappingValues":[10,15,20],
-      "SegColour0": {
-        "Hue": 0,
-        "Sat":0,
-        "BrightnessRGB":100
-      },
-      "SegColour1": {
-        "Hue": 120,
-        "Sat":0,
-        "BrightnessRGB":100
-      },
-      "SegColour2": {
-        "Hue": 240,
-        "Sat":100,
-        "BrightnessRGB":100
-      },
-      "Effects": {
-          "Function":"GEQ",
-          "Speed":141,
-          "Intensity":203,
-          "Custom1":255,
-          "Custom2":128,
-          "Custom3":128,
-          "Grouping":1,
-          "Decimate":0,
-          "RateMs": 25
-        },
-      "BrightnessRGB": 100,
-      "BrightnessCCT": 0
-    },
-    "BrightnessRGB": 5,
-    "BrightnessCCT": 0
-  }
-  )=====";
-          // "Function":"Black Hole",
-
-#endif // DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_16W16H
 
 
 
@@ -4929,6 +4508,193 @@
 
 
 
+
+
+/**********************************************************************************************************************
+ * 03 | MATRIX DISPLAYS - WS2812 5050
+ * Existing physical panel layouts. The INI selects one layout and supplies the device identity.
+ * BusConfig describes the connected strip; MatrixConfig describes the logical geometry.
+ **********************************************************************************************************************/
+
+#ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050
+
+  #define USE_LIGHTING_TEMPLATE
+
+  #ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050__OPTION__16W16H
+    #define ENABLE_EFFECT_DESCRIPTIONS
+    #define ENABLE_DEVFEATURE_LIGHTING__MIRROR_BYTE_PACKED_PALETTES_IN_CRGBPALETTE16
+    DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+    R"=====(
+  {
+    "BusConfig":[
+      {"Pin":13,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":0,"Length":256}
+    ],
+    "MatrixConfig":[
+      {"Width":16,"Height":16,"BottomStart":0,"RightStart":0,"Vertical":1,"Serpentine":1,"xOffset":0,"yOffset":0}
+    ],
+    "Segment0":{
+      "PixelRange":[0,16,0,16],
+      "ColourPalette":"Rainbow",
+      "PaletteMappingValues":[10,15,20],
+      "SegColour0":{"Hue":0,"Sat":0,"BrightnessRGB":100},
+      "SegColour1":{"Hue":120,"Sat":0,"BrightnessRGB":100},
+      "SegColour2":{"Hue":240,"Sat":100,"BrightnessRGB":100},
+      "Effects":{"Function":"Squared Swirl","Speed":141,"Intensity":203,"Custom1":255,"Custom2":128,"Custom3":128,"Grouping":1,"Decimate":0,"RateMs":25},
+      "BrightnessRGB":100,
+      "BrightnessCCT":0
+    },
+    "BrightnessRGB":20,
+    "BrightnessCCT":0
+  }
+    )=====";
+  #endif
+
+  #ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050__OPTION__8W32H_TALL
+    DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+    R"=====(
+  {
+    "BusConfig":[
+      {"Pin":32,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":0,"Length":256}
+    ],
+    "MatrixConfig":[
+      {"Width":8,"Height":32,"BottomStart":1,"RightStart":0,"Vertical":0,"Serpentine":1,"xOffset":0,"yOffset":0}
+    ],
+    "Segment0":{
+      "PixelRange":[0,8,0,32],
+      "ColourType":3,
+      "ColourPalette":"Orange & Teal",
+      "SegColour0":{"Hue":180,"Sat":100,"BrightnessRGB":10,"BrightnessCCT":0,"CCT_TempPercentage":0},
+      "SegColour1":{"Hue":25,"Sat":100,"BrightnessRGB":20,"BrightnessCCT":100,"CCT_TempPercentage":100},
+      "Effects":{"Function":"Matrix","Speed":6,"Intensity":127,"Decimate":0,"Grouping":1,"RateMs":5000,"Custom1":163,"Custom2":127,"Custom3":15,"Check1":1,"Check2":0,"Check3":1},
+      "BrightnessRGB":100,
+      "BrightnessCCT":0
+    },
+    "BrightnessRGB":25,
+    "BrightnessCCT":0
+  }
+    )=====";
+  #endif
+
+  #ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050__OPTION__32W8H_WIDE
+    DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+    R"=====(
+  {
+    "BusConfig":[
+      {"Pin":13,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":0,"Length":256}
+    ],
+    "MatrixConfig":[
+      {"Width":32,"Height":8,"BottomStart":0,"RightStart":0,"Vertical":1,"Serpentine":1,"xOffset":0,"yOffset":0}
+    ],
+    "Segment0":{
+      "PixelRange":[0,32,0,8],
+      "ColourType":3,
+      "ColourPalette":"IceCream Floats",
+      "SegColour0":{"Hue":180,"Sat":100,"BrightnessRGB":10,"BrightnessCCT":0,"CCT_TempPercentage":0},
+      "SegColour1":{"RGBWC":[0,0,0,0,0]},
+      "Effects":{"Function":"Digital Text Clock","Speed":6,"Intensity":136,"Decimate":0,"Grouping":1,"RateMs":1000,"Custom1":1,"Custom2":133,"Custom3":19,"Check1":1,"Check2":0,"Check3":1},
+      "BrightnessRGB":100,
+      "BrightnessCCT":0
+    },
+    "BrightnessRGB":13,
+    "BrightnessCCT":0
+  }
+    )=====";
+  #endif
+
+  #ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050__OPTION__16W16H_MAPS
+    #define ENABLE_EFFECT_DESCRIPTIONS
+    #define ENABLE_DEVFEATURE_LIGHTING__MIRROR_BYTE_PACKED_PALETTES_IN_CRGBPALETTE16
+    DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+    R"=====(
+  {
+    "BusConfig":[
+      {"Pin":2,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":256}
+    ],
+    "MatrixConfig":[
+      {"Width":16,"Height":16,"BottomStart":0,"RightStart":0,"Vertical":1,"Serpentine":1,"xOffset":0,"yOffset":0}
+    ],
+    "Segment0":{
+      "PixelRange":[0,16,0,16],
+      "ColourPalette":"Orange & Teal",
+      "PaletteMappingValues":[10,15,20],
+      "SegColour0":{"Hue":0,"Sat":0,"BrightnessRGB":100},
+      "SegColour1":{"Hue":120,"Sat":0,"BrightnessRGB":100},
+      "SegColour2":{"Hue":240,"Sat":100,"BrightnessRGB":100},
+      "Effects":{"Function":"GEQ","Speed":141,"Intensity":203,"Custom1":255,"Custom2":128,"Custom3":128,"Grouping":1,"Decimate":0,"RateMs":25},
+      "BrightnessRGB":100,
+      "BrightnessCCT":0
+    },
+    "BrightnessRGB":5,
+    "BrightnessCCT":0
+  }
+    )=====";
+  #endif
+
+#endif // DEVICE_TESTBED__LGT__MATRIX__WS2812_5050
+
+
+// Dedicated weight display: custom pixel data overlays the matrix.
+#ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_WEIGHT_DISPLAY
+
+  #define ENABLE_DEVFEATURE_LIGHT__CUSTOM_PIXEL_DATA
+
+/**
+ * @brief 
+ * 
+ * 
+ 
+ {
+  "Segment0": {
+    "Name":"Michael", 
+    "CustomPixelData": {
+      "Index": [
+        223, 224, 225, 226, 227, 228, 229, 230, 231,
+        232, 233, 234, 235, 236, 237, 238, 239, 240,
+        241, 242, 243, 244, 245, 246, 247, 248, 249,
+        250, 251, 252, 253, 254, 255
+      ],
+      "RGB": [
+        [255,255,0], [0,255,0], [0,0,255], [255,0,255], [255,255,0],
+        [255,0,0], [0,255,0], [0,0,255], [255,0,255], [255,255,0],
+        [255,0,0], [0,255,0], [0,0,255], [255,0,255], [255,255,0],
+        [255,0,0], [0,255,0], [0,0,255], [255,0,255], [255,255,0],
+        [255,0,0], [0,255,0], [0,0,255], [255,0,255], [255,255,0],
+        [255,0,0], [0,255,0], [0,0,255], [255,0,255], [255,255,0],
+        [255,0,0], [0,255,0], [0,0,255]
+      ]
+    }
+  }
+}
+
+ 
+ */
+
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {"Pin":2,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":0,"Length":256}
+    ],
+    "MatrixConfig":[
+      {"Width":32,"Height":8,"BottomStart":0,"RightStart":0,"Vertical":1,"Serpentine":1,"xOffset":0,"yOffset":0}
+    ],
+    "Segment0":{
+      "PixelRange":[0,32,0,8],
+      "ColourType":3,
+      "ColourPalette":"RGBO",
+      "SegColour0":{"Hue":180,"Sat":100,"BrightnessRGB":10,"BrightnessCCT":0,"CCT_TempPercentage":0},
+      "SegColour1":{"Hue":270,"Sat":100,"BrightnessRGB":5},
+      "Effects":{"Function":"Scrolling Text with Baseline","Speed":6,"Intensity":136,"Decimate":0,"Grouping":1,"RateMs":5000,"Custom1":1,"Custom2":133,"Custom3":19,"Check1":1,"Check2":0,"Check3":1},
+      "BrightnessRGB":100,
+      "BrightnessCCT":0
+    },
+    "BrightnessRGB":25,
+    "BrightnessCCT":0
+  }
+  )=====";
+
+#endif // DEVICE_TESTBED__LGT__MATRIX__WS2812_WEIGHT_DISPLAY
 
 
 /**********************************************************************************************************************
