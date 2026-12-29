@@ -18,6 +18,7 @@
 #include "01_DevelopingByTypes/FirmwareGroup_CellularDatalinks.h"
 #include "01_DevelopingByTypes/FirmwareGroup_HVAC.h"
 #include "01_DevelopingByTypes/FirmwareGroup_LightingEffects.h"
+#include "01_DevelopingByTypes/FirmwareGroup_LightingChipsets.h"
 #include "01_DevelopingByTypes/FirmwareGroup_MotionDetectors.h"
 #include "01_DevelopingByTypes/FirmwareGroup_PZEM.h"
 
