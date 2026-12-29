@@ -48,19 +48,20 @@
 // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_8CH_RGB                      // 8CH  parallel (100 x8)             
 // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_16CH_RGB                     // 16CH parallel (100 x16)      
 // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_4CH_RGB_VARIED_DIGITAL_BUS       // Varied strings (ws2812, sk6812)
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_RING
+erase as no longer needed // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_RING
 // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__06__ESP32_1CH_WS2805_3X                     // new RGBCCT 3X 12V pixels
 // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_7SEGMENTCLOCK                 // ESP32 testing 3D printed 7 segment clock
 // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__08__ESP32_1CH_NOWEBUI                       // ESP32 - Single Bus - Single Segment - 100 rgb leds -- giveaway
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_PLAYLISTS                     // Presets and Playlists
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__10__ESP32_EFFECTS_SERIAL_RING               // Testing effects on 16 pixel ring, on desk, for serial timing
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_EFFECTS_16SEGMENTS_ON_GRID        // Testing effects on 2D matrix on shelf
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__12__ESP32_32BIT_WRGB_TIME_OPTIMISE          // Developing ability to compile in either 32bit or rgbcct ColourObject for performance, desk ring
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__13__ESP32_32BIT_RGBCCT_TIME_OPTIMISE        // Developing ability to compile in either 32bit or rgbcct ColourObject for performance, desk ring
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32C3_1CH_RGB
+erase as no longer needed // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_PLAYLISTS                     // Presets and Playlists
+erase as no longer needed // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__10__ESP32_EFFECTS_SERIAL_RING               // Testing effects on 16 pixel ring, on desk, for serial timing
+erase as no longer needed - not worth my time now effects are stable // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_EFFECTS_16SEGMENTS_ON_GRID        // Testing effects on 2D matrix on shelf
+erase as no longer needed // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__12__ESP32_32BIT_WRGB_TIME_OPTIMISE          // Developing ability to compile in either 32bit or rgbcct ColourObject for performance, desk ring
+erase as no longer needed // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__13__ESP32_32BIT_RGBCCT_TIME_OPTIMISE        // Developing ability to compile in either 32bit or rgbcct ColourObject for performance, desk ring
+erase as no longer needed // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32C3_1CH_RGB
 
 
 //    ;;;;;;;;;;;; ESP32 ;;;;;;;;;;;;;;;;  -- 2D Devices
+erase as no longer needed - the below should be rolled into one example of __OPTION__ for different ws2812 5050led layouts
 // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_16W16H                  // ESP32 testing 16x16 matrix
 // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_32X8_VERTICAL                   // ESP32 testing 32x8 matrix // make this the new one
 // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32_1CH_MATRIX_8W32H_TALL
@@ -77,20 +78,20 @@
 
 
 //    ;;;;;;;;;;;; ESP8266 ;;;;;;;;;;;;;;;;
-        // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__50__ESP82_1CH                               // ESP8266 - Single Bus - Single Segment - 100 rgb leds
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__51__ESP82_1CH_NOWEB                         // ESP8266 - Single Bus - Single Segment - 100 rgb leds
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__52__ESP82_H801_5CH_PWM_RGBCCT               // normal H801
-        // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__53__ESP82_LOW_MEMORY                        // for developing the lighting module with low memory, this will enable it to be used in complex systems with many other modules
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__54__ESP82_MINIMAL_OTA_MIDSTAGE
+erase as no longer needed - no worth my time        // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__50__ESP82_1CH                               // ESP8266 - Single Bus - Single Segment - 100 rgb leds
+erase as no longer needed - no worth my time// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__51__ESP82_1CH_NOWEB                         // ESP8266 - Single Bus - Single Segment - 100 rgb leds
+KEEP - still have this hardware, although do not deploy it much anymore // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__52__ESP82_H801_5CH_PWM_RGBCCT               // normal H801
+erase as no longer needed -         // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__53__ESP82_LOW_MEMORY                        // for developing the lighting module with low memory, this will enable it to be used in complex systems with many other modules
+erase as no longer needed - // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__54__ESP82_MINIMAL_OTA_MIDSTAGE
 
 //removing below
 //        // Testing playlists for use at christmas eg outside tree, to replace sequencer with webui updating
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__41__ESP32_PARALLEL_4CH_DEV                  // desk/wall testbed (10 leds per channel) 
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__42__ESP32_PWM_RGBCCT_5CH_RGBWW_DEV          // Desk/under Testbed - do sun elevation white control
+erase as no longer needed - // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__41__ESP32_PARALLEL_4CH_DEV                  // desk/wall testbed (10 leds per channel) 
+erase as no longer needed - // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__42__ESP32_PWM_RGBCCT_5CH_RGBWW_DEV          // Desk/under Testbed - do sun elevation white control
 
 // REDEFINED LIST HERE FOR GROUPING AND TESTING
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__30__ESP32_PWM_RGBCCT_5CH_RGBCCT             // SERIAL || Under desk RGBCCT PWM, metal pole with 5ch RGBCCT
-// #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__12__ESP32_32BIT_WRGB_TIME_OPTIMISE          // SERIAL || Another always connected to desktop device, Along wall, metal pole U32 WRGB building (testing RGB and WRGB strips)
+erase as no longer needed - // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__30__ESP32_PWM_RGBCCT_5CH_RGBCCT             // SERIAL || Under desk RGBCCT PWM, metal pole with 5ch RGBCCT
+erase as no longer needed - // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__12__ESP32_32BIT_WRGB_TIME_OPTIMISE          // SERIAL || Another always connected to desktop device, Along wall, metal pole U32 WRGB building (testing RGB and WRGB strips)
 
 
 // #define DEVICE_TESTGROUP__LIGHTING_EFFECTS__BASE
