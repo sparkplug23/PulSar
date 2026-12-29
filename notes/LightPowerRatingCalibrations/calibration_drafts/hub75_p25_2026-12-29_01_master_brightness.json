@@ -1,0 +1,111 @@
+{
+  "format": "pulsar_calibration_draft_v2",
+  "status": "awaiting_review",
+  "brightness_command": "Brightness",
+  "created_at": "2026-12-29T11:49:37+00:00",
+  "session_id": "hub75_p25_2026-12-29_01",
+  "hardware_id": "hub75_p25_128x64_01",
+  "device": "testbed__lgt__hub75__icicles",
+  "session_metadata": {
+    "id": "hub75_p25_2026-12-29_01",
+    "hardware_id": "hub75_p25_128x64_01",
+    "date": "2026-12-29",
+    "status": "in_progress",
+    "specimen_id": null,
+    "quantity": {
+      "unit": "panel",
+      "count": 1
+    },
+    "test_pixels": 8192,
+    "measurement_boundary": "panel_only",
+    "measurement_boundary_confirmed": false,
+    "instrument": null,
+    "supply_setpoint_v": 5,
+    "firmware": {
+      "device": "testbed__lgt__hub75__icicles",
+      "option": "FULL_PANEL_AS_2D",
+      "firmware_panel_driver": "ICN2038S",
+      "clock_mhz": 16,
+      "latch_blanking": 1,
+      "clock_phase": false,
+      "gamma_enabled": null,
+      "colour_order": null,
+      "power_limiting_enabled": null,
+      "git_commit": null
+    },
+    "notes": [
+      "Planned initial full-panel calibration. Confirm actual measurement boundary, voltage, panel IC markings and firmware settings when readings arrive."
+    ]
+  },
+  "hardware_metadata": {
+    "id": "hub75_p25_128x64_01",
+    "name": "HUB75E P2.5 128x64 test panel",
+    "type": "hub75_panel",
+    "rated_voltage_v": 5,
+    "channels": [
+      "R",
+      "G",
+      "B"
+    ],
+    "reference_basis": {
+      "unit": "panel",
+      "quantity": 1
+    },
+    "panel": {
+      "width_px": 128,
+      "height_px": 64,
+      "pitch_mm": 2.5,
+      "scan_ratio": "1/32",
+      "physical_width_mm": null,
+      "physical_height_mm": null,
+      "led_driver_chip": null,
+      "row_driver_chip": null,
+      "manufacturer": null,
+      "model": null,
+      "board_revision": null
+    },
+    "notes": [
+      "Physical IC markings must be checked; firmware driver selection is not proof of the physical chip.",
+      "Measure the entire panel including its onboard circuitry."
+    ]
+  },
+  "measurements": [
+    {
+      "sequence": 1,
+      "timestamp": "2026-12-29T11:49:37+00:00",
+      "pattern": "black",
+      "channel_values": {
+        "R": 0,
+        "G": 0,
+        "B": 0
+      },
+      "global_brightness_percent": 0,
+      "segment_brightness_percent": 100,
+      "active_pixels": 0,
+      "voltage_v": null,
+      "current_ma": 237.0,
+      "power_w_reported": null,
+      "temperature_c": null,
+      "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+    },
+    {
+      "sequence": 2,
+      "timestamp": "2026-12-29T11:49:50+00:00",
+      "pattern": "black",
+      "channel_values": {
+        "R": 0,
+        "G": 0,
+        "B": 0
+      },
+      "global_brightness_percent": 100,
+      "segment_brightness_percent": 100,
+      "active_pixels": 0,
+      "voltage_v": null,
+      "current_ma": 2000.0,
+      "power_w_reported": null,
+      "temperature_c": null,
+      "notes": "Manual reading; MQTT device testbed__lgt__hub75__icicles"
+    }
+  ],
+  "last_updated_at": "2026-12-29T11:49:50+00:00"
+}
