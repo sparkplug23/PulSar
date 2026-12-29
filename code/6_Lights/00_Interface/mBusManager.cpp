@@ -1417,6 +1417,17 @@ else {
 
   this->_len = (display->width() * display->height()); // note: this returns correct number of pixels but incorrect dimensions if using virtual display (updated below)
 
+  // A logical crop changes PulSar's exposed length, not the physical HUB75 DMA geometry.
+  #if defined(HUB75_LOGICAL_WIDTH) && defined(HUB75_LOGICAL_HEIGHT)
+    if (bc.type != TYPE_HUB75MATRIX_HS || mxconfig.chain_length != 1 ||
+        HUB75_LOGICAL_WIDTH <= 0 || HUB75_LOGICAL_HEIGHT <= 0 ||
+        HUB75_LOGICAL_WIDTH > display->width() || HUB75_LOGICAL_HEIGHT > display->height()) {
+      DEBUGBUS_PRINTLN("HUB75 logical dimensions invalid for physical panel");
+      return;
+    }
+    this->_len = HUB75_LOGICAL_WIDTH * HUB75_LOGICAL_HEIGHT;
+  #endif
+
   DEBUGBUS_PRINTF("Length: %u\n", _len);
   if (this->_len > MAX_LEDS_NEO) {
     DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA Too many LEDS - playing safe");
@@ -1507,7 +1518,11 @@ else {
   }
 
   if (_valid) {
-    _panelWidth = virtualDisp ? virtualDisp->width() : display->width();  // cache width - it will never change
+    #if defined(HUB75_LOGICAL_WIDTH) && defined(HUB75_LOGICAL_HEIGHT)
+      _panelWidth = HUB75_LOGICAL_WIDTH;
+    #else
+      _panelWidth = virtualDisp ? virtualDisp->width() : display->width();  // cache width - it will never change
+    #endif
   }
 
   DEBUGBUS_PRINT(F("MatrixPanel_I2S_DMA "));
@@ -1577,8 +1592,12 @@ void BusHub75Matrix::show(void) {
   if (!_valid) return;
   if (_ledBuffer) {
     // write out buffered LEDs
-    unsigned height = _isVirtual ? virtualDisp->height() : display->height();
     unsigned width = _panelWidth;
+    #if defined(HUB75_LOGICAL_WIDTH) && defined(HUB75_LOGICAL_HEIGHT)
+      unsigned height = _len / width;
+    #else
+      unsigned height = _isVirtual ? virtualDisp->height() : display->height();
+    #endif
 
     //while(!previousBufferFree) delay(1);   // experimental - Wait before we allow any writing to the buffer. Stop flicker.
     size_t pix = 0; // running pixel index
