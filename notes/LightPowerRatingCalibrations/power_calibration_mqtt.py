@@ -15,7 +15,7 @@ import uuid
 MQTT_BROKER = "192.168.3.70"  # Set locally or pass --broker HOST.
 MQTT_PORT = 1883
 DEVICE_NAME = "testbed__lgt__hub75__icicles"
-SESSION_ID = "hub75_p25_2026-12-29_01"
+SESSION_ID = "hub75_p20_2026-12-29_01"
 DATASET = Path(__file__).with_name("Lighting_PowerProfile_Calibration.json")
 DRAFTS_DIR = Path(__file__).with_name("calibration_drafts")
 SETTLE_SECONDS = 2.0
