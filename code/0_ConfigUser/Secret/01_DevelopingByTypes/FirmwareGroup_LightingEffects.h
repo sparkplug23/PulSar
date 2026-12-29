@@ -6188,6 +6188,17 @@
   #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
   #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
 
+  // Select the logical matrix geometry from the device-specific PlatformIO option.
+  #if defined(DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__FULL_PANEL_AS_2D) && defined(DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__MATCH_ICICLES_AS_PARTIAL_PANEL_AS_2D)
+    #error "Select only one HUB75 icicles geometry option"
+  #endif
+  #if defined(DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__MATCH_ICICLES_AS_PARTIAL_PANEL_AS_2D)
+    #define HUB75_LOGICAL_WIDTH 100
+    #define HUB75_LOGICAL_HEIGHT 10
+  #elif !defined(DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__FULL_PANEL_AS_2D)
+    #define DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__FULL_PANEL_AS_2D
+  #endif
+
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
   #define ENABLE_DEVFEATURE_LIGHTS__MULTIPLE_SEGMENT_PLAYLISTS
 
@@ -6213,6 +6224,55 @@
 
   #define USE_LIGHTING_TEMPLATE
   #define USE_LIGHTING_TEMPLATE__OVERRIDE
+
+  #if defined(DEVICE_TESTBED__LGT__HUB75__ICICLES__OPTION__MATCH_ICICLES_AS_PARTIAL_PANEL_AS_2D)
+
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {
+        "Name":"HUB75 P2.5 Icicles",
+        "BusType":"HUB75E",
+        "ColourOrder":"BGR",
+        "Start":0,
+        "Length":1000
+      }
+    ],
+    "MatrixConfig":[
+      {
+        "Width":100,
+        "Height":10,
+        "BottomStart":0,
+        "RightStart":0,
+        "Vertical":0,
+        "Serpentine":0,
+        "xOffset":0,
+        "yOffset":0
+      }
+    ],
+    "Segments":[
+      {
+        "Name":"Icicles",
+        "PixelRange":[0,100,0,10],
+        "ColourPalette":"Rainbow",
+        "Effects":{
+          "Function":"Static Palette",
+          "Speed":127,
+          "Intensity":127,
+          "Grouping":1,
+          "RateMs":20
+        },
+        "BrightnessRGB":100,
+        "BrightnessCCT":0
+      }
+    ],
+    "BrightnessRGB":30,
+    "BrightnessCCT":0
+  }
+  )=====";
+
+  #else // Full physical panel (128 x 64)
 
   DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
   R"=====(
@@ -6258,6 +6318,9 @@
     "BrightnessCCT":0
   }
   )=====";
+
+  #endif
+
 
 #endif // DEVICE_TESTBED__LGT__HUB75__ICICLES
 
