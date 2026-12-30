@@ -622,7 +622,7 @@ class BusPlaceholder : public Bus {
     BusPlaceholder(const BusConfig &bc);
 
     // Actual calls are stubbed out
-    void setPixelColor(unsigned pix, uint32_t c) override {};
+    void setPixelColor(uint32_t pix, uint32_t c) override {};
     void show() override {};
 
     // Accessors
@@ -654,8 +654,8 @@ class BusPlaceholder : public Bus {
 class BusHub75Matrix : public Bus {
   public:
     BusHub75Matrix(const BusConfig &bc);
-    [[gnu::hot]] void setPixelColor(unsigned pix, uint32_t c) override;
-    [[gnu::hot]] uint32_t getPixelColor(unsigned pix) const override;
+    [[gnu::hot]] void setPixelColor(uint32_t pix, uint32_t c) override;
+    [[gnu::hot]] uint32_t getPixelColor(uint32_t pix) const override;
     void show() override;
     void setBrightness(uint8_t b) override;
     uint8_t getPins(uint8_t* pinArray = nullptr) const override;
@@ -739,8 +739,8 @@ namespace BusManager {
   void setRequiredChannels(uint8_t channels);
 
 
-  [[gnu::hot]] void     setPixelColor(unsigned pix, uint32_t c);
-  [[gnu::hot]] uint32_t getPixelColor(unsigned pix);
+  [[gnu::hot]] void     setPixelColor(uint32_t pix, uint32_t c);
+  [[gnu::hot]] uint32_t getPixelColor(uint32_t pix);
   void        show();
   bool        canAllShow();
   inline void setStatusPixel(uint32_t c) { for (auto &bus : busses) bus->setStatusPixel(c);}

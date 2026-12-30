@@ -403,6 +403,8 @@ enum EM_BUS_TYPE
   #if defined(CONFIG_IDF_TARGET_ESP32C3)
 
     // C3 policy: RMT only
+    #define NEOPIXEL_DISABLE_I2S0_PIXELBUS
+    #define NEOPIXEL_DISABLE_I2S1_PIXELBUS
     #define NEOPIXEL_DISABLE_400_PIXELBUS
 
     // C3 uses upstream "N" RMT methods
@@ -416,23 +418,7 @@ enum EM_BUS_TYPE
     // Disabled above
 
     // ---------- RGBWW (WS2805) ----------
-    #define PIXELBUS_32_RN_5 NeoPixelBus<NeoRgbwwFeature, NeoWs2812xMethod> // TEMP: RGBWW placeholder on C3, not true WS2805 timing
-
-    // Map unsupported I2S names to RMT so common wrapper switch code compiles
-    #define PIXELBUS_32_I0_3  PIXELBUS_32_RN_3
-    #define PIXELBUS_32_I1_3  PIXELBUS_32_RN_3
-    #define PIXELBUS_32_I1_3P PIXELBUS_32_RN_3
-    #define PIXELBUS_32_I0_3P PIXELBUS_32_RN_3
-
-    #define PIXELBUS_32_I0_4  PIXELBUS_32_RN_4
-    #define PIXELBUS_32_I1_4  PIXELBUS_32_RN_4
-    #define PIXELBUS_32_I1_4P PIXELBUS_32_RN_4
-    #define PIXELBUS_32_I0_4P PIXELBUS_32_RN_4
-
-    #define PIXELBUS_32_I0_5  PIXELBUS_32_RN_5
-    #define PIXELBUS_32_I1_5  PIXELBUS_32_RN_5
-    #define PIXELBUS_32_I1_5P PIXELBUS_32_RN_5
-    #define PIXELBUS_32_I0_5P PIXELBUS_32_RN_5
+    #define PIXELBUS_32_RN_5 NeoPixelBus<NeoRgbwwFeature, NEOPIXELBUS_ESP32_RMT_METHOD(Ws2805)>
 
 
   // ====================================================================

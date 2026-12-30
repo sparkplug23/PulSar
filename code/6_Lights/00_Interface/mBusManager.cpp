@@ -373,7 +373,7 @@ void BusDigital::setStatusPixel(uint32_t c) {
 
 
 // note: using WLED_O2_ATTR makes this function ~7% faster at the expense of 600 bytes of flash
-void IRAM_ATTR BusDigital::setPixelColor(unsigned pix, uint32_t c) {
+void IRAM_ATTR BusDigital::setPixelColor(uint32_t pix, uint32_t c) {
   if (!_valid) return;
   if (Bus::_cct >= 1900) c = tkr_anim->colorBalanceFromKelvin(Bus::_cct, c); //color correction from CCT
   uint8_t cctWW = 0, cctCW = 0;
@@ -418,7 +418,7 @@ void IRAM_ATTR BusDigital::setPixelColor(unsigned pix, uint32_t c) {
 }
 
 // returns lossly restored color from bus
-uint32_t IRAM_ATTR BusDigital::getPixelColor(unsigned pix) const {
+uint32_t IRAM_ATTR BusDigital::getPixelColor(uint32_t pix) const {
   if (!_valid) return 0;
   if (_reversed) pix = _len - pix -1;
   pix += _skip;
@@ -749,7 +749,7 @@ BusPwm::BusPwm(const BusConfig &bc)
 }
 
 
-void BusPwm::setPixelColor(unsigned pix, uint32_t c) {
+void BusPwm::setPixelColor(uint32_t pix, uint32_t c) {
   if (pix != 0 || !_valid) return; //only react to first pixel
   if (Bus::_cct >= 1900 && (_type == TYPE_ANALOG_3CH || _type == TYPE_ANALOG_4CH)) {
     c = tkr_anim->colorBalanceFromKelvin(Bus::_cct, c); //color correction from CCT
@@ -789,7 +789,7 @@ void BusPwm::setPixelColor(unsigned pix, uint32_t c) {
 }
 
 //does no index check
-uint32_t BusPwm::getPixelColor(unsigned pix) const {
+uint32_t BusPwm::getPixelColor(uint32_t pix) const {
   if (!_valid) return 0;
   // TODO getting the reverse from CCT is involved (a quick approximation when CCT blending is ste to 0 implemented)
   switch (_type) {
@@ -981,12 +981,12 @@ BusOnOff::BusOnOff(const BusConfig &bc) : Bus(bc.type, bc.start, bc.autoWhite)
 }
 
 
-void BusOnOff::setPixelColor(unsigned pix, uint32_t c) {
+void BusOnOff::setPixelColor(uint32_t pix, uint32_t c) {
   if (pix != 0 || !_valid) return; //only react to first pixel
   _data = (c > 0) && bool(_bri) ? 0xFF : 0; // if any color channel is on and brightness is not zero, set to on
 }
 
-uint32_t BusOnOff::getPixelColor(unsigned pix) const {
+uint32_t BusOnOff::getPixelColor(uint32_t pix) const {
   if (!_valid) return 0;
   return RGBW32(_data, _data, _data, _data);
 }
@@ -1046,7 +1046,7 @@ BusNetwork::BusNetwork(const BusConfig &bc)
 }
 
 
-void BusNetwork::setPixelColor(unsigned pix, uint32_t c) {
+void BusNetwork::setPixelColor(uint32_t pix, uint32_t c) {
   if (!_valid || pix >= _len) return;
   uint8_t ww, cw; // dummy, unused
   if (_hasWhite) c = autoWhiteCalc(c, ww, cw);
@@ -1058,7 +1058,7 @@ void BusNetwork::setPixelColor(unsigned pix, uint32_t c) {
   if (_hasWhite) _data[offset+3] = W(c);
 }
 
-uint32_t BusNetwork::getPixelColor(unsigned pix) const {
+uint32_t BusNetwork::getPixelColor(uint32_t pix) const {
   if (!_valid || pix >= _len) return 0;
   unsigned offset = pix * _UDPchannels;
   return RGBW32(_data[offset], _data[offset+1], _data[offset+2], (hasWhite() ? _data[offset+3] : 0));
@@ -1524,7 +1524,7 @@ else {
 
 
 
-void IRAM_ATTR BusHub75Matrix::setPixelColor(unsigned pix, uint32_t c) {
+void IRAM_ATTR BusHub75Matrix::setPixelColor(uint32_t pix, uint32_t c) {
   if (!_valid) return; // note: no need to check pix >= _len as that is checked in containsPixel()
   // if (_cct >= 1900) c = colorBalanceFromKelvin(_cct, c); //color correction from CCT
 
@@ -1555,7 +1555,7 @@ void IRAM_ATTR BusHub75Matrix::setPixelColor(unsigned pix, uint32_t c) {
   }
 }
 
-uint32_t BusHub75Matrix::getPixelColor(unsigned pix) const {
+uint32_t BusHub75Matrix::getPixelColor(uint32_t pix) const {
   if (!_valid) return IS_BLACK; // note: no need to check pix >= _len as that is checked in containsPixel()
   if (_ledBuffer)
     return uint32_t(_ledBuffer[pix]);  // fastled-slim already returns RGB, no need to mask out the upper byte
@@ -1976,7 +1976,7 @@ void BusManager::applyABL() {
 }
 
 
-void IRAM_ATTR BusManager::setPixelColor(unsigned pix, uint32_t c) {
+void IRAM_ATTR BusManager::setPixelColor(uint32_t pix, uint32_t c) {
   for (auto &bus : busses) {
     if (!bus->containsPixel(pix)) continue;
     bus->setPixelColor(pix - bus->getStart(), c);
@@ -1984,7 +1984,7 @@ void IRAM_ATTR BusManager::setPixelColor(unsigned pix, uint32_t c) {
 }
 
 
-uint32_t BusManager::getPixelColor(unsigned pix) {
+uint32_t BusManager::getPixelColor(uint32_t pix) {
   for (auto &bus : busses) {
     if (!bus->containsPixel(pix)) continue;
     return bus->getPixelColor(pix - bus->getStart());
