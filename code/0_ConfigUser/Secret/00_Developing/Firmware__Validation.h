@@ -177,7 +177,7 @@
   #define DEVICENAME_ROOMHINT_CTR "validation"
 
 
-                  //  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+                  //  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
                   //  #define  ENABLE_FEATURE_BUILD__11JAN25_WIFI_AND_WEBUI
                   // #define  STRIP_DEFAULT_LENGTH  100
                   // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
@@ -1512,7 +1512,7 @@ DEFINE_PGM_CTR(FUNCTION_TEMPLATE)
    * SECTION: Lighting Configs
   ************************************/   
 
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D
 
   /***********************************

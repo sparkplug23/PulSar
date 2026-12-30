@@ -178,7 +178,7 @@
         
   
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
   // #define ENABLE_DEBUGFEATURE_LIGHTING__SPLASH_FPS
   // #define ENABLE_DEBUGFEATURE_LIGHTING__EFFECT_LOOP_TIME_SERIAL
@@ -187,7 +187,7 @@
   #define ENABLE_BUSCONFG__OUTPUTS_INSTALLED_ON_TREE
   // #define ENABLE_BUSCONFG__OUTPUTS_INSTALLED_ON_TREE_ONE_SEGMENT
 
-#define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+#define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
    #define FIRMWARE_DEFAULT__ENABLE_SOLAR_PALETTES
 
   
@@ -1272,7 +1272,7 @@
    * SECTION: Lighting Configs
   ************************************/   
 
-  // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+  // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
 
   // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
@@ -1406,7 +1406,7 @@
 
   
     // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D
-    #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+    #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
     // at somepoint make "liveoutput" which I want this to trigger sending the complete output (possibly via read neopixelbus)
     // meant for debugging or virtual view prior to hardware install.
@@ -1517,7 +1517,7 @@
      * SECTION: Lighting Configs
     ************************************/   
 
-    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
 
     // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
@@ -1601,7 +1601,7 @@
 
   
     // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D
-    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
     // at somepoint make "liveoutput" which I want this to trigger sending the complete output (possibly via read neopixelbus)
     // meant for debugging or virtual view prior to hardware install.
@@ -1803,7 +1803,7 @@
      * SECTION: Lighting Configs
     ************************************/   
 
-    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
 
     // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
@@ -1925,7 +1925,7 @@
    * SECTION: Lighting Configs
   ************************************/   
 
-  // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+  // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
 
   // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
@@ -2059,7 +2059,7 @@
 
   
     // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D
-    #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+    #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
     // at somepoint make "liveoutput" which I want this to trigger sending the complete output (possibly via read neopixelbus)
     // meant for debugging or virtual view prior to hardware install.
@@ -2170,7 +2170,7 @@
      * SECTION: Lighting Configs
     ************************************/   
 
-    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
 
     // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
@@ -2254,7 +2254,7 @@
 
   
     // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D
-    #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+    #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
     // at somepoint make "liveoutput" which I want this to trigger sending the complete output (possibly via read neopixelbus)
     // meant for debugging or virtual view prior to hardware install.
@@ -2456,7 +2456,7 @@ R"=====(
      * SECTION: Lighting Configs
     ************************************/   
 
-    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
 
     // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
@@ -2549,7 +2549,7 @@ R"=====(
   #define DEVICENAME_ROOMHINT_CTR "testgroup"
 
   
-              #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+              #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
               #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D
               #define FIRMWARE_DEFAULT__LIGHTING_WEBUI__ADVANCED
               #define FIRMWARE_DEFAULT__WEBSERVER__NORMAL
@@ -2580,7 +2580,7 @@ R"=====(
    * SECTION: Lighting Configs
   ************************************/   
 
-  // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+  // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
 
   // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
@@ -2714,7 +2714,7 @@ R"=====(
 
   
     // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D
-    #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+    #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
     // at somepoint make "liveoutput" which I want this to trigger sending the complete output (possibly via read neopixelbus)
     // meant for debugging or virtual view prior to hardware install.
@@ -2825,7 +2825,7 @@ R"=====(
      * SECTION: Lighting Configs
     ************************************/   
 
-    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
 
     // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
@@ -2909,7 +2909,7 @@ R"=====(
 
   
     // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D
-    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
     // at somepoint make "liveoutput" which I want this to trigger sending the complete output (possibly via read neopixelbus)
     // meant for debugging or virtual view prior to hardware install.
@@ -3111,7 +3111,7 @@ R"=====(
      * SECTION: Lighting Configs
     ************************************/   
 
-    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__COMPLETE
+    // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
 
     // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
