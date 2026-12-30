@@ -1583,19 +1583,17 @@
 
 /**********************************************************************************************************************
  * 03 | MATRIX DISPLAYS - WS2812 5050
- * Existing physical panel layouts. The INI selects one layout and supplies the device identity.
+ * Independent physical matrix devices. Each INI selects its dedicated device and supplies its identity.
  * BusConfig describes the connected strip; MatrixConfig describes the logical geometry.
  **********************************************************************************************************************/
 
-#ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050
+#ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050_16W16H
 
   #define USE_LIGHTING_TEMPLATE
-
-  #ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050__OPTION__16W16H
-    #define ENABLE_EFFECT_DESCRIPTIONS
-    #define ENABLE_DEVFEATURE_LIGHTING__MIRROR_BYTE_PACKED_PALETTES_IN_CRGBPALETTE16
-    DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
-    R"=====(
+  #define ENABLE_EFFECT_DESCRIPTIONS
+  #define ENABLE_DEVFEATURE_LIGHTING__MIRROR_BYTE_PACKED_PALETTES_IN_CRGBPALETTE16
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
   {
     "BusConfig":[
       {"Pin":13,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":0,"Length":256}
@@ -1617,12 +1615,16 @@
     "BrightnessRGB":20,
     "BrightnessCCT":0
   }
-    )=====";
-  #endif
+  )=====";
 
-  #ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050__OPTION__8W32H_TALL
-    DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
-    R"=====(
+#endif // DEVICE_TESTBED__LGT__MATRIX__WS2812_5050_16W16H
+
+
+#ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050_8W32H_TALL
+
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
   {
     "BusConfig":[
       {"Pin":32,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":0,"Length":256}
@@ -1643,12 +1645,16 @@
     "BrightnessRGB":25,
     "BrightnessCCT":0
   }
-    )=====";
-  #endif
+  )=====";
 
-  #ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050__OPTION__32W8H_WIDE
-    DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
-    R"=====(
+#endif // DEVICE_TESTBED__LGT__MATRIX__WS2812_5050_8W32H_TALL
+
+
+#ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050_32W8H_WIDE
+
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
   {
     "BusConfig":[
       {"Pin":13,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":0,"Length":256}
@@ -1669,14 +1675,18 @@
     "BrightnessRGB":13,
     "BrightnessCCT":0
   }
-    )=====";
-  #endif
+  )=====";
 
-  #ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050__OPTION__16W16H_MAPS
-    #define ENABLE_EFFECT_DESCRIPTIONS
-    #define ENABLE_DEVFEATURE_LIGHTING__MIRROR_BYTE_PACKED_PALETTES_IN_CRGBPALETTE16
-    DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
-    R"=====(
+#endif // DEVICE_TESTBED__LGT__MATRIX__WS2812_5050_32W8H_WIDE
+
+
+#ifdef DEVICE_TESTBED__LGT__MATRIX__WS2812_5050_16W16H_MAPS
+
+  #define USE_LIGHTING_TEMPLATE
+  #define ENABLE_EFFECT_DESCRIPTIONS
+  #define ENABLE_DEVFEATURE_LIGHTING__MIRROR_BYTE_PACKED_PALETTES_IN_CRGBPALETTE16
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
   {
     "BusConfig":[
       {"Pin":2,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":256}
@@ -1698,10 +1708,9 @@
     "BrightnessRGB":5,
     "BrightnessCCT":0
   }
-    )=====";
-  #endif
+  )=====";
 
-#endif // DEVICE_TESTBED__LGT__MATRIX__WS2812_5050
+#endif // DEVICE_TESTBED__LGT__MATRIX__WS2812_5050_16W16H_MAPS
 
 
 // Dedicated weight display: custom pixel data overlays the matrix.
