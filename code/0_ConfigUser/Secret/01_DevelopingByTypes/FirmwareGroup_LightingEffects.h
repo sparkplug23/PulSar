@@ -1321,13 +1321,10 @@
           "Intensity":127,
           "Grouping":1,
           "RateMs":20
-        },
-        "BrightnessRGB":100,
-        "BrightnessCCT":0
+        }
       }
     ],
-    "BrightnessRGB":30,
-    "BrightnessCCT":0
+    "BrightnessRGB":30
   }
   )=====";
 

@@ -2242,18 +2242,6 @@ static const uint8_t kPresetMetaParserVersion = 2;
       COLOUR_TYPE__RGBWW__ID=5 // 5 
   };
 
-  // inline uint8_t GetSizeOfPixel(ColourType colour_type)
-  // {
-  //   switch(colour_type)
-  //   {
-  //     default:
-  //     case ColourType::COLOUR_TYPE__RGB__ID:     return 3;
-  //     case ColourType::COLOUR_TYPE__RGBW__ID:    return 4;
-  //     case ColourType::COLOUR_TYPE__RGBWW__ID:  return 5;
-  //   }
-  // }
-
-
   mAnimatorLight& SetSegment_AnimFunctionCallback(uint8_t segment_index, ANIM_FUNCTION_SIGNATURE);
   void StartSegmentAnimation_AsAnimUpdateMemberFunction(uint8_t segment_index = 0);
   
