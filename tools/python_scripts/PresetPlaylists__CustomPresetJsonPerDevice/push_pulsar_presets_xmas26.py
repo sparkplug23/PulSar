@@ -20,7 +20,7 @@ import uuid
 repo_root = Path(r"U:\GitHub\PulSar")
 preset_root = repo_root / "notes" / "PresetJsonFiles" / "Christmas2026"
 
-flag_forced_overwrite = False
+flag_forced_overwrite = True
 flag_backup = True  # Save existing device presets before upload.
 
 # Each row: [enabled, device IP / hostname, preset subdirectory].

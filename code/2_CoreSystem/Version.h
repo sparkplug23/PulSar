@@ -58,7 +58,7 @@ enum FIRMWARE_VERSION_BRANCH_TYPE_IDS{
 /**@@@@@ Core Changes
  * #00 : 
  */
-#define FIRMWARE_VERSION_CORE     8
+#define FIRMWARE_VERSION_CORE     9
 
 /**@@@@@ Module changes
  * #00 : 
