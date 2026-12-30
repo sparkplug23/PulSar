@@ -24,7 +24,7 @@ const ranges = RangeTouch.setup('input[type="range"]', {});
 var retry = false;
 var palettesData;
 var palettesStyle; // To enable banding/gadient switching of palettes I introduced
-var fxdata = {};
+var fxdata = [];
 var pJson = {}, eJson = {}, lJson = {};
 var plJson = {}; // array of playlists
 var pN = "", pI = 0, pNum = 0;
@@ -70,7 +70,7 @@ var hol = [
 
 
 
-let devStages = {}; // Development stages keyed by stable effect ID
+let devStages = []; // Global array to store development stages
 
 function handleVisibilityChange() {if (!d.hidden && new Date () - lastUpdate > 3000) requestJson();}
 function sCol(na, col) {d.documentElement.style.setProperty(na, col);}
@@ -791,14 +791,14 @@ function loadFXData(callback = null)
 		return res.json();
 	})
 	.then((json)=>{
-		fxdata = json||{};
+		fxdata = json||[];
 		// add default value for Solid
 		// fxdata.shift()
 		// fxdata.unshift(";!;");
 		retry = false;
 	})
 	.catch((e)=>{
-		fxdata = {};
+		fxdata = [];
 		if (!retry) {
 			retry = true;
 			setTimeout(()=>{loadFXData(loadFX);}, 500); // retry
@@ -1323,7 +1323,7 @@ function populateEffects() {
 	  // Skip effects with "RSVD" in their name
 	  if (ef.name.indexOf("RSVD") < 0) {
 		// Retrieve fxdata for this effect
-		if (typeof fxdata[id] === "string") {
+		if (Array.isArray(fxdata) && fxdata.length > id) {
 		  if (fxdata[id].length == 0) {
 			fd = ";;!;1"; // @sliders;colours;"!" for default palette;"1" for 1D
 		  } else {
@@ -1381,7 +1381,7 @@ function populateEffects() {
 		}
   
 		// Add `data-index` for devStage filtering
-		html += `<div class="fx-item" data-index="${id}">${generateListItemHtml('fx', id, nm, 'setFX', '', fd)}</div>`;
+		html += `<div class="fx-item" data-index="${i}">${generateListItemHtml('fx', id, nm, 'setFX', '', fd)}</div>`;
 	  }
 	}
   
@@ -1403,19 +1403,22 @@ function populateEffects() {
 
 
 function populateDevStage() {
-	devStages = {};
+	if (!Array.isArray(fxdata)) {
+	  console.error("fxdata is not an array:", fxdata);
+	  return;
+	}
   
 	let hasDevStages = false;
   
 	// Parse fxdata and extract devStage
-	Object.entries(fxdata).forEach(([id, fd]) => {
+	fxdata.forEach((fd) => {
 		let devStage = 0; // Default to stage 0
 		const match = fd.match(/~(\d)$/); // Match ~# at the end
 		if (match) {
 			devStage = parseInt(match[1]); // Extract the dev stage
 			hasDevStages = true; // Indicate dev stages exist
 		}
-		devStages[id] = devStage;
+		devStages.push(devStage);
 	});
   
   
@@ -2522,7 +2525,7 @@ function setEffectParameters(idx) {
  * Slider 6: Grouping 
  * Slider 7: Decimate (Not controlled by effect data, toggled separately)
 	 */
-	if (typeof fxdata[idx] !== "string") return;
+	if (!(Array.isArray(fxdata) && fxdata.length > idx)) return;
 
 	d.querySelectorAll("#sliders .sliderwrap, #sliders .ochkl").forEach(el => {
 	if (!el.dataset.defaultTitle) el.dataset.defaultTitle = el.title;

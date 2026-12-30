@@ -5001,7 +5001,7 @@ inline uint32_t HueSatBrt(uint16_t hue, uint8_t sat, uint8_t brt, bool white_fro
     #endif
 
     int16_t GetEffectIndexByID(uint16_t effect_id) const;
-    uint16_t getEffectIdLimit() const; // highest registered ID + 1 for numeric command bounds
+    uint16_t getEffectIdLimit() const; // highest registered ID + 1 for positional WebUI responses
 
     void waitForIt();                                // wait until frame is over (service() has finished or time for 1 frame has passed)
 
@@ -5380,7 +5380,7 @@ void WebPage_Root_AddHandlers();
 void serializeSegment(JsonObject& root, mAnimatorLight::Segment& seg, byte id, bool forPreset = false, bool segmentBounds = true);
 void serializeState(JsonObject root, bool forPreset = false, bool includeBri = true, bool segmentBounds = true, bool selectedSegmentsOnly = false);
 void serializeInfo(JsonObject root);
-void serializeModeData(JsonObject root);
+void serializeModeData(JsonArray root);
 void serializePalettes(JsonObject root, int page);
 
 
@@ -5404,7 +5404,7 @@ void respondModeData(AsyncWebServerRequest* request);
 
 
 
-void serializeModeNames(JsonObject arr, bool flag_get_first_name_only = true);
+void serializeModeNames(JsonArray arr, bool flag_get_first_name_only = true);
 
 
 #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__CORE
