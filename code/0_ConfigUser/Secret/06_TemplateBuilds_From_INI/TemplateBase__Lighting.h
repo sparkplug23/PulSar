@@ -6,6 +6,28 @@
  * The PlatformIO environment supplies the device identity and firmware profile.
  **********************************************************************************************************************/
 
+/**********************************************************************************************************************
+ * PulSar 2027 - Lighting Template Categories
+ * The primary application determines the category, not the output hardware.
+ * These are reusable examples, not installed development devices.
+ *
+ * #  | Category             | Development focus                                                                       | Subcategories / examples
+ * ---+----------------------+-----------------------------------------------------------------------------------------+----------------------------------------------------
+ * 01 | Animation Engine     | Effects, transitions, blending, playlists, rendering performance and memory management  | High pixel count 1D testers, multi-segment effects
+ * 02 | Data Buses           | Physical output drivers, communication, timing and electrical performance               | Serial Pixel, HUB75, Analog
+ * 03 | Matrix Displays      | Regular matrix geometry, segment layouts, 2D effects and particle systems               | 8x32, 32x8, 16x16, HUB75
+ * 04 | Pixel Mapping        | Irregular physical geometry, logical-to-physical mapping and camera-assisted 3D mapping | ConeH, ConeV, village windows, irregular matrices
+ * 05 | Specialised Displays | Application-specific lighting arrangements                                              | Seven-segment clocks, indicators, progress displays
+ * 06 | Colour Testing       | Gamma, palettes, colour accuracy, brightness and colour temperature                     | RGB, RGBW, RGBCCT comparisons
+ * 07 | Mega Trees           | Dedicated large-scale tree development, spatial effects and external sequencing         | Garden mega tree, xLights integration
+ * 08 | Chipsets             | Individual chipset lighting smoke tests and compile validation                          | ESP32 DOIT, C3, S3, S3 N16R8
+ **********************************************************************************************************************/
+
+/**********************************************************************************************************************
+ * 02 | DATA BUSES - REUSABLE CONTROLLER BOARDS
+ * Independent reusable physical board designs.
+ **********************************************************************************************************************/
+
 // ESP32 Redboard 4CH; Pin and colour order from DEVICE_XMAS26__ROAMING__REDBOARD_VALIDATING_SHARED.
 #ifdef DEVICE_TEMPLATE__LIGHTING__ESP32_REDBOARD_4CH
 
@@ -241,3 +263,138 @@
   )=====";
 
 #endif // DEVICE_TEMPLATE__LIGHTING__ESP32S3_16CH
+
+
+/**********************************************************************************************************************
+ * 03 | MATRIX DISPLAYS - WS2812 5050
+ * Retired shelf configurations preserved as independent ESP32 DOIT examples.
+ **********************************************************************************************************************/
+
+// General 2D effects; 16x16 vertical serpentine 5050 matrix.
+// Former shelf environment: tg_lgt__esp32_matrix_16x16.
+#ifdef DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_16W16H
+
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {"Pin":13,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":0,"Length":256}
+    ],
+    "MatrixConfig":[
+      {"Width":16,"Height":16,"BottomStart":0,"RightStart":0,"Vertical":1,"Serpentine":1,"xOffset":0,"yOffset":0}
+    ],
+    "Segment0":{
+      "PixelRange":[0,16,0,16],
+      "ColourPalette":"Rainbow",
+      "PaletteMappingValues":[10,15,20],
+      "SegColour0":{"Hue":0,"Sat":0,"BrightnessRGB":100},
+      "SegColour1":{"Hue":120,"Sat":0,"BrightnessRGB":100},
+      "SegColour2":{"Hue":240,"Sat":100,"BrightnessRGB":100},
+      "Effects":{"Function":"Squared Swirl","Speed":141,"Intensity":203,"Custom1":255,"Custom2":128,"Custom3":128,"Grouping":1,"Decimate":0,"RateMs":25},
+      "BrightnessRGB":100,
+      "BrightnessCCT":0
+    },
+    "BrightnessRGB":20,
+    "BrightnessCCT":0
+  }
+  )=====";
+
+#endif // DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_16W16H
+
+
+// Vertical drip / 2D effects; bottom-start horizontal serpentine.
+// Former shelf environment: tg_lgt__esp32_matrix_8w32h.
+#ifdef DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_8W32H_TALL
+
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {"Pin":32,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":0,"Length":256}
+    ],
+    "MatrixConfig":[
+      {"Width":8,"Height":32,"BottomStart":1,"RightStart":0,"Vertical":0,"Serpentine":1,"xOffset":0,"yOffset":0}
+    ],
+    "Segment0":{
+      "PixelRange":[0,8,0,32],
+      "ColourType":3,
+      "ColourPalette":"Orange & Teal",
+      "SegColour0":{"Hue":180,"Sat":100,"BrightnessRGB":10,"BrightnessCCT":0,"CCT_TempPercentage":0},
+      "SegColour1":{"Hue":25,"Sat":100,"BrightnessRGB":20,"BrightnessCCT":100,"CCT_TempPercentage":100},
+      "Effects":{"Function":"Matrix","Speed":6,"Intensity":127,"Decimate":0,"Grouping":1,"RateMs":5000,"Custom1":163,"Custom2":127,"Custom3":15,"Check1":1,"Check2":0,"Check3":1},
+      "BrightnessRGB":100,
+      "BrightnessCCT":0
+    },
+    "BrightnessRGB":25,
+    "BrightnessCCT":0
+  }
+  )=====";
+
+#endif // DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_8W32H_TALL
+
+
+// Digital Text Clock example; vertical serpentine.
+// Former shelf environment: tg_lgt__esp32_matrix_32w8h.
+#ifdef DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_32W8H_WIDE
+
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {"Pin":13,"ColourOrder":"GRB","BusType":"WS2812_RGB","Start":0,"Length":256}
+    ],
+    "MatrixConfig":[
+      {"Width":32,"Height":8,"BottomStart":0,"RightStart":0,"Vertical":1,"Serpentine":1,"xOffset":0,"yOffset":0}
+    ],
+    "Segment0":{
+      "PixelRange":[0,32,0,8],
+      "ColourType":3,
+      "ColourPalette":"IceCream Floats",
+      "SegColour0":{"Hue":180,"Sat":100,"BrightnessRGB":10,"BrightnessCCT":0,"CCT_TempPercentage":0},
+      "SegColour1":{"RGBWC":[0,0,0,0,0]},
+      "Effects":{"Function":"Digital Text Clock","Speed":6,"Intensity":136,"Decimate":0,"Grouping":1,"RateMs":1000,"Custom1":1,"Custom2":133,"Custom3":19,"Check1":1,"Check2":0,"Check3":1},
+      "BrightnessRGB":100,
+      "BrightnessCCT":0
+    },
+    "BrightnessRGB":13,
+    "BrightnessCCT":0
+  }
+  )=====";
+
+#endif // DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_32W8H_WIDE
+
+
+// 12V matrix LEDMAP/gap development and audio-reactive GEQ example.
+// Former shelf environment: tg_lgt__esp32_matrix_16x16_maps.
+#ifdef DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_16W16H_MAPS
+
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {"Pin":2,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":256}
+    ],
+    "MatrixConfig":[
+      {"Width":16,"Height":16,"BottomStart":0,"RightStart":0,"Vertical":1,"Serpentine":1,"xOffset":0,"yOffset":0}
+    ],
+    "Segment0":{
+      "PixelRange":[0,16,0,16],
+      "ColourPalette":"Orange & Teal",
+      "PaletteMappingValues":[10,15,20],
+      "SegColour0":{"Hue":0,"Sat":0,"BrightnessRGB":100},
+      "SegColour1":{"Hue":120,"Sat":0,"BrightnessRGB":100},
+      "SegColour2":{"Hue":240,"Sat":100,"BrightnessRGB":100},
+      "Effects":{"Function":"GEQ","Speed":141,"Intensity":203,"Custom1":255,"Custom2":128,"Custom3":128,"Grouping":1,"Decimate":0,"RateMs":25},
+      "BrightnessRGB":100,
+      "BrightnessCCT":0
+    },
+    "BrightnessRGB":5,
+    "BrightnessCCT":0
+  }
+  )=====";
+
+#endif // DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_16W16H_MAPS
