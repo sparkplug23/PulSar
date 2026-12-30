@@ -12,7 +12,7 @@
 #include "ParticleSystem.h"
 
 
-#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM
 
 
 
@@ -1966,4 +1966,4 @@ static uint32_t fast_color_scaleAdd(const uint32_t c1, const uint32_t c2, const 
     return rb | g;
 }
 
-#endif  // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
+#endif  // ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM

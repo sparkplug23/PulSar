@@ -289,7 +289,7 @@ void mAnimatorLight::serializeInfo(JsonObject root)
   root[F("ws")] = websocket_lights->count();
   #endif
 
-  root[F("fxcount")] = getEffectCount();
+  root[F("fxcount")] = getEffectIdLimit();
   root[F("palcount")] = getPaletteCount();
   root[F("cpalcount")] = customPalettes.size(); //number of custom palettes
 
@@ -2106,7 +2106,7 @@ bool mAnimatorLight::deserializeSegment(JsonObject elem, byte it, uint16_t prese
   if (seg.is2D() && seg.map1D2D == M12_pArc && (reverse != seg.reverse || reverse_y != seg.reverse_y || mirror != seg.mirror || mirror_y != seg.mirror_y)) seg.fill(BLACK); // clear entire segment (in case of Arc 1D to 2D expansion)
   #endif
 
-  byte fx = seg.animation_mode_id;
+  uint16_t fx = seg.effect_id;
 
   /**
    * @brief Adding support for JSON to be specified by its name, not just ID. 
@@ -2130,7 +2130,7 @@ bool mAnimatorLight::deserializeSegment(JsonObject elem, byte it, uint16_t prese
   }else
   {
     // ALOG_INF(PSTR("elem[\"fx\"].is<const char*>() == NUMBER"));
-    if (getVal(elem["fx"], fx, 0, getEffectCount())) { //load effect ('r' random, '~' inc/dec, 0-255 exact value)
+    if (getVal(elem["fx"], fx, uint16_t(0), getEffectIdLimit()) && GetEffectIndexByID(fx) >= 0) { //load effect ('r' random, '~' inc/dec, 0-255 exact value)
       // ALOG_INF(PSTR("getVal(elem[\"fx\"], &fx, 0, getModeCount()) %d"), fx);      
       #ifdef ENABLE_FEATURE_LIGHTING__CORE__PLAYLISTS
       if (!presetId && currentPlaylist>=0) unloadPlaylist(); // applying a preset unloads the playlist, may be needed here too?
@@ -4341,8 +4341,11 @@ void  mAnimatorLight::serializePins(JsonObject root)
 void mAnimatorLight::serializeModeData(JsonArray fxdata)
 {
   char lineBuffer[256];
-  for (size_t i = 0; i < getEffectCount(); i++) {
-    strncpy_P(lineBuffer, getModeData_Config(i), sizeof(lineBuffer) - 1);
+  const uint16_t limit = getEffectIdLimit();
+  for (uint16_t id = 0; id < limit; id++) {
+    const int16_t i = GetEffectIndexByID(id);
+    if (i < 0) { fxdata.add(""); continue; }
+    strncpy_P(lineBuffer, effects.config[i], sizeof(lineBuffer) - 1);
     lineBuffer[sizeof(lineBuffer) - 1] = '\0'; // terminate string
 
     ALOG_DBM(PSTR("lineBuffer %d %s"), i, lineBuffer);
@@ -4410,11 +4413,12 @@ static size_t writeJSONStringElement(uint8_t* dest, size_t maxLen, const char* s
 // memory (so no worries about buffer limits).
 void mAnimatorLight::respondModeData(AsyncWebServerRequest* request) {
   size_t fx_index = 0;
+  const uint16_t limit = getEffectIdLimit();
   request->sendChunked(FPSTR(CONTENT_TYPE_JSON),
-    [fx_index](uint8_t* data, size_t len, size_t) mutable {
+    [fx_index, limit](uint8_t* data, size_t len, size_t) mutable {
       size_t bytes_written = 0;
       char lineBuffer[256];
-      while (fx_index < tkr_anim->getEffectCount()) {
+      while (fx_index < limit) {
         strncpy_P(lineBuffer, tkr_anim->getModeData(fx_index), sizeof(lineBuffer)-1); // Copy to stack buffer for strchr
         if (lineBuffer[0] != 0) {
           lineBuffer[sizeof(lineBuffer)-1] = '\0'; // terminate string (only needed if strncpy filled the buffer)
@@ -4429,7 +4433,7 @@ void mAnimatorLight::respondModeData(AsyncWebServerRequest* request) {
         ++fx_index;        
       }
 
-      if ((fx_index == tkr_anim->getEffectCount()) && (len >= 1)) {
+      if ((fx_index == limit) && (len >= 1)) {
         *data = ']';
         ++bytes_written;
         ++fx_index; // we're really done
@@ -4446,9 +4450,12 @@ void mAnimatorLight::serializeModeNames(JsonArray arr, bool flag_get_first_name_
 {
 
   char lineBuffer[128] = {0};
-  for(uint16_t i = 0; i < getEffectsAmount(); i++)
+  const uint16_t limit = getEffectIdLimit();
+  for(uint16_t id = 0; id < limit; id++)
   {
-    GetFlasherFunctionNamebyID(i, lineBuffer, sizeof(lineBuffer), true);
+    const int16_t i = GetEffectIndexByID(id);
+    if (i < 0) { arr.add("RSVD"); continue; }
+    GetFlasherFunctionNamebyID(id, lineBuffer, sizeof(lineBuffer), true);
     #ifdef ENABLE_DEVFEATURE_LIGHTING__ADD_DEVSTAGE_TO_EFFECT_NAME
     switch(effects.development_stage[i])
     {
@@ -5333,7 +5340,7 @@ void mAnimatorLight::Init(void) // tmp thrown in this file for wsevent
   DEBUG_LINE_HERE4
 
   
-  uint8_t effects_count = getEffectCount();
+  uint16_t effects_count = getEffectCount();
   effects.function.reserve(effects_count);     // allocate memory to prevent initial fragmentation (does not increase size())
   effects.config.reserve(effects_count); // allocate memory to prevent initial fragmentation (does not increase size())
   

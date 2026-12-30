@@ -15,7 +15,7 @@
  *
  * Device configurations should select HIGH-LEVEL INTENT:
  *
- *   - BASIC / COMPLETE / EVERYTHING
+ *   - BASIC / DEFAULT / EVERYTHING
  *   - optional 2D matrix support
  *   - optional sound-reactive support
  *   - independent general effect packs
@@ -45,7 +45,7 @@
  *
  * 3. EFFECT LEVELS ARE INDEPENDENT
  *
- *    LEVEL4 DOES NOT imply LEVEL1 + LEVEL2 + LEVEL3.
+ *    LEVEL3 includes LEVEL2 and LEVEL1; LEVEL2 includes LEVEL1.
  *
  *    This is intentional.
  *
@@ -148,7 +148,7 @@
  *   - devices where flash/RAM need to be controlled carefully
  *
  *
- * COMPLETE
+ * DEFAULT
  * --------
  *
  * Normal full PulSar lighting firmware.
@@ -164,7 +164,7 @@
  *   - persistence
  *   - JSON support
  *
- * COMPLETE does NOT mean every effect pack is compiled.
+ * DEFAULT does NOT mean every effect pack is compiled.
  *
  *
  * EVERYTHING
@@ -177,7 +177,7 @@
  *
  * EVERYTHING explicitly enables:
  *
- *   - COMPLETE
+ *   - DEFAULT
  *   - all general effect packs
  *   - particle system
  *   - 2D
@@ -192,7 +192,7 @@
  *
  * Development overlay.
  *
- * BETA implies COMPLETE, but COMPLETE does NOT imply BETA.
+ * BETA implies COMPLETE, but DEFAULT does NOT imply BETA.
  *
  * Only features genuinely undergoing validation should live under BETA.
  * ============================================================================
@@ -257,70 +257,47 @@
  * GENERAL EFFECT PACKS
  * ============================================================================
  *
- * Effect packs are independent and may be combined freely.
- *
- * LEVEL4 DOES NOT ENABLE LEVEL1, LEVEL2 OR LEVEL3.
- *
- * If no general effect pack is explicitly selected, the default is:
- *
- *   LEVEL1_MINIMAL_HOME
- *   LEVEL2_FLASHING_BASIC
- *
- * ============================================================================
+ * Level 1: Everyday home lighting.
+ * Level 2: Common decorative / seasonal effects (includes Level 1).
+ * Level 3: Remaining general effects (includes Levels 1 and 2).
+ * Particle systems, audio-reactive and other specialised packs are independent.
  */
 
-// #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL0_DEVELOPMENT
-// #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME
-// #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
-// #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
-// #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
-// #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
-
-
-// Primary desired amount included
-#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_DEFAULT
-  // #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL0_DEVELOPMENT
-  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME
+// Legacy device configurations: translate old flags during migration.
+#if defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED) && !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC)
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
-  // #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
-  // #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
-  // #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
-
+#endif
+#if defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE) && !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE)
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE
+#endif
+#if defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM) && !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM)
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM
 #endif
 
-
-// Default if none are defined
-#if !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL0_DEVELOPMENT) && \
-    !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME) && \
-    !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC) && \
-    !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED) && \
-    !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE) && \
-    !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM)
-
-  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME
-  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
-
-#endif
-
-// If particle is added, currently this requires audiodata
-#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
-#define ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
-#define ENABLE_FEATURE_LIGHTING__AUDIO__USERMOD_IMPLEMENTATION
-#endif
-
-/****
- * A clear way to include the maximum, particularly for esp32s3
- */
 #ifdef FIRMWARE_DEFAULT__LIGHTING_EFFECTS__ALL
-  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL0_DEVELOPMENT
-  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE
+#endif
+
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_DEFAULT
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
-  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
-  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
-  #ifdef ESP32S3
-  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
-  // #pragma message "WARNING: ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM is not yet fully supported, and may require additional configuration"
-  #endif
+#endif
+
+// Default general effect pack when no level has been explicitly selected.
+#if !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME) && \
+    !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC) && \
+    !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE)
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
+#endif
+
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
+#endif
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME
+#endif
+
+// The particle implementation currently also requires audio data.
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
   #define ENABLE_FEATURE_LIGHTING__AUDIO__USERMOD_IMPLEMENTATION
 #endif
@@ -384,7 +361,7 @@
 /**
  * ============================================================================
  * SECTION 8
- * COMPLETE PROFILE
+ * DEFAULT PROFILE
  * ============================================================================
  */
 
@@ -393,10 +370,7 @@
 
   #define FIRMWARE_DEFAULT__LIGHTING_WEBUI__ADVANCED
   #define FIRMWARE_DEFAULT__WEBSERVER__ADVANCED
-  #define FIRMWARE_DEFAULT__LIGHTING_EFFECTS__ALL
   #define FIRMWARE_DEFAULT__ENABLE_SOLAR_PALETTES
-  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
-  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
 
 
 
@@ -473,8 +447,6 @@
   #define ENABLE_FEATURE_LIGHTING__2D_MATRIX
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__SOUND_REACTIVE // force audio with 2d
 
-  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED // temprary force
-  #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE // temporary force
 
 #endif
 
@@ -570,7 +542,7 @@
  * Defaults:
  *
  *   BASIC      -> MINIMAL
- *   COMPLETE   -> NORMAL
+ *   DEFAULT    -> NORMAL
  *   EVERYTHING -> ADVANCED
  *
  * A device may explicitly override the default.
@@ -745,7 +717,7 @@
  *
  * BETA is explicitly an overlay.
  *
- * COMPLETE does NOT automatically compile these features.
+ * DEFAULT does NOT automatically compile these features.
  * ============================================================================
  */
 
@@ -833,7 +805,7 @@
  *
  * Optional application/test feature.
  *
- * This remains independent from BASIC / COMPLETE / EVERYTHING.
+ * This remains independent from BASIC / DEFAULT / EVERYTHING.
  * ============================================================================
  */
 
@@ -887,9 +859,8 @@
 #if defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL0_DEVELOPMENT) || \
     defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME) || \
     defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC) || \
-    defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED) || \
-    defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE) || \
-    defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM) || \
+    defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE) || \
+    defined(ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM) || \
     defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_HARDWARE_TESTING) || \
     defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_EXTERNAL_MODULE_CONTROL) || \
     defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION) || \

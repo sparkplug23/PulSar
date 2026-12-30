@@ -274,7 +274,7 @@ int32_t mAnimatorLight::loadPlaylist(JsonObject playlistObj, uint16_t presetId)
 
       int16_t fx = GetFlasherFunctionIDbyName(name);
 
-      if (fx < 0 || fx >= getEffectCount())
+      if (fx < 0 || GetEffectIndexByID(uint16_t(fx)) < 0)
       {
         ALOG_ERR(PSTR("Playlist: psen[%u] '%s' not found"), it, name ? name : "(null)");
         unloadPlaylist();
@@ -295,7 +295,7 @@ int32_t mAnimatorLight::loadPlaylist(JsonObject playlistObj, uint16_t presetId)
     {
       if (it >= playlistLen) break;
 
-      if (fx >= getEffectCount())
+      if (fx > UINT16_MAX || GetEffectIndexByID(uint16_t(fx)) < 0)
       {
         ALOG_ERR(PSTR("Playlist: pse[%u] invalid effect %lu"), it, (unsigned long)fx);
         unloadPlaylist();

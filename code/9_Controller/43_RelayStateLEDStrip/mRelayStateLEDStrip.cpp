@@ -113,7 +113,7 @@ void mRelayStateLEDStrip::EverySecond()
   */
   uint8_t segment_index = ENABLE_CONTROLLERS__RELAY_STATE_LEDSTRIP__SEGMENT_INDEX;
 
-  // pSEGMENT_I(segment_index).effect_id = mAnimatorLight::EFFECTS_FUNCTION__MANUAL__CONTROLLED_FROM_ANOTHER_MODULE__ID;
+  // pSEGMENT_I(segment_index).effect_id = EFFECTS_FUNCTION__MANUAL__CONTROLLED_FROM_ANOTHER_MODULE__ID;
 
   tkr_anim->CommandSet_Flasher_FunctionID(tkr_anim->GetFlasherFunctionIDbyName("Module Controlled"), segment_index);
   

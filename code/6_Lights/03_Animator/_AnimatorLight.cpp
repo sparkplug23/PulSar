@@ -1401,6 +1401,13 @@ int16_t mAnimatorLight::GetEffectIndexByID(uint16_t effect_id) const
   return -1;
 }
 
+uint16_t mAnimatorLight::getEffectIdLimit() const
+{
+  uint16_t limit = 0;
+  for (uint16_t id : effects.id) if (id >= limit) limit = id + 1;
+  return limit;
+}
+
 #ifdef ENABLE_EFFECT_DESCRIPTIONS
 void mAnimatorLight::addEffect(uint16_t id, EffectFunction function, const char* effect_config, const char* effect_description, uint8_t development_stage)
 #else
@@ -1647,7 +1654,6 @@ void mAnimatorLight::SubTask_Effects()
         // (this->*effects.function[seg.effect_id])();
 
         
-        #ifdef ENABLE_DEVFEATURE_LIGHTS__EFFECTS_IDS_FIXED
         const int16_t effect_index = GetEffectIndexByID(seg.effect_id);
         if (effect_index >= 0)
         {
@@ -1656,10 +1662,9 @@ void mAnimatorLight::SubTask_Effects()
         else
         {
           ALOG_ERR(PSTR("Effect not registered: id=%u"), seg.effect_id);
+          const int16_t fallback = GetEffectIndexByID(EFFECTS_FUNCTION__SOLID_COLOUR__ID);
+          if (fallback >= 0) (this->*effects.function[fallback])();
         }
-        #else
-        (this->*effects.function[seg.effect_id])(); // Call Effect Function (passes and returns nothing)
-        #endif
 
 
         seg.call++;
@@ -1716,7 +1721,6 @@ void mAnimatorLight::SubTask_Effects()
           segO->beginDraw(seg.progress());
           _currentSegment = segO;
 
-          #ifdef ENABLE_DEVFEATURE_LIGHTS__EFFECTS_IDS_FIXED
           const int16_t segO_effect_index = GetEffectIndexByID(segO->effect_id);
           if (segO_effect_index >= 0)
           {
@@ -1725,10 +1729,9 @@ void mAnimatorLight::SubTask_Effects()
           else
           {
             ALOG_ERR(PSTR("Effect not registered: id=%u"), segO->effect_id);
+            const int16_t fallback = GetEffectIndexByID(EFFECTS_FUNCTION__SOLID_COLOUR__ID);
+            if (fallback >= 0) (this->*effects.function[fallback])();
           }
-          #else
-          (this->*effects.function[segO->effect_id])();
-          #endif
 
           segO->call++;
           segO->live_palette.updated = false;
@@ -3358,6 +3361,7 @@ void mAnimatorLight::CommandSet_Flasher_FunctionID(
   uint8_t segment_index
 )
 {
+  if (segment_index >= segments.size() || GetEffectIndexByID(value) < 0) return;
   Segment& seg = SEGMENT_I(segment_index);
 
   // Debug: always force a 10-second effect transition.
@@ -3403,7 +3407,7 @@ int16_t mAnimatorLight::GetFlasherFunctionIDbyName(const char* f)
 
   char lineBuffer[256];
   for (size_t i = 0; i < getEffectCount(); i++) {
-    strncpy_P(lineBuffer, getModeData_Config(i), sizeof(lineBuffer) - 1);
+    strncpy_P(lineBuffer, effects.config[i], sizeof(lineBuffer) - 1);
     lineBuffer[sizeof(lineBuffer) - 1] = '\0'; // terminate string
 
     // ALOG_INF(PSTR("lineBuffer i%d id%d %s"), i, effects.id[i], lineBuffer);
@@ -3413,9 +3417,8 @@ int16_t mAnimatorLight::GetFlasherFunctionIDbyName(const char* f)
 
     // Check for a match with the provided name
     if (strcmp(f, lineBuffer) == 0) {
-      ALOG_INF(PSTR("GetFlasherFunctionIDbyName %s->%d"), f, i);
-      // return effects.id[i]; 
-      return i; // maybe this is wrong, it should not be returning the index of the loop, but the ID of the effect?
+      ALOG_INF(PSTR("GetFlasherFunctionIDbyName %s->%d"), f, effects.id[i]);
+      return effects.id[i];
     }
   }
 
@@ -3433,8 +3436,11 @@ const char* mAnimatorLight::GetFlasherFunctionName(char* buffer, uint8_t buflen,
 const char* mAnimatorLight::GetFlasherFunctionNamebyID(uint16_t id, char* buffer, uint8_t buflen, bool return_first_option_only)
 {
 
-  if(id<getEffectsAmount()){
-    snprintf_P(buffer, buflen, effects.config[id]);  
+  if (!buffer || !buflen) return buffer;
+  const int16_t index = GetEffectIndexByID(id);
+  if(index >= 0){
+    strncpy_P(buffer, effects.config[index], buflen - 1);
+    buffer[buflen - 1] = '\0';  
     
     char* dataPtr = strchr(buffer,'@');
     if (dataPtr) *dataPtr = 0; // replace name dividor with null termination. Escape "name@data"
@@ -4519,6 +4525,7 @@ mAnimatorLight::Segment &mAnimatorLight::Segment::setOption(uint8_t n, bool val)
 
 mAnimatorLight::Segment &mAnimatorLight::Segment::setEffect(uint16_t fx, bool loadDefaults) 
 {
+  if (tkr_anim->GetEffectIndexByID(fx) < 0) return *this;
   char buffer[10];
   ALOG_INF(PSTR("setEffect %d %s"), fx, tkr_anim->GetFlasherFunctionNamebyID(fx, buffer, sizeof(buffer)));
   
@@ -4740,7 +4747,7 @@ bool mAnimatorLight::Segment::parseSegColorHex(const char* in,
 
 bool mAnimatorLight::extractModeDefaults(uint16_t mode, const char* segVar, char* outBuffer, size_t bufferSize)
 {
-  if (mode >= getEffectCount() || !segVar || !outBuffer || bufferSize == 0) return false;
+  if (GetEffectIndexByID(mode) < 0 || !segVar || !outBuffer || bufferSize == 0) return false;
 
   const char* config = getModeData_Config(mode);
   if (!config) return false;
@@ -4809,7 +4816,7 @@ bool mAnimatorLight::extractModeDefaults(uint16_t mode, const char* segVar, char
 
 int16_t mAnimatorLight::extractModeDefaults(uint16_t mode, const char* segVar)
 {
-  if (mode >= getEffectCount() || !segVar) return -1;
+  if (GetEffectIndexByID(mode) < 0 || !segVar) return -1;
 
   const char* config = getModeData_Config(mode);
   if (!config) return -1;
@@ -5220,7 +5227,7 @@ void mAnimatorLight::Segment::setPixelColor(float i, uint32_t col, bool aa)
 void mAnimatorLight::sortEffects(Effect_DevStage promote_first)
 {
   const size_t n = effects.id.size();
-  if (!n) { effects.count = 0; return; }
+  if (!n) return;
 
   // Sanity: all parallel vectors must match length
   if (effects.function.size() != n ||
@@ -5230,7 +5237,6 @@ void mAnimatorLight::sortEffects(Effect_DevStage promote_first)
       || effects.description.size() != n
   #endif
   ) {
-    effects.count = (uint16_t)effects.id.size();
     return;
   }
 
@@ -5280,7 +5286,6 @@ void mAnimatorLight::sortEffects(Effect_DevStage promote_first)
   effects.description.swap(desc_new);
 #endif
 
-  effects.count = (uint16_t)effects.id.size();
 }
 #endif
 
@@ -6142,7 +6147,7 @@ void mAnimatorLight::setEffect(uint8_t segid, uint16_t m) {
   if (segid >= segments.size()) return;
 
   if (!getEffectCount()) return;
-  if (m >= getEffectCount()) m = getEffectCount() - 1;
+  if (GetEffectIndexByID(m) < 0) return;
 
   if (segments[segid].animation_mode_id != m) {
     // segments[segid].startTransition(_transitionDur); // set effect transitions
