@@ -23,6 +23,7 @@ code/0_ConfigUser/G0_mFirmwareCustom_Secret.h
 gitignore_*/
 
 saved_compiles/**/*.elf
+backup_compiles/**/*.elf
 # Generated webpage headers
 /code/3_Network/21_WebServer/Webpages/Generated/
 /code/6_Lights/03_Animator/webpages_generated/
