@@ -29,6 +29,10 @@
 #include "2_CoreSystem/11_Languages/mLanguageDefault.h"
 
 // 02 | DATA BUSES - HUB75 P2.5 TESTBEDS
+// Shared ESP32-S3 N16R8 interface wiring (HUB75 RGB data / row address / control):
+// R1/G1/B1 = 11/12/10; R2/G2/B2 = 9/13/8; A/B/C/D/E = 18/5/17/6/4; LAT/OE/CLK = 7/15/16.
+// Panel: 128x64, 1/32 scan. Separate 5V panel power and common ground; do not feed panel power through ESP32.
+// The three maintained testers supersede the legacy office HUB75 panel builds.
 
 #ifdef DEVICE_TESTBED__LGT__HUB75__PEBBLE_TREE
 
