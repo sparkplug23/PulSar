@@ -492,6 +492,10 @@ class mPalette
     std::vector<PALETTE_DATA> dynamic_palettes;
     std::vector<PALETTE_DATA> custom_palettes;
 
+    #if defined(ESP32) && defined(ENABLE_DEVFEATURE_LIGHTS__WEBUI_PALETTES_DETACHED_FREERTOS_TASK)
+    std::vector<PALETTE_DATA> CopyCustomPalettesForWebUI();
+    #endif
+
     void addStaticPalette (uint16_t id, const uint8_t* data, const uint8_t length, uint16_t encoding);
     void addCustomPalette (uint16_t id, const uint8_t* data, const uint8_t length, uint16_t encoding);
     void addDynamicPalette(uint16_t id, const uint8_t* data, const uint8_t length, uint16_t encoding);

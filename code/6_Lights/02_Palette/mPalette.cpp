@@ -3,6 +3,17 @@
 
 #ifdef USE_MODULE_LIGHTS_INTERFACE
 
+#if defined(ESP32) && defined(ENABLE_DEVFEATURE_LIGHTS__WEBUI_PALETTES_DETACHED_FREERTOS_TASK)
+#include <mutex>
+static std::mutex webuiCustomPaletteMutex;
+
+std::vector<mPalette::PALETTE_DATA> mPalette::CopyCustomPalettesForWebUI()
+{
+  std::lock_guard<std::mutex> lock(webuiCustomPaletteMutex);
+  return custom_palettes;
+}
+#endif
+
 
 mPalette* mPalette::instance = nullptr;
 
@@ -725,6 +736,9 @@ void mPalette::addDynamicPalette(uint16_t id, const uint8_t* data, const uint8_t
 
 void mPalette::addCustomPalette(uint16_t id, const uint8_t* data, const uint8_t length, uint16_t encoding)
 {
+  #if defined(ESP32) && defined(ENABLE_DEVFEATURE_LIGHTS__WEBUI_PALETTES_DETACHED_FREERTOS_TASK)
+  std::lock_guard<std::mutex> lock(webuiCustomPaletteMutex);
+  #endif
 
   PALETTE_DATA palette_tmp;
 

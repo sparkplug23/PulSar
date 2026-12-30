@@ -4285,13 +4285,16 @@ function loadPalettesData(callback = null)
 
 	palettesData = {};
 	palettesStyle = {};
-	getPalettesData(0, ()=>{
-		localStorage.setItem(lsKey, JSON.stringify({
-			p: palettesData,
-			s: palettesStyle,
-			vid: lastinfo.vid
-		}));
-		redrawPalPrev();
+	getPalettesData(0, (success)=>{
+		if (success !== false) {
+			try {
+				localStorage.setItem(lsKey, JSON.stringify({p: palettesData, s: palettesStyle, vid: lastinfo.vid}));
+			} catch (e) { console.warn("Palette cache:", e); }
+			redrawPalPrev();
+		} else {
+			palettesData = null;
+			palettesStyle = {};
+		}
 		if (callback) setTimeout(callback, 99);
 	});
 
@@ -4347,38 +4350,113 @@ function palFetchStatus(text) {
 // 		showToast(error, true);
 // 	});
 // }
-function getPalettesData(page, callback)
-{
-//   console.log("DB:Loading palettes data, page " + page);
-  if (page === 0) { _palFetchMax = 0; palFetchStatus('Fetching palettes…'); }
+// New firmware returns a single NDJSON stream: total, one record per palette, done.
+// Convert to the existing renderer/cache schema so legacy firmware remains compatible.
+async function readDetachedPalettes(response) {
+  const data = {}, styles = {};
+  const decoder = new TextDecoder();
+  let pending = "", total = null, count = 0, done = false;
 
-  fetch(getURL(`/json/palx?page=${page}`), { method: 'get' })
-  .then(res => {
-    if (!res.ok) showErrorToast("getPalettesData");
+  function accept(line) {
+    if (!line.trim()) return;
+    const record = JSON.parse(line);
+    if (done) throw new Error("Unexpected palette data after completion");
+    if (total === null) {
+      if (!Number.isInteger(record.total) || record.total < 0) throw new Error("Missing palette stream total");
+      total = record.total;
+    } else if (record.done === true) {
+      if (record.count !== total || count !== total) throw new Error("Incomplete palette stream");
+      done = true;
+    } else {
+      if (!Number.isInteger(record.id) || record.id < 0 || record.id >= total ||
+          Object.prototype.hasOwnProperty.call(data, record.id) ||
+          !Array.isArray(record.c) || !["B", "L"].includes(record.bg)) {
+        throw new Error("Invalid palette stream record");
+      }
+      data[record.id] = record.c;
+      styles[record.id] = {bg: record.bg};
+      ++count;
+    }
+  }
+
+  function consume(text) {
+    pending += text;
+    let newline;
+    while ((newline = pending.indexOf("\n")) >= 0) {
+      accept(pending.slice(0, newline));
+      pending = pending.slice(newline + 1);
+    }
+    if (total !== null) palFetchStatus(`Fetching palettes ${count}/${total}`);
+  }
+
+  if (response.body && response.body.getReader) {
+    const reader = response.body.getReader();
+    try {
+      for (;;) {
+        const part = await reader.read();
+        if (part.done) break;
+        consume(decoder.decode(part.value, {stream: true}));
+      }
+      consume(decoder.decode());
+    } catch (error) {
+      await reader.cancel().catch(()=>{});
+      throw error;
+    } finally {
+      reader.releaseLock();
+    }
+  } else {
+    consume(await response.text());
+  }
+
+  if (pending.trim()) accept(pending);
+  if (!done) throw new Error("Palette stream ended without completion marker");
+  palettesData = data;
+  palettesStyle = styles;
+}
+
+function getPalettesData(page, callback, attempt = 0)
+{
+  if (page === 0 && attempt === 0) { _palFetchMax = 0; palFetchStatus('Fetching palettes…'); }
+
+  // Disabled feature / ESP8266 ignores stream=1 and returns the original paged JSON.
+  const stream = page === 0 ? "&stream=1" : "";
+  fetch(getURL(`/json/palx?page=${page}${stream}`), { method: 'get' })
+  .then(async res => {
+    if (!res.ok) throw new Error("getPalettesData HTTP " + res.status);
+    if ((res.headers.get("Content-Type") || "").includes("application/x-ndjson")) {
+      await readDetachedPalettes(res);
+      return null;
+    }
     return res.json();
   })
   .then(json => {
-    if (!_palFetchMax) _palFetchMax = json.m || page; // total pages (server sends "m")
-    palFetchStatus(`Fetching palettes ${Math.min(page+1,_palFetchMax)}/${_palFetchMax}`);
+    if (json === null) {
+      palFetchStatus('');
+      callback(true);
+      return;
+    }
 
-    retry = false;
+    if (!_palFetchMax) _palFetchMax = json.m || page;
+    palFetchStatus(`Fetching palettes ${Math.min(page+1,_palFetchMax)}/${_palFetchMax}`);
     palettesData  = Object.assign({}, palettesData,  json.p);
     palettesStyle = Object.assign({}, palettesStyle, json.s);
 
     if (page < json.m) {
       setTimeout(()=>{ getPalettesData(page + 1, callback); }, 75);
     } else {
-      palFetchStatus(''); // done
-      callback();
+      palFetchStatus('');
+      callback(true);
     }
   })
-  .catch((error)=>{
-    if (!retry) {
-      retry = true;
+  .catch(error => {
+    if (attempt < 1) {
       palFetchStatus('Fetching palettes… retrying');
-      setTimeout(()=>{ getPalettesData(page, callback); }, 500);
+      setTimeout(()=>{ getPalettesData(page, callback, attempt + 1); }, 500);
+    } else {
+      palFetchStatus('Palette previews unavailable');
+      showToast(error, true);
+      callback(false);
     }
-    showToast(error, true);
   });
 }
 

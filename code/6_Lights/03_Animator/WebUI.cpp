@@ -2,6 +2,14 @@
 
 #ifdef USE_MODULE_LIGHTS_ANIMATOR
 
+#if defined(ESP32) && defined(ENABLE_DEVFEATURE_LIGHTS__WEBUI_PALETTES_DETACHED_FREERTOS_TASK)
+#include <atomic>
+#include <memory>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#include <freertos/queue.h>
+#endif
+
 
 #define Network WiFi
 
@@ -4132,6 +4140,244 @@ void mAnimatorLight::serializePalettes(JsonObject root, int page)
 }
 
 
+
+#if defined(ESP32) && defined(ENABLE_DEVFEATURE_LIGHTS__WEBUI_PALETTES_DETACHED_FREERTOS_TASK)
+namespace {
+
+// One on-demand job, with backpressure from the HTTP response. No persistent preview cache.
+static std::atomic<bool> palettePreviewActive{false};
+
+struct PalettePreviewJob {
+  QueueHandle_t queue = xQueueCreate(4, sizeof(String*));
+  std::atomic<bool> cancelled{false};
+  std::atomic<bool> finished{false};
+  String* current = nullptr; // owned by the response consumer
+  size_t offset = 0;
+
+  ~PalettePreviewJob() {
+    delete current;
+    if (queue) {
+      String* record = nullptr;
+      while (xQueueReceive(queue, &record, 0) == pdTRUE) delete record;
+      vQueueDelete(queue);
+    }
+    palettePreviewActive.store(false);
+  }
+
+  bool enqueue(String* record) {
+    if (!record) return false;
+    const TickType_t started = xTaskGetTickCount();
+    while (!cancelled.load() && (xTaskGetTickCount() - started) < pdMS_TO_TICKS(15000)) {
+      if (xQueueSend(queue, &record, pdMS_TO_TICKS(20)) == pdTRUE) return true;
+    }
+    delete record;
+    return false;
+  }
+};
+
+static String* palettePreviewRecord(JsonDocument& doc) {
+  if (doc.overflowed()) return nullptr;
+  String* record = new(std::nothrow) String();
+  if (!record) return nullptr;
+  const size_t length = measureJson(doc);
+  if (!record->reserve(length + 1) || serializeJson(doc, *record) != length || !record->concat('\n')) {
+    delete record;
+    return nullptr;
+  }
+  return record;
+}
+
+static void palettePreviewAddRGB(JsonArray colours, uint8_t position, uint8_t r, uint8_t g, uint8_t b) {
+  JsonArray entry = colours.createNestedArray();
+  entry.add(position);
+  entry.add(r);
+  entry.add(g);
+  entry.add(b);
+}
+
+// Preview data only: never load or sample a live Segment, or use the global JSON document.
+static String* makeDetachedPalettePreview(uint16_t id, const std::vector<mPalette::PALETTE_DATA>& custom) {
+  const mPalette::PALETTE_DATA* packed = nullptr;
+  bool banded = false;
+  if (id >= mPalette::PALETTELIST_STATIC__COLOURFUL_DEFAULT__ID && id < mPalette::PALETTELIST_STATIC__LENGTH__ID) {
+    const size_t index = id - mPalette::PALETTELIST_STATIC__COLOURFUL_DEFAULT__ID;
+    if (index < mPaletteI->static_palettes.size()) packed = &mPaletteI->static_palettes[index];
+    banded = packed && !packed->encoding.index_gradient;
+  } else if (id >= mPalette::PALETTELIST_LENGTH_OF_PALETTES_IN_FLASH_THAT_ARE_NOT_USER_DEFINED) {
+    const size_t index = id - mPalette::PALETTELIST_LENGTH_OF_PALETTES_IN_FLASH_THAT_ARE_NOT_USER_DEFINED;
+    if (index < custom.size()) packed = &custom[index];
+    banded = packed && !packed->encoding.index_gradient;
+  } else if (id == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__SOLID_COLOUR_OF_SKY__ID ||
+             id == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__GRADIENT_COLOUR_OF_SKY__ID) {
+    const size_t index = id - mPalette::PALETTELIST_DYNAMIC__COLOUR__ID_START;
+    if (index < mPaletteI->dynamic_palettes.size()) packed = &mPaletteI->dynamic_palettes[index];
+  }
+
+  const uint8_t width = packed ? mPaletteI->GetEncodedColourWidth(packed->encoding) : 0;
+  const size_t packedCount = width ? packed->data.size() / width : 0;
+  const size_t capacityCount = packedCount > 20 ? packedCount : 20;
+  DynamicJsonDocument doc(JSON_OBJECT_SIZE(3) + JSON_ARRAY_SIZE(capacityCount) +
+                          capacityCount * JSON_ARRAY_SIZE(4) + 32);
+  doc["id"] = id;
+  JsonArray colours = doc.createNestedArray("c");
+  static const char* const slots[] = {"c1", "c2", "c3", "c4", "c5"};
+
+  if (id >= mPalette::PALETTELIST_SEGMENT__SEGMENT_COLOUR_01__ID &&
+      id < mPalette::PALETTELIST_SEGMENT__SEGMENT_COLOUR_LENGTH__ID) {
+    colours.add(slots[id - mPalette::PALETTELIST_SEGMENT__SEGMENT_COLOUR_01__ID]);
+  } else if (id >= mPalette::PALETTELIST_SEGMENT__RGBCCT_CRGBPALETTE16_PALETTES__PAIRED_TWO_12__ID &&
+             id < mPalette::PALETTELIST_SEGMENT__RGBCCT_CRGBPALETTE16_PALETTES__LENGTH__ID) {
+    if (id == mPalette::PALETTELIST_SEGMENT__RGBCCT_CRGBPALETTE16_PALETTES__PAIRED_REPEATED_ACTIVE__ID) {
+      for (uint8_t i = 0; i < 15; ++i) colours.add(slots[i % 5]);
+      colours.add(slots[4]);
+    } else {
+      const uint8_t count = id - mPalette::PALETTELIST_SEGMENT__RGBCCT_CRGBPALETTE16_PALETTES__PAIRED_TWO_12__ID + 2;
+      for (uint8_t i = 0; i < count; ++i) {
+        colours.add(slots[i]);
+        if (count == 2) colours.add(slots[i]);
+      }
+    }
+  } else if (id == mPalette::PALETTELIST_PROCEDURAL__COLOUR_WHEEL__ID) {
+    for (uint8_t i = 0; i < 16; ++i) {
+      const uint8_t position = i * 17;
+      uint8_t pos = 255 - position;
+      if (pos < 85) palettePreviewAddRGB(colours, position, 255 - pos * 3, 0, pos * 3);
+      else if (pos < 170) { pos -= 85; palettePreviewAddRGB(colours, position, 0, pos * 3, 255 - pos * 3); }
+      else { pos -= 170; palettePreviewAddRGB(colours, position, pos * 3, 255 - pos * 3, 0); }
+    }
+  } else if (id >= mPalette::PALETTELIST_STATIC_CRGBPALETTE16__RAINBOW_COLOUR__ID &&
+             id < mPalette::PALETTELIST_STATIC_CRGBPALETTE16__LENGTH__ID) {
+    const uint16_t index = id - mPalette::PALETTELIST_STATIC_CRGBPALETTE16__RAINBOW_COLOUR__ID;
+    const byte* gradient = (const byte*)pgm_read_dword(&gGradientPalettes[index]);
+    for (uint8_t i = 0; i < 18; ++i) {
+      const byte* entry = gradient + i * 4;
+      const uint8_t position = pgm_read_byte(entry);
+      palettePreviewAddRGB(colours, position, pgm_read_byte(entry+1), pgm_read_byte(entry+2), pgm_read_byte(entry+3));
+      if (position == 255) break;
+    }
+  } else if (id >= mPalette::PALETTELIST_STATIC_SINGLE_COLOUR__RED__ID &&
+             id < mPalette::PALETTELIST_STATIC_SINGLE_COLOUR__LENGTH__ID) {
+    const uint8_t* entry = PM_STATIC_SINGLE_COLOURS__DATA + 3 * (id - mPalette::PALETTELIST_STATIC_SINGLE_COLOUR__RED__ID);
+    palettePreviewAddRGB(colours, 0, pgm_read_byte(entry), pgm_read_byte(entry+1), pgm_read_byte(entry+2));
+  } else if (id >= mPalette::PALETTELIST_DYNAMIC__ELASPEDTIME__CRGBPALETTE16__RANDOMISE_COLOURS_01__ID &&
+             id < mPalette::PALETTELIST_DYNAMIC__ELASPEDTIME__CRGBPALETTE16__LENGTH__ID) {
+    for (uint8_t i = 0; i < 4; ++i) colours.add("r");
+  } else if (id == mPalette::PALETTELIST_DYNAMIC__ELAPSEDTIME_PALIX__SEGCOLOUR_CYCLE_IMMEDIATE_01__ID ||
+             id == mPalette::PALETTELIST_DYNAMIC__ELAPSEDTIME_PALIX__SEGCOLOUR_CYCLE_BLENDING_02__ID) {
+    for (uint8_t i = 0; i < 5; ++i) colours.add(slots[i]);
+    banded = id == mPalette::PALETTELIST_DYNAMIC__ELAPSEDTIME_PALIX__SEGCOLOUR_CYCLE_IMMEDIATE_01__ID;
+  } else if (id == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__WHITE_COLOUR_TEMPERATURE_01__ID) {
+    // Illustrative warm-to-cool gradient, independent of current solar position.
+    palettePreviewAddRGB(colours, 0, 255, 160, 80);
+    palettePreviewAddRGB(colours, 255, 220, 235, 255);
+  } else if (id == mPalette::PALETTELIST_DYNAMIC__TIMEREACTIVE__SEGMENT_COLOUR__MINUTE_BLEND__ID ||
+             id == mPalette::PALETTELIST_DYNAMIC__TIMEREACTIVE__SEGMENT_COLOUR__HOUR_BLEND__ID ||
+             id == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__SEGMENT_COLOUR_BLEND_DAYTIME_01__ID ||
+             id == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__SEGMENT_COLOUR_BLEND_DAWNDUSKTIME_01__ID ||
+             id == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__SEGMENT_COLOUR_BLEND_NIGHTTIME_01__ID) {
+    colours.add(slots[0]);
+    colours.add(slots[1]);
+  } else if (packed && packedCount) {
+    for (size_t i = 0; i < packedCount; ++i) {
+      uint8_t position = packedCount > 1 ? (i * 255) / (packedCount - 1) : 0;
+      // Read the encoded RGB controls directly; no animation lookup state.
+      const uint8_t* entry = packed->data.data() + i * width;
+      size_t offset = 0;
+      if (packed->encoding.index_gradient) position = entry[offset++];
+      const uint8_t r = packed->encoding.red_enabled && offset < width ? entry[offset++] : 0;
+      const uint8_t g = packed->encoding.green_enabled && offset < width ? entry[offset++] : 0;
+      const uint8_t b = packed->encoding.blue_enabled && offset < width ? entry[offset++] : 0;
+      palettePreviewAddRGB(colours, position, r, g, b);
+    }
+  }
+
+  // Missing/uninitialised definitions still occupy their own palette ID.
+  if (colours.size() == 0) palettePreviewAddRGB(colours, 0, 0, 0, 0);
+  doc["bg"] = banded ? "B" : "L";
+  return palettePreviewRecord(doc);
+}
+
+static void palettePreviewTask(void* argument) {
+  {
+    std::unique_ptr<std::shared_ptr<PalettePreviewJob>> owner(static_cast<std::shared_ptr<PalettePreviewJob>*>(argument));
+    const auto job = *owner;
+    owner.reset();
+
+    // Mutable custom definitions are copied once under their writer's lock.
+    // Built-in and solar source data are initialised at startup and remain read-only.
+    const auto custom = mPaletteI->CopyCustomPalettesForWebUI();
+    const uint16_t total = mPaletteI->GetPaletteListLength();
+    StaticJsonDocument<128> marker;
+    marker["total"] = total;
+    bool ok = job->enqueue(palettePreviewRecord(marker));
+    for (uint16_t id = 0; ok && id < total && !job->cancelled.load(); ++id) {
+      ok = job->enqueue(makeDetachedPalettePreview(id, custom));
+      if ((id & 15) == 15) vTaskDelay(1);
+    }
+    if (ok && !job->cancelled.load()) {
+      marker.clear();
+      marker["done"] = true;
+      marker["count"] = total;
+      job->enqueue(palettePreviewRecord(marker));
+    }
+    job->finished.store(true);
+  } // release the worker's ownership before deleting its FreeRTOS task
+  vTaskDelete(nullptr);
+}
+
+static void serveDetachedPalettePreviews(AsyncWebServerRequest* request) {
+  if (palettePreviewActive.exchange(true)) {
+    request->send(503, "application/json", "{\"error\":\"Palette preview busy\"}");
+    return;
+  }
+
+  auto* raw = new(std::nothrow) PalettePreviewJob();
+  if (!raw) {
+    palettePreviewActive.store(false);
+    request->send(503, "application/json", "{\"error\":\"Palette preview allocation failed\"}");
+    return;
+  }
+  const std::shared_ptr<PalettePreviewJob> job(raw);
+  auto* argument = new(std::nothrow) std::shared_ptr<PalettePreviewJob>(job);
+  if (!job->queue || !argument || xTaskCreate(palettePreviewTask, "PaletteWebUI", 6144, argument, 1, nullptr) != pdPASS) {
+    delete argument;
+    request->send(503, "application/json", "{\"error\":\"Palette preview task unavailable\"}");
+    return;
+  }
+
+  request->onDisconnect([job]() { job->cancelled.store(true); });
+  request->sendChunked("application/x-ndjson", [job](uint8_t* data, size_t len, size_t) -> size_t {
+    size_t written = 0;
+    while (len) {
+      if (!job->current) {
+        if (xQueueReceive(job->queue, &job->current, 0) != pdTRUE) {
+          // Recheck the queue after observing finished: the producer may have
+          // published its last record just after the first receive attempt.
+          if (!job->finished.load()) return written ? written : RESPONSE_TRY_AGAIN;
+          if (xQueueReceive(job->queue, &job->current, 0) != pdTRUE) return written;
+        }
+        job->offset = 0;
+      }
+      const size_t remaining = job->current->length() - job->offset;
+      const size_t count = len < remaining ? len : remaining;
+      memcpy(data, job->current->c_str() + job->offset, count);
+      data += count;
+      len -= count;
+      written += count;
+      job->offset += count;
+      if (job->offset == job->current->length()) {
+        delete job->current;
+        job->current = nullptr;
+      }
+    }
+    return written ? written : RESPONSE_TRY_AGAIN;
+  });
+}
+
+} // namespace
+#endif
+
+
 void mAnimatorLight::serializeNetworks(JsonObject root)
 {
   JsonArray networks = root.createNestedArray(F("networks"));
@@ -4653,7 +4899,15 @@ void mAnimatorLight::serveJson(AsyncWebServerRequest* request)
   else if (url.indexOf("si")    > 0) subJson = json_target::state_info;
   else if (url.indexOf("nodes") > 0) subJson = json_target::nodes;
   else if (url.indexOf("eff")   > 0) subJson = json_target::effects;
-  else if (url.indexOf("palx")  > 0) subJson = json_target::palettes;
+  else if (url.indexOf("palx") > 0) {
+    #if defined(ESP32) && defined(ENABLE_DEVFEATURE_LIGHTS__WEBUI_PALETTES_DETACHED_FREERTOS_TASK)
+    if (request->hasParam("stream") && request->getParam("stream")->value() == "1") {
+      serveDetachedPalettePreviews(request);
+      return;
+    }
+    #endif
+    subJson = json_target::palettes;
+  }
   else if (url.indexOf("fxda")  > 0) { respondModeData(request); return; }
   else if (url.indexOf("net")   > 0) subJson = json_target::networks;
   else if (url.indexOf(F("cfg"))   > 0) subJson = json_target::config;
