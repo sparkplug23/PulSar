@@ -20,8 +20,8 @@ import uuid
 repo_root = Path(r"U:\GitHub\PulSar")
 preset_root = repo_root / "notes" / "PresetJsonFiles" / "Christmas2026"
 
-flag_forced_overwrite = True
-flag_backup = False  # Save existing device presets before upload.
+flag_forced_overwrite = False
+flag_backup = True  # Save existing device presets before upload.
 
 # Each row: [enabled, device IP / hostname, preset subdirectory].
 # All preset folders are initialized, even when disabled.
@@ -32,12 +32,12 @@ device_presets = [
 
     # MEADOWS
     # [True, "192.168.2.133", "MeadowsFrontTree"], 
-    # [True, "192.168.2.102",                                     "MeadowsFrontTreeTester"], # 1DTESTER =  also push to 1d tester on desk, so I can see what outside is doing
+    [True, "192.168.2.102", "MeadowsFrontTreeTester"], # HUB75 pebble tree only (verify test device IP)
     # [True, "192.168.2.11",  "MeadowsSideTree"],
     # [True, "192.168.2.76",                                     "MeadowsSideTreeTester"], # 1DTESTER =  also push to 1d tester on desk, so I can see what outside is doing
     # [True, "192.168.2.56",  "MeadowsIcicles"],
     # [True, "192.168.2.8",                                     "MeadowsIciclesTester"], # 1DTESTER =  also push to 1d tester on desk, so I can see what outside is doing
-    [True, "192.168.2.15",  "MeadowsWreath"],
+    # [True, "192.168.2.15",  "MeadowsWreath"],
     # [True, "192.168.2.8",  "Hub75_1D_Tester"], # HUB75-P2.5 as 1D Tester
     # [True, "192.168.2.76", "Hub75__2D_Tester"], # HUB75-P2 as 2D Tester
 
