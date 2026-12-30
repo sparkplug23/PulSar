@@ -4396,53 +4396,63 @@ static size_t writeJSONString(uint8_t* dest, size_t maxLen, const char* src) {
   return pos;
 }
 
-// Writes ,"<escaped_src>" into dest[0..maxLen-1] (no null terminator).
-// Returns bytes written, or 0 if the buffer was too small.
-static size_t writeJSONStringElement(uint8_t* dest, size_t maxLen, const char* src) {
-  if (maxLen == 0) return 0;
-  dest[0] = ',';
-  size_t n = writeJSONString(dest + 1, maxLen - 1, src);
-  if (n == 0) return 0;
-  return 1 + n;
-}
-
-// Generate a streamed JSON response for the mode data
-// This uses sendChunked to send the reply in blocks based on how much fit in the outbound
-// packet buffer, minimizing the required state (ie. just the next index to send).  This
-// allows us to send an arbitrarily large response without using any significant amount of
-// memory (so no worries about buffer limits).
+// Stream positional effect metadata. A single entry may span multiple TCP chunks.
 void mAnimatorLight::respondModeData(AsyncWebServerRequest* request) {
   size_t fx_index = 0;
+  size_t entry_offset = 0;
+  bool opened = false;
+  bool closed = false;
   const uint16_t limit = getEffectIdLimit();
+
   request->sendChunked(FPSTR(CONTENT_TYPE_JSON),
-    [fx_index, limit](uint8_t* data, size_t len, size_t) mutable {
+    [fx_index, entry_offset, opened, closed, limit](uint8_t* data, size_t len, size_t) mutable {
       size_t bytes_written = 0;
-      char lineBuffer[256];
-      while (fx_index < limit) {
-        strncpy_P(lineBuffer, tkr_anim->getModeData(fx_index), sizeof(lineBuffer)-1); // Copy to stack buffer for strchr
-        if (lineBuffer[0] != 0) {
-          lineBuffer[sizeof(lineBuffer)-1] = '\0'; // terminate string (only needed if strncpy filled the buffer)
-          const char* dataPtr = strchr(lineBuffer,'@'); // Find '@', if there is one
-          size_t mode_bytes = writeJSONStringElement(data, len, dataPtr ? dataPtr + 1 : "");
-          if (mode_bytes == 0) break;  // didn't fit; break loop and try again next packet
-          if (fx_index == 0) *data = '[';
-          data += mode_bytes;
-          len -= mode_bytes;
-          bytes_written += mode_bytes;
-        }
-        ++fx_index;        
+      if (closed) return bytes_written;
+
+      if (!opened && len > 0) {
+        *data++ = '[';
+        --len;
+        ++bytes_written;
+        opened = true;
       }
 
-      if ((fx_index == limit) && (len >= 1)) {
+      char lineBuffer[256];
+      // Each source byte can escape to two bytes, plus quotes and comma.
+      uint8_t entry[2 * sizeof(lineBuffer) + 3];
+
+      while (fx_index < limit && len > 0) {
+        const char* config = tkr_anim->getModeData(fx_index);
+        lineBuffer[0] = '\0';
+        if (config) strncpy_P(lineBuffer, config, sizeof(lineBuffer)-1);
+        lineBuffer[sizeof(lineBuffer)-1] = '\0';
+        const char* dataPtr = strchr(lineBuffer, '@');
+
+        const size_t prefix = fx_index ? 1 : 0;
+        if (prefix) entry[0] = ',';
+        const size_t entry_len = prefix + writeJSONString(entry + prefix, sizeof(entry) - prefix, dataPtr ? dataPtr + 1 : "");
+        const size_t remaining = entry_len - entry_offset;
+        const size_t copied = len < remaining ? len : remaining;
+        memcpy(data, entry + entry_offset, copied);
+        data += copied;
+        len -= copied;
+        bytes_written += copied;
+        entry_offset += copied;
+
+        if (entry_offset == entry_len) {
+          entry_offset = 0;
+          ++fx_index;
+        }
+      }
+
+      if (opened && fx_index == limit && len > 0) {
         *data = ']';
         ++bytes_written;
-        ++fx_index; // we're really done
+        closed = true;
       }
 
       return bytes_written;
   });
 }
-
 
 
 // deserializes mode names string into JsonArray also removes effect data extensions (@...) from deserialised names
