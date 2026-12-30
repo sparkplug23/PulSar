@@ -12,6 +12,13 @@
 
 #ifdef USE_MODULE_LIGHTS_ANIMATOR
 
+// Shared ripple state for the standard and audio-reactive effects (4 bytes).
+typedef struct Ripple {
+  uint8_t state;
+  uint8_t color;
+  uint16_t pos;
+} ripple;
+
 
 #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME
 
@@ -13750,12 +13757,6 @@ static const char PM_EFFECT_DESCRI__ICU[] PROGMEM =
  *                  Overlay      → if caller requested, background is preserved; otherwise caller may prefill
  * @note        : Converted from WLED Effects "ripple_base".
  ********************************************************************************************************************************************************************************************************************/
-//4 bytes
-typedef struct Ripple {
-  uint8_t state;
-  uint8_t color;
-  uint16_t pos;
-} ripple;
 void mAnimatorLight::EffectAnim__Base_Ripple(uint8_t blurAmount)
 {
   #ifdef ESP8266
