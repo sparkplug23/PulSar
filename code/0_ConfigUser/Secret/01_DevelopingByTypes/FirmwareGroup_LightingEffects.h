@@ -779,16 +779,7 @@
           0, GPIO21 : UART0 interface.–GPIO11: The VDD_SPI pin. The power supply pin for flash by default, and can only be reconfigured
           as a GPIO pin if the flash is powered by an external power supply. */
 #ifdef DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32C3_TESTER
-#ifndef DEVICENAME_CTR
-#define DEVICENAME_CTR          "template"
-#endif
-#ifndef DEVICENAME_FRIENDLY_CTR
-#define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
-#endif
-#ifndef DEVICENAME_DESCRIPTION_CTR
-#define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-#endif
-#define DEVICENAME_ROOMHINT_CTR "testgroup"
+// Legacy manual build: provide device identity in build flags, as for the current chipset INI builds.
 #define MQTT_HOST   "192.168.3.70"
    
   #define ENABLE_FEATURE_LIGHTING__REALTIME_MQTT_SETPIXEL
@@ -1009,16 +1000,7 @@
  * Source: Seeed XIAO ESP32S3 “Pin Map” table (D0..D12, BOOT, USER_LED, etc.).
  */
 #ifdef DEVICE_TESTGROUP__LIGHTING_EFFECTS__ESP32S3_TESTER
-#ifndef DEVICENAME_CTR
-#define DEVICENAME_CTR          "template"
-#endif
-#ifndef DEVICENAME_FRIENDLY_CTR
-#define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
-#endif
-#ifndef DEVICENAME_DESCRIPTION_CTR
-#define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-#endif
-#define DEVICENAME_ROOMHINT_CTR "testgroup"
+// Legacy manual build: provide device identity in build flags, as for the current chipset INI builds.
 #define MQTT_HOST   "192.168.3.70"
    
   #define ENABLE_FEATURE_LIGHTING__REALTIME_MQTT_SETPIXEL
@@ -1254,16 +1236,6 @@
 
 #ifdef DEVICE_TESTBED__LGT__HUB75__PEBBLE_TREE
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "testbed__lgt__hub75__pebble_tree"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "HUB75 P2.5 Pebble Tree#Testbed"
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #define DEVICENAME_ROOMHINT_CTR "testgroup"
 
   /***********************************
    * SECTION: Lighting Configs
@@ -1340,16 +1312,6 @@
 
 #ifdef DEVICE_TESTBED__LGT__HUB75__BULLET_TREE
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "testbed__lgt__hub75__bullet_tree"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "HUB75 P2.5 Bullet Tree#Testbed"
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #define DEVICENAME_ROOMHINT_CTR "testgroup"
 
   /***********************************
    * SECTION: Lighting Configs
@@ -1428,16 +1390,6 @@
 
 #ifdef DEVICE_TESTBED__LGT__HUB75__ICICLES
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "testbed__lgt__hub75__icicles"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "HUB75 P2.5 Icicles#Testbed"
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #define DEVICENAME_ROOMHINT_CTR "testgroup"
 
   /***********************************
    * SECTION: Lighting Configs
@@ -1658,16 +1610,6 @@
 
 #ifdef DEVICE_TESTBED__LGT__MAPPING__CONE_V_1D
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "tg_lgt__pebble_cone_v"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "Cone Vertical#Office"
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #define DEVICENAME_ROOMHINT_CTR "Office"
 
   #define ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR_DEBUG_CUSTOM_MAPPING_TABLE
 
@@ -1705,16 +1647,6 @@
 
 #ifdef DEVICE_TESTBED__LGT__MAPPING__CONE_V_2D
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "tg_lgt__pebble_cone_v"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "Cone Vertical#Office"
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #define DEVICENAME_ROOMHINT_CTR "Office"
 
   #define ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR_DEBUG_CUSTOM_MAPPING_TABLE
   #define MAX_LED_MEMORY 320000
@@ -1757,16 +1689,6 @@
 
 #ifdef DEVICE_TESTBED__LGT__MAPPING__CONE_H_1D
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "tg_lgt__pebble_cone_h"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "Cone Horizontal#Office"
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #define DEVICENAME_ROOMHINT_CTR "Office"
 
   #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__RMT_THEN_I2S
   #define MAX_LED_MEMORY 320000
@@ -1808,16 +1730,6 @@
 
 #ifdef DEVICE_TESTBED__LGT__MAPPING__CONE_H_2D
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "tg_lgt__pebble_cone_h"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "Cone Horizontal#Office"
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #define DEVICENAME_ROOMHINT_CTR "Office"
 
   #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__RMT_THEN_I2S
   #define MAX_LED_MEMORY 320000
@@ -1862,16 +1774,6 @@
 
 #ifdef DEVICE_TESTBED__LGT__MAPPING__CONE_H_ESP32S3_1D
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "cm_lgt__coneH_1D_esp32s3"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "Cone Horizontal ESP32-S3#Office"
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #define DEVICENAME_ROOMHINT_CTR "Office"
 
   #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X8
   #define MAX_LED_MEMORY 320000
@@ -1916,16 +1818,6 @@
 
 #ifdef DEVICE_TESTBED__LGT__MAPPING__CONE_H_ESP32S3_2D
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "cm_lgt__coneH_1D_esp32s3"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR "Cone Horizontal ESP32-S3#Office"
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #define DEVICENAME_ROOMHINT_CTR "Office"
 
   #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__PARALLEL_FORCED_X8
   #define MAX_LED_MEMORY 320000
@@ -2163,18 +2055,6 @@
 // ESP32 DOIT; Single GPIO4 bus, 100 pixels.
 #ifdef DEVICE_TESTBED__LGT__CHIPSET__ESP32_DOIT
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "testbed__lgt__chipset__esp32_doit"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #ifndef DEVICENAME_ROOMHINT_CTR
-    #define DEVICENAME_ROOMHINT_CTR "Testbed"
-  #endif
 
   #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__RMT_THEN_I2S
 
@@ -2213,18 +2093,6 @@
 // ESP32-C3; Single GPIO4 bus, 100 pixels.
 #ifdef DEVICE_TESTBED__LGT__CHIPSET__ESP32C3
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "testbed__lgt__chipset__esp32c3"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #ifndef DEVICENAME_ROOMHINT_CTR
-    #define DEVICENAME_ROOMHINT_CTR "Testbed"
-  #endif
 
   #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__RMT_THEN_I2S
 
@@ -2263,18 +2131,6 @@
 // ESP32-S3; Single GPIO4 bus, 100 pixels.
 #ifdef DEVICE_TESTBED__LGT__CHIPSET__ESP32S3
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "testbed__lgt__chipset__esp32s3"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #ifndef DEVICENAME_ROOMHINT_CTR
-    #define DEVICENAME_ROOMHINT_CTR "Testbed"
-  #endif
 
   #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__RMT_THEN_I2S
 
@@ -2313,18 +2169,6 @@
 // ESP32-S3 N16R8; Single GPIO4 bus, 100 pixels.
 #ifdef DEVICE_TESTBED__LGT__CHIPSET__ESP32S3_N16R8
 
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "testbed__lgt__chipset__esp32s3_n16r8"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #ifndef DEVICENAME_ROOMHINT_CTR
-    #define DEVICENAME_ROOMHINT_CTR "Testbed"
-  #endif
 
   #define ENABLE_FEATURE_LIGHTING__BUS_OUTPUT_METHODS__RMT_THEN_I2S
 
