@@ -28935,6 +28935,10 @@ static const char PM_EFFECT_DESCRI__2D__SEQUENCED_WAVE_DRIPS[] PROGMEM =
 
 
 
+#endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX && ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+
+#if defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX) && defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW)
+
 /*******************************************************************************************************************************************************************************************************************
  * Snowflake patterns shared by 2D Snow effects.
  *
@@ -29683,7 +29687,7 @@ static const char PM_EFFECT_DESCRI__2D__SNOW_GLOW[] PROGMEM =
 
 
 
-#endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX && ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+#endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX && ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
 
 
 
