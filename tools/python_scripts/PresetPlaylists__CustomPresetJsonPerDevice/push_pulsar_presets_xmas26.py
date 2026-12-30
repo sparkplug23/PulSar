@@ -30,14 +30,14 @@ device_presets = [
     # [True, "192.168.2.102", "ConeHTree"],
     # [False, "",              "MeadowsHub75Icicles"],  # IP needed; not yet installed
 
-    # MEADOWS
-    # [True, "192.168.2.133", "MeadowsFrontTree"], 
-    [True, "192.168.2.102", "MeadowsFrontTreeTester"], # HUB75 pebble tree only (verify test device IP)
-    # [True, "192.168.2.11",  "MeadowsSideTree"],
-    # [True, "192.168.2.76",                                     "MeadowsSideTreeTester"], # 1DTESTER =  also push to 1d tester on desk, so I can see what outside is doing
-    # [True, "192.168.2.56",  "MeadowsIcicles"],
-    # [True, "192.168.2.8",                                     "MeadowsIciclesTester"], # 1DTESTER =  also push to 1d tester on desk, so I can see what outside is doing
-    # [True, "192.168.2.15",  "MeadowsWreath"],
+    # MEADOWS - flash fixed-effect-ID firmware on all seven devices before uploading.
+    [True, "192.168.2.133", "MeadowsFrontTree"],
+    [True, "192.168.2.102", "MeadowsFrontTreeTester"],
+    [True, "192.168.2.11", "MeadowsSideTree"],
+    [True, "192.168.2.76", "MeadowsSideTreeTester"],
+    [True, "192.168.2.56", "MeadowsIcicles"],
+    [True, "192.168.2.8", "MeadowsIciclesTester"],
+    [True, "192.168.2.15", "MeadowsWreath"],
     # [True, "192.168.2.8",  "Hub75_1D_Tester"], # HUB75-P2.5 as 1D Tester
     # [True, "192.168.2.76", "Hub75__2D_Tester"], # HUB75-P2 as 2D Tester
 
