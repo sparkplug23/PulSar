@@ -660,7 +660,9 @@ class PolyBus
       case BUSTYPE__32_I0_3__ID: (static_cast<PIXELBUS_32_I0_3*>(busPtr))->Begin(); break;
       case BUSTYPE__32_I0_4__ID: (static_cast<PIXELBUS_32_I0_4*>(busPtr))->Begin(); break;
       case BUSTYPE__32_I0_5__ID: (static_cast<PIXELBUS_32_I0_5*>(busPtr))->Begin(); break;
+      #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
       case BUSTYPE__32_I0_400_3__ID: (static_cast<PIXELBUS_32_I0_400_3*>(busPtr))->Begin(); break;
+      #endif
       case BUSTYPE__32_I0_3P__ID: (static_cast<PIXELBUS_32_I0_3P*>(busPtr))->Begin(); break;
       case BUSTYPE__32_I0_4P__ID: (static_cast<PIXELBUS_32_I0_4P*>(busPtr))->Begin(); break;
       case BUSTYPE__32_I0_5P__ID: (static_cast<PIXELBUS_32_I0_5P*>(busPtr))->Begin(); break;
@@ -669,7 +671,9 @@ class PolyBus
       case BUSTYPE__32_I1_3__ID: (static_cast<PIXELBUS_32_I1_3*>(busPtr))->Begin(); break;
       case BUSTYPE__32_I1_4__ID: (static_cast<PIXELBUS_32_I1_4*>(busPtr))->Begin(); break;
       case BUSTYPE__32_I1_5__ID: (static_cast<PIXELBUS_32_I1_5*>(busPtr))->Begin(); break;
+      #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
       case BUSTYPE__32_I1_400_3__ID: (static_cast<PIXELBUS_32_I1_400_3*>(busPtr))->Begin(); break;
+      #endif
       case BUSTYPE__32_I1_3P__ID: (static_cast<PIXELBUS_32_I1_3P*>(busPtr))->Begin(); break;
       case BUSTYPE__32_I1_4P__ID: (static_cast<PIXELBUS_32_I1_4P*>(busPtr))->Begin(); break;
       case BUSTYPE__32_I1_5P__ID: (static_cast<PIXELBUS_32_I1_5P*>(busPtr))->Begin(); break;
@@ -867,7 +871,9 @@ static void* create(uint8_t busType, uint8_t* pins, uint16_t len, uint8_t channe
       case BUSTYPE__32_I0_3__ID: (static_cast<PIXELBUS_32_I0_3*>(busPtr))->Show(consistent); break;
       case BUSTYPE__32_I0_4__ID: (static_cast<PIXELBUS_32_I0_4*>(busPtr))->Show(consistent); break;
       case BUSTYPE__32_I0_5__ID: (static_cast<PIXELBUS_32_I0_5*>(busPtr))->Show(consistent); break;
+      #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
       case BUSTYPE__32_I0_400_3__ID: (static_cast<PIXELBUS_32_I0_400_3*>(busPtr))->Show(consistent); break;
+      #endif
   
       case BUSTYPE__32_I0_3P__ID: (static_cast<PIXELBUS_32_I0_3P*>(busPtr))->Show(consistent); break;
 //   case BUSTYPE__32_I0_3P__ID:
@@ -886,7 +892,9 @@ static void* create(uint8_t busType, uint8_t* pins, uint16_t len, uint8_t channe
       case BUSTYPE__32_I1_3__ID: (static_cast<PIXELBUS_32_I1_3*>(busPtr))->Show(consistent); break;
       case BUSTYPE__32_I1_4__ID: (static_cast<PIXELBUS_32_I1_4*>(busPtr))->Show(consistent); break;
       case BUSTYPE__32_I1_5__ID: (static_cast<PIXELBUS_32_I1_5*>(busPtr))->Show(consistent); break;
+      #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
       case BUSTYPE__32_I1_400_3__ID: (static_cast<PIXELBUS_32_I1_400_3*>(busPtr))->Show(consistent); break;
+      #endif
       case BUSTYPE__32_I1_3P__ID: (static_cast<PIXELBUS_32_I1_3P*>(busPtr))->Show(consistent); break;
       case BUSTYPE__32_I1_4P__ID: (static_cast<PIXELBUS_32_I1_4P*>(busPtr))->Show(consistent); break;
       case BUSTYPE__32_I1_5P__ID: (static_cast<PIXELBUS_32_I1_5P*>(busPtr))->Show(consistent); break;
@@ -926,7 +934,9 @@ static void* create(uint8_t busType, uint8_t* pins, uint16_t len, uint8_t channe
       case BUSTYPE__32_I0_3__ID: return (static_cast<PIXELBUS_32_I0_3*>(busPtr))->CanShow(); break;
       case BUSTYPE__32_I0_4__ID: return (static_cast<PIXELBUS_32_I0_4*>(busPtr))->CanShow(); break;
       case BUSTYPE__32_I0_5__ID: return (static_cast<PIXELBUS_32_I0_5*>(busPtr))->CanShow(); break;
+      #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
       case BUSTYPE__32_I0_400_3__ID: return (static_cast<PIXELBUS_32_I0_400_3*>(busPtr))->CanShow(); break;
+      #endif
       case BUSTYPE__32_I0_3P__ID: return (static_cast<PIXELBUS_32_I0_3P*>(busPtr))->CanShow(); break;
       case BUSTYPE__32_I0_4P__ID: return (static_cast<PIXELBUS_32_I0_4P*>(busPtr))->CanShow(); break;
       case BUSTYPE__32_I0_5P__ID: return (static_cast<PIXELBUS_32_I0_5P*>(busPtr))->CanShow(); break;
@@ -935,7 +945,9 @@ static void* create(uint8_t busType, uint8_t* pins, uint16_t len, uint8_t channe
       case BUSTYPE__32_I1_3__ID: return (static_cast<PIXELBUS_32_I1_3*>(busPtr))->CanShow(); break;
       case BUSTYPE__32_I1_4__ID: return (static_cast<PIXELBUS_32_I1_4*>(busPtr))->CanShow(); break;
       case BUSTYPE__32_I1_5__ID: return (static_cast<PIXELBUS_32_I1_5*>(busPtr))->CanShow(); break;
+      #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
       case BUSTYPE__32_I1_400_3__ID: return (static_cast<PIXELBUS_32_I1_400_3*>(busPtr))->CanShow(); break;
+      #endif
       case BUSTYPE__32_I1_3P__ID: return (static_cast<PIXELBUS_32_I1_3P*>(busPtr))->CanShow(); break;
       case BUSTYPE__32_I1_4P__ID: return (static_cast<PIXELBUS_32_I1_4P*>(busPtr))->CanShow(); break;
       case BUSTYPE__32_I1_5P__ID: return (static_cast<PIXELBUS_32_I1_5P*>(busPtr))->CanShow(); break;
@@ -1027,7 +1039,9 @@ static void* create(uint8_t busType, uint8_t* pins, uint16_t len, uint8_t channe
       case BUSTYPE__32_I0_3__ID:      (static_cast<PIXELBUS_32_I0_3*>(busPtr))->SetPixelColor(pix, RgbColor(col)); break;
       case BUSTYPE__32_I0_4__ID:      (static_cast<PIXELBUS_32_I0_4*>(busPtr))->SetPixelColor(pix, col); break;
       case BUSTYPE__32_I0_5__ID:      (static_cast<PIXELBUS_32_I0_5*>(busPtr))->SetPixelColor(pix, RgbwwColor(col)); break;
+      #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
       case BUSTYPE__32_I0_400_3__ID:  (static_cast<PIXELBUS_32_I0_400_3*>(busPtr))->SetPixelColor(pix, RgbColor(col)); break;
+      #endif
       case BUSTYPE__32_I0_3P__ID:     (static_cast<PIXELBUS_32_I0_3P*>(busPtr))->SetPixelColor(pix, RgbColor(col)); break;
   //     case BUSTYPE__32_I0_3P__ID:
   // {
@@ -1045,7 +1059,9 @@ static void* create(uint8_t busType, uint8_t* pins, uint16_t len, uint8_t channe
       case BUSTYPE__32_I1_3__ID: (static_cast<PIXELBUS_32_I1_3*>(busPtr))->SetPixelColor(pix, RgbColor(col)); break;
       case BUSTYPE__32_I1_4__ID: (static_cast<PIXELBUS_32_I1_4*>(busPtr))->SetPixelColor(pix, col); break;
       case BUSTYPE__32_I1_5__ID: (static_cast<PIXELBUS_32_I1_5*>(busPtr))->SetPixelColor(pix, RgbwwColor(col)); break;
+      #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
       case BUSTYPE__32_I1_400_3__ID: (static_cast<PIXELBUS_32_I1_400_3*>(busPtr))->SetPixelColor(pix, RgbColor(col)); break;
+      #endif
       case BUSTYPE__32_I1_3P__ID: (static_cast<PIXELBUS_32_I1_3P*>(busPtr))->SetPixelColor(pix, RgbColor(col)); break;
       case BUSTYPE__32_I1_4P__ID: (static_cast<PIXELBUS_32_I1_4P*>(busPtr))->SetPixelColor(pix, col); break;
       case BUSTYPE__32_I1_5P__ID: (static_cast<PIXELBUS_32_I1_5P*>(busPtr))->SetPixelColor(pix, RgbwwColor(col)); break;
@@ -1101,7 +1117,9 @@ static uint32_t getPixelColor(void* busPtr, uint8_t busType, uint16_t pix, uint8
       case BUSTYPE__32_I0_3__ID: col = (static_cast<PIXELBUS_32_I0_3*>(busPtr))->GetPixelColor(pix); break;
       case BUSTYPE__32_I0_4__ID: col = (static_cast<PIXELBUS_32_I0_4*>(busPtr))->GetPixelColor(pix); break;
       case BUSTYPE__32_I0_5__ID: { RgbwwColor c = (static_cast<PIXELBUS_32_I0_5*>(busPtr))->GetPixelColor(pix); col = RGBW32(c.R,c.G,c.B,max(c.WW,c.CW)); } break; // will not return original W
+      #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
       case BUSTYPE__32_I0_400_3__ID: col = (static_cast<PIXELBUS_32_I0_400_3*>(busPtr))->GetPixelColor(pix); break;
+      #endif
       case BUSTYPE__32_I0_3P__ID: col = (static_cast<PIXELBUS_32_I0_3P*>(busPtr))->GetPixelColor(pix); break;
       case BUSTYPE__32_I0_4P__ID: col = (static_cast<PIXELBUS_32_I0_4P*>(busPtr))->GetPixelColor(pix); break;
       case BUSTYPE__32_I0_5P__ID: { RgbwwColor c = (static_cast<PIXELBUS_32_I0_5P*>(busPtr))->GetPixelColor(pix); col = RGBW32(c.R,c.G,c.B,max(c.WW,c.CW)); } break; // will not return original W
@@ -1110,7 +1128,9 @@ static uint32_t getPixelColor(void* busPtr, uint8_t busType, uint16_t pix, uint8
       case BUSTYPE__32_I1_3__ID: col = (static_cast<PIXELBUS_32_I1_3*>(busPtr))->GetPixelColor(pix); break;
       case BUSTYPE__32_I1_4__ID: col = (static_cast<PIXELBUS_32_I1_4*>(busPtr))->GetPixelColor(pix); break;
       case BUSTYPE__32_I1_5__ID: { RgbwwColor c = (static_cast<PIXELBUS_32_I1_5*>(busPtr))->GetPixelColor(pix); col = RGBW32(c.R,c.G,c.B,max(c.WW,c.CW)); } break; // will not return original W
+      #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
       case BUSTYPE__32_I1_400_3__ID: col = (static_cast<PIXELBUS_32_I1_400_3*>(busPtr))->GetPixelColor(pix); break;
+      #endif
       case BUSTYPE__32_I1_3P__ID: col = (static_cast<PIXELBUS_32_I1_3P*>(busPtr))->GetPixelColor(pix); break;
       case BUSTYPE__32_I1_4P__ID: col = (static_cast<PIXELBUS_32_I1_4P*>(busPtr))->GetPixelColor(pix); break;
       case BUSTYPE__32_I1_5P__ID: { RgbwwColor c = (static_cast<PIXELBUS_32_I1_5P*>(busPtr))->GetPixelColor(pix); col = RGBW32(c.R,c.G,c.B,max(c.WW,c.CW)); } break; // will not return original W
@@ -1175,7 +1195,9 @@ static uint32_t getPixelColor(void* busPtr, uint8_t busType, uint16_t pix, uint8
       case BUSTYPE__32_I0_3__ID: delete (static_cast<PIXELBUS_32_I0_3*>(busPtr)); break;
       case BUSTYPE__32_I0_4__ID: delete (static_cast<PIXELBUS_32_I0_4*>(busPtr)); break;
       case BUSTYPE__32_I0_5__ID: delete (static_cast<PIXELBUS_32_I0_5*>(busPtr)); break;
+      #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
       case BUSTYPE__32_I0_400_3__ID: delete (static_cast<PIXELBUS_32_I0_400_3*>(busPtr)); break;
+      #endif
       case BUSTYPE__32_I0_3P__ID: delete (static_cast<PIXELBUS_32_I0_3P*>(busPtr)); break;
       case BUSTYPE__32_I0_4P__ID: delete (static_cast<PIXELBUS_32_I0_4P*>(busPtr)); break;
       case BUSTYPE__32_I0_5P__ID: delete (static_cast<PIXELBUS_32_I0_5P*>(busPtr)); break;
@@ -1184,7 +1206,9 @@ static uint32_t getPixelColor(void* busPtr, uint8_t busType, uint16_t pix, uint8
       case BUSTYPE__32_I1_3__ID: delete (static_cast<PIXELBUS_32_I1_3*>(busPtr)); break;
       case BUSTYPE__32_I1_4__ID: delete (static_cast<PIXELBUS_32_I1_4*>(busPtr)); break;
       case BUSTYPE__32_I1_5__ID: delete (static_cast<PIXELBUS_32_I1_5*>(busPtr)); break;
+      #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
       case BUSTYPE__32_I1_400_3__ID: delete (static_cast<PIXELBUS_32_I1_400_3*>(busPtr)); break;
+      #endif
       case BUSTYPE__32_I1_3P__ID: delete (static_cast<PIXELBUS_32_I1_3P*>(busPtr)); break;
       case BUSTYPE__32_I1_4P__ID: delete (static_cast<PIXELBUS_32_I1_4P*>(busPtr)); break;
       case BUSTYPE__32_I1_5P__ID: delete (static_cast<PIXELBUS_32_I1_5P*>(busPtr)); break;
@@ -1740,8 +1764,10 @@ static uint32_t getPixelColor(void* busPtr, uint8_t busType, uint16_t pix, uint8
                     return BUSTYPE__32_RN_4__ID + offset_method_inside_group;
                 case BUSTYPE_WS2805_RGBWW:
                     return BUSTYPE__32_RN_5__ID + offset_method_inside_group;
+                #ifndef NEOPIXEL_DISABLE_400_PIXELBUS
                 case BUSTYPE_WS2811_400KHZ:
                     return BUSTYPE__32_RN_400_3__ID + offset_method_inside_group;
+                #endif
             }
 
         #endif
