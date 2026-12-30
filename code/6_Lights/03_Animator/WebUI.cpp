@@ -289,7 +289,7 @@ void mAnimatorLight::serializeInfo(JsonObject root)
   root[F("ws")] = websocket_lights->count();
   #endif
 
-  root[F("fxcount")] = getEffectIdLimit();
+  root[F("fxcount")] = getEffectCount();
   root[F("palcount")] = getPaletteCount();
   root[F("cpalcount")] = customPalettes.size(); //number of custom palettes
 
@@ -2130,7 +2130,7 @@ bool mAnimatorLight::deserializeSegment(JsonObject elem, byte it, uint16_t prese
   }else
   {
     // ALOG_INF(PSTR("elem[\"fx\"].is<const char*>() == NUMBER"));
-    if (getVal(elem["fx"], fx, uint16_t(0), getEffectIdLimit()) && GetEffectIndexByID(fx) >= 0) { //load effect ('r' random, '~' inc/dec, 0-255 exact value)
+    if (getVal(elem["fx"], fx, uint16_t(0), getEffectIdLimit()) && GetEffectIndexByID(fx) >= 0) { // load a registered stable effect ID
       // ALOG_INF(PSTR("getVal(elem[\"fx\"], &fx, 0, getModeCount()) %d"), fx);      
       #ifdef ENABLE_FEATURE_LIGHTING__CORE__PLAYLISTS
       if (!presetId && currentPlaylist>=0) unloadPlaylist(); // applying a preset unloads the playlist, may be needed here too?
@@ -4337,37 +4337,22 @@ void  mAnimatorLight::serializePins(JsonObject root)
 
 
 
-// deserializes mode data string into JsonArray
-void mAnimatorLight::serializeModeData(JsonArray fxdata)
+// Serialize registered effect metadata using stable IDs as keys.
+void mAnimatorLight::serializeModeData(JsonObject fxdata)
 {
   char lineBuffer[256];
-  const uint16_t limit = getEffectIdLimit();
-  for (uint16_t id = 0; id < limit; id++) {
-    const int16_t i = GetEffectIndexByID(id);
-    if (i < 0) { fxdata.add(""); continue; }
+  for (size_t i = 0; i < effects.id.size(); i++) {
     strncpy_P(lineBuffer, effects.config[i], sizeof(lineBuffer) - 1);
-    lineBuffer[sizeof(lineBuffer) - 1] = '\0'; // terminate string
-
-    ALOG_DBM(PSTR("lineBuffer %d %s"), i, lineBuffer);
-
-    if (lineBuffer[0] != 0) {
-      char* dataPtr = strchr(lineBuffer, '@');
-      if (dataPtr) {
+    lineBuffer[sizeof(lineBuffer) - 1] = '\0';
+    char* dataPtr = strchr(lineBuffer, '@');
 #ifdef ENABLE_DEVFEATURE_LIGHTING__ADD_EFFECT_DEVSTAGE_TO_WEBUI
-        // Append development stage directly to the string if within bounds
-        if (i < effects.development_stage.size()) {
-          uint8_t devStage = effects.development_stage[i];
-          snprintf(lineBuffer + strlen(lineBuffer), sizeof(lineBuffer) - strlen(lineBuffer), "~%u", devStage);
-        }
-#endif
-        fxdata.add(dataPtr + 1); // Add data after '@' to the JsonArray
-      } else {
-        fxdata.add("");
-      }
+    if (dataPtr && i < effects.development_stage.size()) {
+      snprintf(lineBuffer + strlen(lineBuffer), sizeof(lineBuffer) - strlen(lineBuffer), "~%u", effects.development_stage[i]);
     }
+#endif
+    fxdata[String(effects.id[i])] = String(dataPtr ? dataPtr + 1 : "");
   }
 }
-
 
 
 // Writes a JSON-escaped string (with surrounding quotes) into dest[0..maxLen-1].
@@ -4396,65 +4381,60 @@ static size_t writeJSONString(uint8_t* dest, size_t maxLen, const char* src) {
   return pos;
 }
 
-// Writes ,"<escaped_src>" into dest[0..maxLen-1] (no null terminator).
-// Returns bytes written, or 0 if the buffer was too small.
-static size_t writeJSONStringElement(uint8_t* dest, size_t maxLen, const char* src) {
-  if (maxLen == 0) return 0;
-  dest[0] = ',';
-  size_t n = writeJSONString(dest + 1, maxLen - 1, src);
-  if (n == 0) return 0;
-  return 1 + n;
-}
-
-// Generate a streamed JSON response for the mode data
-// This uses sendChunked to send the reply in blocks based on how much fit in the outbound
-// packet buffer, minimizing the required state (ie. just the next index to send).  This
-// allows us to send an arbitrarily large response without using any significant amount of
-// memory (so no worries about buffer limits).
+// Stream only registered metadata, keyed by stable ID, without allocating a sparse array.
 void mAnimatorLight::respondModeData(AsyncWebServerRequest* request) {
   size_t fx_index = 0;
-  const uint16_t limit = getEffectIdLimit();
+  const size_t count = effects.id.size();
+  bool started = false;
   request->sendChunked(FPSTR(CONTENT_TYPE_JSON),
-    [fx_index, limit](uint8_t* data, size_t len, size_t) mutable {
+    [this, fx_index, count, started](uint8_t* data, size_t len, size_t) mutable {
       size_t bytes_written = 0;
-      char lineBuffer[256];
-      while (fx_index < limit) {
-        strncpy_P(lineBuffer, tkr_anim->getModeData(fx_index), sizeof(lineBuffer)-1); // Copy to stack buffer for strchr
-        if (lineBuffer[0] != 0) {
-          lineBuffer[sizeof(lineBuffer)-1] = '\0'; // terminate string (only needed if strncpy filled the buffer)
-          const char* dataPtr = strchr(lineBuffer,'@'); // Find '@', if there is one
-          size_t mode_bytes = writeJSONStringElement(data, len, dataPtr ? dataPtr + 1 : "");
-          if (mode_bytes == 0) break;  // didn't fit; break loop and try again next packet
-          if (fx_index == 0) *data = '[';
-          data += mode_bytes;
-          len -= mode_bytes;
-          bytes_written += mode_bytes;
-        }
-        ++fx_index;        
-      }
-
-      if ((fx_index == limit) && (len >= 1)) {
-        *data = ']';
+      if (!started && len > 0) {
+        *data++ = '{';
+        --len;
         ++bytes_written;
-        ++fx_index; // we're really done
+        started = true;
       }
-
+      char lineBuffer[256];
+      char prefix[12];
+      while (fx_index < count) {
+        strncpy_P(lineBuffer, effects.config[fx_index], sizeof(lineBuffer)-1);
+        lineBuffer[sizeof(lineBuffer)-1] = '\0';
+        char* dataPtr = strchr(lineBuffer, '@');
+#ifdef ENABLE_DEVFEATURE_LIGHTING__ADD_EFFECT_DEVSTAGE_TO_WEBUI
+        if (dataPtr && fx_index < effects.development_stage.size()) {
+          snprintf(lineBuffer + strlen(lineBuffer), sizeof(lineBuffer) - strlen(lineBuffer), "~%u", effects.development_stage[fx_index]);
+        }
+#endif
+        const size_t prefixLen = snprintf(prefix, sizeof(prefix), "%s\"%u\":", fx_index ? "," : "", unsigned(effects.id[fx_index]));
+        if (len <= prefixLen) break;
+        const size_t valueLen = writeJSONString(data + prefixLen, len - prefixLen, dataPtr ? dataPtr + 1 : "");
+        if (!valueLen) break;
+        memcpy(data, prefix, prefixLen);
+        const size_t entryLen = prefixLen + valueLen;
+        data += entryLen;
+        len -= entryLen;
+        bytes_written += entryLen;
+        ++fx_index;
+      }
+      if (fx_index == count && len >= 1) {
+        *data = '}';
+        ++bytes_written;
+        ++fx_index;
+      }
       return bytes_written;
   });
 }
 
 
-
-// deserializes mode names string into JsonArray also removes effect data extensions (@...) from deserialised names
-void mAnimatorLight::serializeModeNames(JsonArray arr, bool flag_get_first_name_only) 
+// Serialize registered names keyed by stable effect ID, omitting unused IDs.
+void mAnimatorLight::serializeModeNames(JsonObject arr, bool flag_get_first_name_only) 
 {
 
   char lineBuffer[128] = {0};
-  const uint16_t limit = getEffectIdLimit();
-  for(uint16_t id = 0; id < limit; id++)
+  for (size_t i = 0; i < effects.id.size(); i++)
   {
-    const int16_t i = GetEffectIndexByID(id);
-    if (i < 0) { arr.add("RSVD"); continue; }
+    const uint16_t id = effects.id[i];
     GetFlasherFunctionNamebyID(id, lineBuffer, sizeof(lineBuffer), true);
     #ifdef ENABLE_DEVFEATURE_LIGHTING__ADD_DEVSTAGE_TO_EFFECT_NAME
     switch(effects.development_stage[i])
@@ -4468,7 +4448,7 @@ void mAnimatorLight::serializeModeNames(JsonArray arr, bool flag_get_first_name_
     }
     #endif // ENABLE_DEVFEATURE_LIGHTING__ADD_DEVSTAGE_TO_EFFECT_NAME
     // ALOG_INF(PSTR("serializeModeNames2 %d/%d %s"), i, getEffectsAmount(), lineBuffer);
-    arr.add(lineBuffer);
+    arr[String(id)] = String(lineBuffer);
   }
 
 }
@@ -4705,7 +4685,7 @@ void mAnimatorLight::serveJson(AsyncWebServerRequest* request)
 
   // releaseJSONBufferLock() will be called when "response" is destroyed (from AsyncWebServer)
   // make sure you delete "response" if no "request->send(response);" is made
-  LockedJsonResponse *response = new LockedJsonResponse(tkr_jsona->pDoc, subJson==json_target::effects); // will clear and convert JsonDocument into JsonArray if necessary
+  LockedJsonResponse *response = new LockedJsonResponse(tkr_jsona->pDoc, false);
 
 
 
@@ -4722,7 +4702,7 @@ void mAnimatorLight::serveJson(AsyncWebServerRequest* request)
     case json_target::palettes:
       serializePalettes(lDoc, request->hasParam("page") ? request->getParam("page")->value().toInt() : 0);     break;
     case json_target::effects:
-      serializeModeNames(lDoc);     break;
+      serializeModeNames(lDoc.as<JsonObject>());     break;
     case json_target::networks:
       serializeNetworks(lDoc);     break;      
     case json_target::config:
@@ -4737,7 +4717,7 @@ void mAnimatorLight::serveJson(AsyncWebServerRequest* request)
       serializeInfo(info);
       if (subJson == json_target::all)
       {
-        JsonArray effects = lDoc.createNestedArray(F("effects"));
+        JsonObject effects = lDoc.createNestedObject(F("effects"));
         serializeModeNames(effects);
 
         tkr_anim->force_update(); // New data in, so we should update
