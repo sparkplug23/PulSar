@@ -274,6 +274,30 @@
 // Former shelf environment: tg_lgt__esp32_matrix_16x16.
 #ifdef DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_16W16H
 
+  #ifndef DEVICENAME_CTR
+    #define DEVICENAME_CTR "template__lgt__matrix_16x16"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+    #define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
+  #endif
+  #ifndef DEVICENAME_ROOMHINT_CTR
+    #define DEVICENAME_ROOMHINT_CTR "Testbed"
+  #endif
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIO_NUMBER "\":{"
+    "},"
+    "\"" D_BASE "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
   #define USE_LIGHTING_TEMPLATE
   DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
   R"=====(
@@ -307,6 +331,30 @@
 // Former shelf environment: tg_lgt__esp32_matrix_8w32h.
 #ifdef DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_8W32H_TALL
 
+  #ifndef DEVICENAME_CTR
+    #define DEVICENAME_CTR "template__lgt__matrix_8w32h"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+    #define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
+  #endif
+  #ifndef DEVICENAME_ROOMHINT_CTR
+    #define DEVICENAME_ROOMHINT_CTR "Testbed"
+  #endif
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIO_NUMBER "\":{"
+    "},"
+    "\"" D_BASE "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
   #define USE_LIGHTING_TEMPLATE
   DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
   R"=====(
@@ -339,6 +387,30 @@
 // Former shelf environment: tg_lgt__esp32_matrix_32w8h.
 #ifdef DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_32W8H_WIDE
 
+  #ifndef DEVICENAME_CTR
+    #define DEVICENAME_CTR "template__lgt__matrix_32w8h"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+    #define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
+  #endif
+  #ifndef DEVICENAME_ROOMHINT_CTR
+    #define DEVICENAME_ROOMHINT_CTR "Testbed"
+  #endif
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIO_NUMBER "\":{"
+    "},"
+    "\"" D_BASE "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
   #define USE_LIGHTING_TEMPLATE
   DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
   R"=====(
@@ -365,36 +437,3 @@
   )=====";
 
 #endif // DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_32W8H_WIDE
-
-
-// 12V matrix LEDMAP/gap development and audio-reactive GEQ example.
-// Former shelf environment: tg_lgt__esp32_matrix_16x16_maps.
-#ifdef DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_16W16H_MAPS
-
-  #define USE_LIGHTING_TEMPLATE
-  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
-  R"=====(
-  {
-    "BusConfig":[
-      {"Pin":2,"ColourOrder":"RGB","BusType":"WS2812_RGB","Start":0,"Length":256}
-    ],
-    "MatrixConfig":[
-      {"Width":16,"Height":16,"BottomStart":0,"RightStart":0,"Vertical":1,"Serpentine":1,"xOffset":0,"yOffset":0}
-    ],
-    "Segment0":{
-      "PixelRange":[0,16,0,16],
-      "ColourPalette":"Orange & Teal",
-      "PaletteMappingValues":[10,15,20],
-      "SegColour0":{"Hue":0,"Sat":0,"BrightnessRGB":100},
-      "SegColour1":{"Hue":120,"Sat":0,"BrightnessRGB":100},
-      "SegColour2":{"Hue":240,"Sat":100,"BrightnessRGB":100},
-      "Effects":{"Function":"GEQ","Speed":141,"Intensity":203,"Custom1":255,"Custom2":128,"Custom3":128,"Grouping":1,"Decimate":0,"RateMs":25},
-      "BrightnessRGB":100,
-      "BrightnessCCT":0
-    },
-    "BrightnessRGB":5,
-    "BrightnessCCT":0
-  }
-  )=====";
-
-#endif // DEVICE_TEMPLATE__LIGHTING__ESP32_DOIT_MATRIX_16W16H_MAPS
