@@ -1407,7 +1407,7 @@ void mInterfaceLight::parseJSONObject__BusConfig(JsonParserObject obj, int16_t b
 
   if (jtok = obj["BusType"])
   {
-    if (jtok.isInt()) bus_type = jtok.getInt();
+    if (jtok.isInt() || jtok.isUint()) bus_type = jtok.getInt();
     else if (jtok.isStr()) bus_type = Bus::getTypeIDbyName(jtok.getStr());
   }
 
@@ -1425,10 +1425,13 @@ void mInterfaceLight::parseJSONObject__BusConfig(JsonParserObject obj, int16_t b
 
   if (jtok2 = obj["Pin"])
   {
-    if (jtok2.isNum())
+    if (jtok2.isInt() || jtok2.isUint())
     {
       const int pin = jtok2.getInt();
-      if (pin < 0 || pin > 255) return;
+      if (pin < 0 || pin > 255) {
+        ALOG_ERR(PSTR("BusConfig[%d] invalid Pin=%d"), bus_index, pin);
+        return;
+      }
       pins[0] = pin;
       pin_count = 1;
     }
@@ -1445,7 +1448,10 @@ void mInterfaceLight::parseJSONObject__BusConfig(JsonParserObject obj, int16_t b
         }
 
         const int pin = value.getInt();
-        if (!value.isInt() || pin < 0 || pin > 255) return;
+        if (!(value.isInt() || value.isUint()) || pin < 0 || pin > 255) {
+          ALOG_ERR(PSTR("BusConfig[%d] invalid Pin[%u]=%d (expected integer GPIO)"), bus_index, pin_count, pin);
+          return;
+        }
         pins[pin_count++] = pin;
       }
     }
@@ -1556,7 +1562,10 @@ AddLog_Array(LOG_LEVEL_INFO, PSTR("pins"), pins, pin_count);
     auto readGeometry = [&](const char* name, uint8_t& field) -> bool {
       JsonParserToken token = obj[name];
       if (!token) return true;
-      if (!token.isInt() || token.getInt() <= 0 || token.getInt() > 255) return false;
+      if (!(token.isInt() || token.isUint()) || token.getInt() <= 0 || token.getInt() > 255) {
+        ALOG_ERR(PSTR("BusConfig[%d] invalid HUB75 geometry field %s"), bus_index, name);
+        return false;
+      }
       field = token.getInt();
       return true;
     };
