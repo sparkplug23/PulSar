@@ -3956,9 +3956,9 @@ May need to add two power connections too, so its not just the cat5e wire to let
     "\"" D_GPIOC "\":{"
       #ifdef USE_MODULE_DRIVERS_RELAY
       "\"13\":\"" D_GPIO_REL1_INV_CTR  "\","
-      "\"27\":\"" D_GPIO_REL2_INV_CTR    "\","
-      "\"26\":\"" D_GPIO_REL3_INV_CTR      "\","
-      "\"14\":\"" D_GPIO_REL4_INV_CTR      "\"," //pins need sety on L
+      "\"27\":\"" D_GPIO_REL1_INV_CTR "2"    "\","
+      "\"26\":\"" D_GPIO_REL1_INV_CTR "3"      "\","
+      "\"14\":\"" D_GPIO_REL1_INV_CTR "4"      "\"," //pins need sety on L
       #endif
       #ifdef USE_MODULE_ENERGY_PZEM004T_V3
       "\"16\":\""  D_GPIO_PZEM0XX_RX_MODBUS_CTR "\"," 
@@ -4095,7 +4095,7 @@ May need to add two power connections too, so its not just the cat5e wire to let
         "\"" D_DEVICE_SENSOR_BME_280_NAME "\","
         "\"" D_DEVICE_SENSOR_BME_680_NAME "\""
       "],"
-      "\"" D_MODULE_SENSORS_INA219_CTR "\":["
+      "\"" D_MODULE__ENERGY__INA219__CTR "\":["
         "\"" D_DEVICE_SENSOR_CURRENT "\""
       "],"
       "\"" D_MODULE__SENSORS__BH1750__CTR "\":["
