@@ -8721,6 +8721,7 @@ static const char PM_EFFECT_DESCRI__TRISEGCOL_LIT_PATTERN[] PROGMEM =
 void mAnimatorLight::EffectAnim__Palettes_Interleaved_Lit_Pattern()
 {
   if (SEGLEN == 0) return EFFECT_DEFAULT();
+  if (!SEGMENT.EnsurePalette2Loaded(SEGMENT.palette2_id)) return;
 
   const uint16_t len1 = (uint16_t)max<int>(1, SEGMENT.speed);     // Pal1 band length (px)
   const uint16_t len2 = (uint16_t)max<int>(1, SEGMENT.intensity); // Pal2 band length (px)
