@@ -403,6 +403,66 @@ bool  mAnimatorLight::deserializeState(JsonObject root, byte callMode, uint16_t 
 
   bool stateResponse = root[F("v")] | false;
 
+  // Manual WebUI state changes must not inherit a long playlist/preset transition.
+  // Keep preset loads and effect-owned timing outside of this manual-control limit.
+  constexpr uint16_t webui_transition_max_ms = 2000;
+  const bool manual_state_change = presetId == PRESET_ID_NONE &&
+    !root.containsKey("ps") && !root.containsKey("pd") && !root.containsKey("playlist") &&
+    !root.containsKey("psave") && !root.containsKey("pdel") && !root.containsKey("win") &&
+    (root.containsKey("seg") || root.containsKey("bri") || root.containsKey("on"));
+
+  if (manual_state_change)
+  {
+    if (getTransition() > webui_transition_max_ms)
+    {
+      setTransition(webui_transition_max_ms);
+      jsonTransitionOnce = true;
+    }
+
+    // Compress an in-flight transition without jumping its current blend progress.
+    // Only touch segments addressed by this manual edit (or all for global on/bri).
+    auto limitManualTransition = [&](Segment& seg)
+    {
+      if (!seg.isInTransition() || seg._t->_dur <= webui_transition_max_ms) return;
+      const uint32_t now_ms = millis();
+      const uint32_t elapsed_ms = now_ms - seg._t->_start;
+      const uint16_t old_duration_ms = seg._t->_dur;
+      if (elapsed_ms >= old_duration_ms)
+      {
+        seg.stopTransition();
+        return;
+      }
+      seg._t->_start = now_ms - (elapsed_ms * webui_transition_max_ms / old_duration_ms);
+      seg._t->_dur = webui_transition_max_ms;
+      seg.oneshot_transition_time_ms = webui_transition_max_ms;
+    };
+
+    JsonVariant manual_segments = root["seg"];
+    if (root.containsKey("bri") || root.containsKey("on"))
+    {
+      for (Segment& seg : segments) limitManualTransition(seg);
+    }
+    else if (manual_segments.is<JsonObject>())
+    {
+      const int id = manual_segments["id"] | -1;
+      for (size_t s = 0; s < getSegmentsNum(); s++)
+      {
+        Segment& seg = getSegment(s);
+        if (id < 0 ? seg.isSelected() : static_cast<size_t>(id) == s) limitManualTransition(seg);
+      }
+    }
+    else if (manual_segments.is<JsonArray>())
+    {
+      size_t index = 0;
+      for (JsonObject elem : manual_segments.as<JsonArray>())
+      {
+        const int id = elem["id"] | static_cast<int>(index++);
+        if (id >= 0 && static_cast<size_t>(id) < getSegmentsNum()) limitManualTransition(getSegment(id));
+      }
+    }
+  }
+
+
   #if defined(WLED_DEBUG_HOST)
   netDebugEnabled = root[F("debug")] | netDebugEnabled;
   #endif
