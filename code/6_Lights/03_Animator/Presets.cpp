@@ -783,6 +783,7 @@ void mAnimatorLight::SubTask_Presets()
   bool changePreset = false;
 
   bool preset_layout_changed = false;
+  bool preset_skip_transition = false;
   uint16_t preset_transition_restore_ms = getTransition();
 
 
@@ -868,14 +869,22 @@ void mAnimatorLight::SubTask_Presets()
         return;
       }
 
-      if (preset_layout_changed)
+      // Explicit one-shot skip for frame-preserving effects such as Rotate Previous.
+      preset_skip_transition = fdo["playlist"].isNull() && (fdo["SkipPresetTransition"] | false);
+
+      if (preset_layout_changed || preset_skip_transition)
       {
         preset_transition_restore_ms =
           jsonTransitionOnce ? transitionDelay : getTransition();
 
+        if (preset_skip_transition)
+        {
+          for (Segment& seg : segments) seg.stopTransition();
+        }
         setTransition(0);
 
-        ALOG_INF(PSTR("Preset Layout: Transition disabled for geometry change"));
+        if (preset_skip_transition) ALOG_INF(PSTR("Preset Transition: explicit one-shot skip"));
+        else ALOG_INF(PSTR("Preset Layout: Transition disabled for geometry change"));
       }
     }
 
@@ -990,7 +999,7 @@ void mAnimatorLight::SubTask_Presets()
 
   if (changePreset) notify(tmpMode); // force UDP notification
 
-  if (preset_layout_changed)
+  if (preset_layout_changed || preset_skip_transition)
   {
     for (Segment& seg : segments)
     {
@@ -1002,7 +1011,7 @@ void mAnimatorLight::SubTask_Presets()
 
   stateUpdated(tmpMode);
 
-  if (preset_layout_changed)
+  if (preset_layout_changed || preset_skip_transition)
   {
     setTransition(preset_transition_restore_ms);
     trigger();

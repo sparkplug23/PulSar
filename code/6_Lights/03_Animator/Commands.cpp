@@ -2042,6 +2042,7 @@ if (jtok_pwi && jtok_pwi.isArray())
   /**
    * @brief Segment Colours (ie 1-5)
    **/
+  bool segment_colours_supplied = false;
   for(uint8_t colour_index=0;colour_index<5;colour_index++)
   {
     JsonParserObject seg_obj = 0;
@@ -2052,6 +2053,7 @@ if (jtok_pwi && jtok_pwi.isArray())
 
     if(seg_obj = obj[buffer].getObject())
     {
+      segment_colours_supplied = true;
       
       ALOG_COM(PSTR(D_LOG_PIXEL "SegColour[%d] = %s"), colour_index, buffer);
 
@@ -2158,6 +2160,17 @@ if (jtok_pwi && jtok_pwi.isArray())
   }
 
   
+
+  // Segment-derived gradients must be rebuilt after their five source colours are parsed.
+  if (segment_colours_supplied)
+  {
+    Segment& seg = SEGMENT_I(segment_index);
+    if (seg.palette_id >= mPalette::PALETTELIST_SEGMENT__RGBCCT_CRGBPALETTE16_PALETTES__PAIRED_TWO_12__ID &&
+        seg.palette_id <= mPalette::PALETTELIST_SEGMENT__RGBCCT_CRGBPALETTE16_PALETTES__PAIRED_REPEATED_ACTIVE__ID)
+    {
+      seg.LoadPalette(seg.palette_id);
+    }
+  }
 
   /***********************************************************************************************************************************************************************************
    *********************************************************************************************************************************************************************************** 
