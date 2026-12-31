@@ -28,6 +28,89 @@
 #include "2_CoreSystem/mGlobalMacros.h"
 #include "2_CoreSystem/11_Languages/mLanguageDefault.h"
 
+/**********************************************************************************************************************
+ * HUB75 P2.0 - OFFICE PLAYLIST TESTBED (COM67, new board design)
+ * Physical 128x64 matrix. Dedicated, replaceable pin map (native HUB75 signal order).
+ **********************************************************************************************************************/
+#ifdef DEVICE_TESTBED__LGT__HUB75__PLAYLISTS
+
+  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_SM16208S
+  #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIO_NUMBER "\":{},"
+    "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
+  #define USE_LIGHTING_TEMPLATE
+  #define USE_LIGHTING_TEMPLATE__OVERRIDE
+  // Pin order: R1,G1,B1,R2,G2,B2,A,B,C,D,E,LAT,OE,CLK.
+  // New PCB wiring derived from old-to-new pin correspondence (verify on first flash).
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE)
+  R"=====(
+  {
+    "BusConfig":[
+      {
+        "Name":"HUB75 P2.0 Playlists",
+        "BusType":"HUB75E",
+        "Pin":[18,8,17,16,9,15,7,11,6,12,10,13,4,5],
+        "PanelWidth":128,
+        "PanelHeight":64,
+        "ChainLength":1,
+        "Rows":1,
+        "Cols":1,
+        "ColourOrder":"GBR",
+        "Start":0,
+        "Length":8192
+      }
+    ],
+    "MatrixConfig":[
+      {
+        "Width":128,
+        "Height":64,
+        "BottomStart":0,
+        "RightStart":0,
+        "Vertical":0,
+        "Serpentine":0,
+        "xOffset":0,
+        "yOffset":0
+      }
+    ],
+    "Segments":[
+      {
+        "Name":"Matrix",
+        "PixelRange":[0,128,0,64],
+        "ColourPalette":"Rainbow",
+        "Effects":{"Function":"Static Palette","Speed":127,"Intensity":127,"Grouping":1,"RateMs":20},
+        "BrightnessRGB":100,
+        "BrightnessCCT":0
+      }
+    ],
+    "BrightnessRGB":20,
+    "BrightnessCCT":0,
+    "Preset":{"Load":20000}
+  }
+  )=====";
+
+  // Seed a small 1D/2D cycling playlist; retain subsequently uploaded presets.json.
+  #define USE_PRESETS_TEMPLATE
+  DEFINE_PGM_CTR(PRESETS_TEMPLATE)
+  R"=====(
+  {
+    "0":{},
+    "1":{"n":"1D Rainbow Gradient","Segments":[{"PixelRange":[0,128,0,64],"Pal":"Rainbow","Effects":{"FX":"Gradient","Map1D2D":0,"SX":127,"IX":127,"GP":1,"RA":20}}],"BrightnessRGB":20},
+    "10000":{"n":"2D Ballpit","Segments":[{"PixelRange":[0,128,0,64],"Pal":"Rainbow","Effects":{"FX":"PS Ballpit","Map1D2D":0,"SX":100,"IX":220,"Custom1":70,"Custom2":180,"Custom3":31,"Check3":1,"GP":1,"RA":20}}],"BrightnessRGB":20},
+    "20000":{"n":"HUB75 1D and 2D Loop","playlist":{"ps":[1,10000],"dur":[300,300],"transition":[0,0],"repeat":0,"end":0,"r":0}}
+  }
+  )=====";
+
+#endif // DEVICE_TESTBED__LGT__HUB75__PLAYLISTS
+
 // 02 | DATA BUSES - HUB75 P2.5 TESTBEDS
 // Shared ESP32-S3 N16R8 interface wiring (HUB75 RGB data / row address / control):
 // R1/G1/B1 = 11/12/10; R2/G2/B2 = 9/13/8; A/B/C/D/E = 18/5/17/6/4; LAT/OE/CLK = 7/15/16.
@@ -41,7 +124,6 @@
    * SECTION: Lighting Configs
   ************************************/
 
-  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
   #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
 
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
@@ -76,6 +158,12 @@
     "BusConfig":[
       {
         "Name":"HUB75 P2.5 Pebble Tree",
+        "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+        "PanelWidth":128,
+        "PanelHeight":64,
+        "ChainLength":1,
+        "Rows":1,
+        "Cols":1,
         "BusType":"HUB75E",
         "ColourOrder":"BGR",
         "Start":0,
@@ -110,7 +198,6 @@
    * SECTION: Lighting Configs
   ************************************/
 
-  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
   #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
 
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
@@ -145,6 +232,12 @@
     "BusConfig":[
       {
         "Name":"HUB75 P2.5 Bullet Tree",
+        "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+        "PanelWidth":128,
+        "PanelHeight":64,
+        "ChainLength":1,
+        "Rows":1,
+        "Cols":1,
         "BusType":"HUB75E",
         "ColourOrder":"BGR",
         "Start":0,
@@ -182,7 +275,6 @@
    * SECTION: Lighting Configs
   ************************************/
 
-  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
   #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
 
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
@@ -219,6 +311,12 @@
     "BusConfig":[
       {
         "Name":"HUB75 P2.5 Icicles",
+        "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+        "PanelWidth":128,
+        "PanelHeight":64,
+        "ChainLength":1,
+        "Rows":1,
+        "Cols":1,
         "BusType":"HUB75E",
         "ColourOrder":"BGR",
         "Start":0,
@@ -268,6 +366,12 @@
     "BusConfig":[
       {
         "Name":"HUB75 P2.5 Icicles",
+        "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+        "PanelWidth":128,
+        "PanelHeight":64,
+        "ChainLength":1,
+        "Rows":1,
+        "Cols":1,
         "BusType":"HUB75E",
         "ColourOrder":"BGR",
         "Start":0,

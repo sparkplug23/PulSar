@@ -422,6 +422,11 @@ bool mAnimatorLight::LightingBusConfig_CheckPinsAvailable(
     return true;
   }
 
+  if (pin_count > BUSCONFIG_MAX_PINS) return false;
+  if (Bus::isHub75(bus_config.type) && lighting_digital_index + pin_count > 16) {
+    ALOG_ERR(PSTR("HUB75 exceeds lighting digital GPIO allocation capacity"));
+    return false;
+  }
   uint8_t digital_offset = 0;
   uint8_t clock_offset   = 0;
   uint8_t pwm_offset     = 0;
@@ -430,6 +435,11 @@ bool mAnimatorLight::LightingBusConfig_CheckPinsAvailable(
   for (uint8_t pin_i = 0; pin_i < pin_count; pin_i++)
   {
     const int16_t pin = bus_config.pins[pin_i];
+    if (Bus::isHub75(bus_config.type)) {
+      for (uint8_t j = 0; j < pin_i; ++j) {
+        if (bus_config.pins[j] == pin) return false;
+      }
+    }
 
     if (pin < 0)
     {
@@ -438,7 +448,7 @@ bool mAnimatorLight::LightingBusConfig_CheckPinsAvailable(
     }
 
     if (
-      (pin >= MAX_GPIO_PIN) && (!Bus::isHub75(bus_config.type))
+      (pin >= MAX_GPIO_PIN)
     ){
       ALOG_ERR(PSTR("LGT: CheckPins pin OOR bus=%u pin_i=%u pin=%d"), bus_i, pin_i, pin);
       return false;
@@ -449,7 +459,7 @@ bool mAnimatorLight::LightingBusConfig_CheckPinsAvailable(
     uint16_t gpio_base = GPIO_NONE;
     uint8_t gpio_index = 0;
 
-    if (Bus::isDigital(bus_config.type))
+    if (Bus::isDigital(bus_config.type) || Bus::isHub75(bus_config.type))
     {
       if (Bus::is2Pin(bus_config.type) && (pin_i == 1))
       {
@@ -532,14 +542,6 @@ void mAnimatorLight::LightingBusConfig_AllocatePins(
   bool override_existing
 )
 {
-  #ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
-if (Bus::isHub75(bus_config.type))
-{
-  ALOG_INF(PSTR("LGT: HUB75 dev config - physical GPIO allocation handled by BusHub75Matrix"));
-  return;
-}
-#endif
-
   uint8_t pin_count = Bus::getNumberOfPins(bus_config.type);
 
   if (pin_count == 0)
@@ -558,7 +560,7 @@ if (Bus::isHub75(bus_config.type))
     }
 
     if (
-      (pin >= MAX_GPIO_PIN) && (!Bus::isHub75(bus_config.type))
+      (pin >= MAX_GPIO_PIN)
     )
     {
       ALOG_ERR(PSTR("LGT: AllocatePins pin OOR bus=%u pin_i=%u pin=%d"), bus_i, pin_i, pin);
@@ -570,7 +572,7 @@ if (Bus::isHub75(bus_config.type))
     uint16_t gpio_base = GPIO_NONE;
     uint8_t* gpio_index_ptr = nullptr;
 
-    if (Bus::isDigital(bus_config.type))
+    if (Bus::isDigital(bus_config.type) || Bus::isHub75(bus_config.type))
     {
       if (Bus::is2Pin(bus_config.type) && (pin_i == 1))
       {
@@ -729,7 +731,7 @@ void mAnimatorLight::Init_Busses()
     else
     {
       bus.channel = 0;
-      bus.iType = BusManager::getI(bus.type, bus.pins, 0);
+      bus.iType = Bus::isHub75(bus.type) ? 0 : BusManager::getI(bus.type, bus.pins, 0);
     }
   }
 
@@ -773,6 +775,11 @@ uint8_t i = 0;
      {
        BusManager::add(bus);
 
+       // Do not claim physical pins for failed HUB75 initialization.
+       if (Bus::isHub75(bus.type)) {
+         const Bus* created = BusManager::getBus(BusManager::getNumBusses() - 1);
+         if (!created || !created->isOk() || created->isPlaceholder()) { ++i; continue; }
+       }
        LightingBusConfig_AllocatePins(
          bus,
          i,

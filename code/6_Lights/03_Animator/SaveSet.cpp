@@ -113,6 +113,15 @@ void mAnimatorLight::SettingsPages__ParseForm(AsyncWebServerRequest *request, by
   if (subPage == SUBPAGE_LEDS)
   {
     #ifdef ENABLE_FEATURE_LIGHTING__SETTINGS_URL_QUERY_PARAMETERS__SUBPAGE_LEDS
+    #ifdef USE_MODULE_LIGHTS_HUB75
+    for (uint8_t i = 0; i < BusManager::getNumBusses(); ++i) {
+      const Bus* bus = BusManager::getBus(i);
+      if (bus && Bus::isHub75(bus->getType())) {
+        ALOG_ERR(PSTR("HUB75 GPIO settings use BusConfig JSON, not the legacy settings form"));
+        return;
+      }
+    }
+    #endif
     int t = 0;
 
     if (rlyPin>=0 && PinManager::isPinAllocated(rlyPin, PinOwner::Relay)) {
@@ -216,6 +225,7 @@ void mAnimatorLight::SettingsPages__ParseForm(AsyncWebServerRequest *request, by
         maPerLed = request->arg(la).toInt();
         maMax = request->arg(ma).toInt(); // if ABL is disabled this will be 0
       }
+      if (Bus::isHub75(type)) continue; // HUB75 GPIO configuration uses BusConfig JSON
       type |= request->hasArg(rf) << 7; // off refresh override
       // actual finalization is done in WLED::loop() (removing old busses and adding new)
       // this may happen even before this loop is finished so we do "doInitBusses" after the loop

@@ -1744,7 +1744,6 @@ R"=====(
    * SECTION: Lighting Configs
   ************************************/
 
-  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
   #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
 
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
@@ -1779,6 +1778,12 @@ R"=====(
     "BusConfig":[
       {
         "Name":"HUB75 P2.5 Linear",
+        "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+        "PanelWidth":128,
+        "PanelHeight":64,
+        "ChainLength":1,
+        "Rows":1,
+        "Cols":1,
         "BusType":"HUB75E",
         "ColourOrder":"BGR",
         "Start":0,
@@ -1835,7 +1840,6 @@ R"=====(
    * SECTION: Lighting Configs
   ************************************/
 
-  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
   #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_SM16208S
 
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
@@ -1870,6 +1874,12 @@ R"=====(
     "BusConfig":[
       {
         "Name":"HUB75 P2.0 Matrix",
+        "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+        "PanelWidth":128,
+        "PanelHeight":64,
+        "ChainLength":1,
+        "Rows":1,
+        "Cols":1,
         "BusType":"HUB75E",
         "ColourOrder":"GBR",
         "Start":0,

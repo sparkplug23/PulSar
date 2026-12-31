@@ -1129,14 +1129,15 @@ bool mAnimatorLight::deserializeConfig(JsonObject doc, bool fromFS) {
     bool busesChanged = false;
     for (JsonObject elm : ins) {
       if (s >= WLED_MAX_BUSSES+WLED_MIN_VIRTUAL_BUSSES) break;
-      uint8_t pins[5] = {255, 255, 255, 255, 255};
+      uint8_t pins[BUSCONFIG_MAX_PINS];
+      memset(pins, 255, sizeof(pins));
       JsonArray pinArr = elm["pin"];
       if (pinArr.size() == 0) continue;
       pins[0] = pinArr[0];
       uint8_t i = 0;
       for (int p : pinArr) {
         pins[i++] = p;
-        if (i>4) break;
+        if (i >= BUSCONFIG_MAX_PINS) break;
       }
 
       // uint16_t length = elm["len"] | 1;
@@ -1452,9 +1453,19 @@ void mAnimatorLight::serializeConfig(JsonObject root) {
     ins["start"] = bus->getStart();
     ins["len"]   = bus->getLength();
     JsonArray ins_pin = ins.createNestedArray("pin");
-    uint8_t pins[5];
+    uint8_t pins[BUSCONFIG_MAX_PINS];
     uint8_t nPins = bus->getPins(pins);
     for (int i = 0; i < nPins; i++) ins_pin.add(pins[i]);
+#ifdef USE_MODULE_LIGHTS_HUB75
+    Hub75Geometry g;
+    if (bus->getHub75Geometry(g)) {
+      ins["PanelWidth"] = g.width;
+      ins["PanelHeight"] = g.height;
+      ins["ChainLength"] = g.chainLength;
+      ins["Rows"] = g.rows;
+      ins["Cols"] = g.cols;
+    }
+#endif
     ins[F("order")]  = bus->getColorOrder();
     ins["rev"]       = bus->isReversed();
     ins[F("skip")]   = bus->skippedLeds();

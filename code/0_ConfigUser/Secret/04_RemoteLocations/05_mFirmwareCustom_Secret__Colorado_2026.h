@@ -1792,7 +1792,6 @@ while the thought is in my head, can you also use the node discovery we did on t
 
 #define RT_COVERAGE_DEBUG
 
-#define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
 #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_SM16208S
 
       #define USE_LIGHTING_TEMPLATE__OVERRIDE
@@ -1803,6 +1802,12 @@ while the thought is in my head, can you also use the node discovery we did on t
     "BusConfig":[
       {
         "Name":"HUB75E P2.5 CHIP",
+        "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+        "PanelWidth":128,
+        "PanelHeight":64,
+        "ChainLength":1,
+        "Rows":1,
+        "Cols":1,
         "BusType":"HUB75E",
         "ColourOrder":"GBR",
         "Start":0,
@@ -1877,7 +1882,6 @@ while the thought is in my head, can you also use the node discovery we did on t
   #define BOARD_HAS_PSRAM
 
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
-  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
   #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_SM16208S
 
       #define USE_LIGHTING_TEMPLATE__OVERRIDE
@@ -1888,6 +1892,12 @@ while the thought is in my head, can you also use the node discovery we did on t
     "BusConfig":[
       {
         "Name":"HUB75E P2.5",
+        "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+        "PanelWidth":128,
+        "PanelHeight":64,
+        "ChainLength":1,
+        "Rows":1,
+        "Cols":1,
         "BusType":"HUB75E",
         "ColourOrder":"GBR",
         "Start":0,
@@ -1960,7 +1970,6 @@ while the thought is in my head, can you also use the node discovery we did on t
   #define BOARD_HAS_PSRAM
 
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
-  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
   #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_SM16208S
 
       #define USE_LIGHTING_TEMPLATE__OVERRIDE
@@ -1971,6 +1980,12 @@ while the thought is in my head, can you also use the node discovery we did on t
     "BusConfig":[
       {
         "Name":"HUB75E P2.5 Linear",
+        "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+        "PanelWidth":128,
+        "PanelHeight":64,
+        "ChainLength":1,
+        "Rows":1,
+        "Cols":1,
         "BusType":"HUB75E",
         "ColourOrder":"GBR",
         "Start":0,
@@ -2035,7 +2050,6 @@ while the thought is in my head, can you also use the node discovery we did on t
   #define ENABLE_FEATURE_LIGHTING__WEBSOCKETS
   #define ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW_INTERVAL_MS 20
 
-  #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
   #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
 
       #define USE_LIGHTING_TEMPLATE__OVERRIDE
@@ -2046,6 +2060,12 @@ while the thought is in my head, can you also use the node discovery we did on t
     "BusConfig":[
       {
         "Name":"HUB75E P2 Icicle",
+        "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+        "PanelWidth":128,
+        "PanelHeight":64,
+        "ChainLength":1,
+        "Rows":1,
+        "Cols":1,
         "BusType":"HUB75E",
         "ColourOrder":"BGR",
         "Start":0,
@@ -2342,7 +2362,6 @@ while the thought is in my head, can you also use the node discovery we did on t
 
   #ifdef ENABLE_LIGHTING_TEMPLATE__HUB75_AS_1D
 
-    #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
     #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
 
       #define USE_LIGHTING_TEMPLATE__OVERRIDE
@@ -2353,6 +2372,12 @@ while the thought is in my head, can you also use the node discovery we did on t
       "BusConfig":[
         {
           "Name":"HUB75E P2 CHIP",
+          "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+          "PanelWidth":128,
+          "PanelHeight":64,
+          "ChainLength":1,
+          "Rows":1,
+          "Cols":1,
           "BusType":"HUB75E",
           "ColourOrder":"BGR",
           "Start":0,
@@ -2409,7 +2434,6 @@ while the thought is in my head, can you also use the node discovery we did on t
     #define FIRMWARE_DEFAULT__LIGHTING_EFFECTS__ALL
     #define BOARD_HAS_PSRAM
 
-    #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
     #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
 
       #define USE_LIGHTING_TEMPLATE__OVERRIDE
@@ -2420,6 +2444,12 @@ while the thought is in my head, can you also use the node discovery we did on t
       "BusConfig":[
         {
           "Name":"HUB75E P2 CHIP",
+          "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+          "PanelWidth":128,
+          "PanelHeight":64,
+          "ChainLength":1,
+          "Rows":1,
+          "Cols":1,
           "BusType":"HUB75E",
           "ColourOrder":"BGR",
           "Start":0,
@@ -2519,7 +2549,6 @@ while the thought is in my head, can you also use the node discovery we did on t
 #define RT_COVERAGE_DEBUG
 
 
-    #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
     #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
 
 
@@ -2531,6 +2560,12 @@ while the thought is in my head, can you also use the node discovery we did on t
     "BusConfig":[
       {
         "Name":"HUB75E P2.5 CHIP",
+        "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+        "PanelWidth":128,
+        "PanelHeight":64,
+        "ChainLength":1,
+        "Rows":1,
+        "Cols":1,
         "BusType":"HUB75E",
         "ColourOrder":"RBG",
         "Start":0,
@@ -2633,7 +2668,6 @@ while the thought is in my head, can you also use the node discovery we did on t
 
     #define ENABLE_FEATURE_LIGHTING__WEBSOCKETS
 
-    #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
     #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
 
       #define USE_LIGHTING_TEMPLATE__OVERRIDE
@@ -2644,6 +2678,12 @@ while the thought is in my head, can you also use the node discovery we did on t
       "BusConfig":[
         {
           "Name":"HUB75E Icicle Development",
+          "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+          "PanelWidth":128,
+          "PanelHeight":64,
+          "ChainLength":1,
+          "Rows":1,
+          "Cols":1,
           "BusType":"HUB75E",
           "ColourOrder":"BGR",
           "Start":0,
@@ -2726,7 +2766,6 @@ while the thought is in my head, can you also use the node discovery we did on t
 
     #define ENABLE_FEATURE_LIGHTING__WEBSOCKETS
 
-    #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
     #define ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S
 
       #define USE_LIGHTING_TEMPLATE__OVERRIDE
@@ -2737,6 +2776,12 @@ while the thought is in my head, can you also use the node discovery we did on t
       "BusConfig":[
         {
           "Name":"HUB75E P2 CHIP",
+          "Pin":[11,12,10,9,13,8,18,5,17,6,4,7,15,16],
+          "PanelWidth":128,
+          "PanelHeight":64,
+          "ChainLength":1,
+          "Rows":1,
+          "Cols":1,
           "BusType":"HUB75E",
           "ColourOrder":"BGR",
           "Start":0,
