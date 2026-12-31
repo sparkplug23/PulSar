@@ -1211,7 +1211,11 @@ BusHub75Matrix::BusHub75Matrix(const BusConfig &bc) : Bus(bc.type, bc.start, bc.
 #if defined(CONFIG_IDF_TARGET_ESP32S3) && (defined(ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_SM16208S) || defined(ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S))
   // Retain the existing validated chipset/timing settings.
   mxconfig.driver = HUB75_I2S_CFG::ICN2038S;
-  mxconfig.clkphase = false;
+  #ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CLOCK_PHASE_TRUE
+    mxconfig.clkphase = true;
+  #else
+    mxconfig.clkphase = false;
+  #endif
   #ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__LATCH_BLANKING_2
     mxconfig.latch_blanking = 2;
   #else
