@@ -1,6 +1,6 @@
 {
   "0":{},
-  "100":{"n":"21121316 Static SlowTrans","Pal":"Snowy 02","Effects":{"FX":1,"IX":127,"SX":0,"GP":1,"DC":0,"Reverse":0,"RA":4000,"OP":255},"BrightnessRGB":100,"OneshotTransitionTimeMs":2000},
+  "100":{"n":"31122140 Static SlowTrans","Pal":"Snowy 02","Effects":{"FX":1,"IX":127,"SX":0,"GP":1,"DC":0,"Reverse":0,"RA":4000,"OP":255},"BrightnessRGB":100,"OneshotTransitionTimeMs":2000},
   "101":{"n":"Step 2ColG1","Pal":"Colourful Pairs 01","Effects":{"FX":105,"IX":1,"SX":80,"GP":1,"DC":1,"RA":3000,"OP":255},"BrightnessRGB":100},
   "102":{"n":"Step 2Col 8 sectors","Pal":"Colourful Pairs 01","Effects":{"FX":105,"IX":0,"SX":20,"DC":0,"RA":1500,"OP":255,"GPB":8},"BrightnessRGB":100},
   "103":{"n":"Static Col 8 sectors","Pal":"Snowy 02","Effects":{"FX":1,"IX":20,"SX":200,"DC":0,"RA":4000,"OP":255,"GPB":8},"BrightnessRGB":100},
