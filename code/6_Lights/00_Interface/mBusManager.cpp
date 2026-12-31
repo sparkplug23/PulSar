@@ -1212,7 +1212,11 @@ BusHub75Matrix::BusHub75Matrix(const BusConfig &bc) : Bus(bc.type, bc.start, bc.
   // Retain the existing validated chipset/timing settings.
   mxconfig.driver = HUB75_I2S_CFG::ICN2038S;
   mxconfig.clkphase = false;
-  mxconfig.latch_blanking = 1;
+  #ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__LATCH_BLANKING_2
+    mxconfig.latch_blanking = 2;
+  #else
+    mxconfig.latch_blanking = 1;
+  #endif
   #ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CLOCK_10MHZ
     mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_10M;
   #else
