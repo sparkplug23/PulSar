@@ -9,6 +9,28 @@ uint32_t mSunTracking::LocalTime(){ // Only function in cpp to access mTime
 
 #ifdef USE_MODULE_SENSORS_SUN_TRACKING
 
+// Solar telemetry keys are local to this module; preserve the existing JSON schema.
+DEFINE_SPGM_CTR(PM_ZENITH) D_ZENITH;
+DEFINE_SPGM_CTR(PM_AIR_MASS) D_AIR_MASS;
+DEFINE_SPGM_CTR(PM_SOLAR_IRRADIANCE) D_SOLAR_IRRADIANCE;
+DEFINE_SPGM_CTR(PM_DECLINATION_ANGLE) D_DECLINATION_ANGLE;
+DEFINE_SPGM_CTR(PM_DAY_LENGTH) D_DAY_LENGTH;
+DEFINE_SPGM_CTR(PM_SHADOW_LENGTH) D_SHADOW_LENGTH;
+DEFINE_SPGM_CTR(PM_NONE) D_NONE;
+DEFINE_SPGM_CTR(PM_INF) D_INF;
+DEFINE_SPGM_CTR(PM_UNIX_EVENTS) D_UNIX_EVENTS;
+DEFINE_SPGM_CTR(PM_DAWN) D_DAWN;
+DEFINE_SPGM_CTR(PM_SOLAR_NOON) D_SOLAR_NOON;
+DEFINE_SPGM_CTR(PM_DUSK) D_DUSK;
+DEFINE_SPGM_CTR(PM_TODAY) D_TODAY;
+DEFINE_SPGM_CTR(PM_DATE_TIME_EVENTS) D_DATE_TIME_EVENTS;
+DEFINE_SPGM_CTR(PM_DAYLIGHT_DURATION) D_DAYLIGHT_DURATION;
+DEFINE_SPGM_CTR(PM_SECONDS_UNTIL) D_SECONDS_UNTIL;
+DEFINE_SPGM_CTR(PM_TIME_UNTIL) D_TIME_UNTIL;
+DEFINE_SPGM_CTR(PM_TOMORROW) D_TOMORROW;
+DEFINE_SPGM_CTR(PM_NEXT) D_NEXT;
+DEFINE_SPGM_CTR(PM_DAYLIGHT_DURATION_DIFF) D_DAYLIGHT_DURATION_DIFF;
+
 int8_t mSunTracking::Tasker(uint8_t function, JsonParserObject obj)
 {
 
@@ -1145,20 +1167,20 @@ uint8_t mSunTracking::ConstructJSON_Sensor(uint8_t json_method, bool json_append
     #endif
 
     #ifdef USE_MODULE_SENSORS_SUN_TRACKING__ADVANCED
-    JBI->Add(PM__ZENITH,           (float)calc.zenith);
-    JBI->Add(PM__AIR_MASS,         (float)calc.air_mass);
-    JBI->Add(PM__SOLAR_IRRADIANCE, (float)calc.irradiance);
-    JBI->Add(PM__DECLINATION_ANGLE,(float)calc.declination_angle);
-    JBI->Add(PM__DAY_LENGTH,       (float)calc.day_length);
+    JBI->Add(PM_ZENITH,           (float)calc.zenith);
+    JBI->Add(PM_AIR_MASS,         (float)calc.air_mass);
+    JBI->Add(PM_SOLAR_IRRADIANCE, (float)calc.irradiance);
+    JBI->Add(PM_DECLINATION_ANGLE,(float)calc.declination_angle);
+    JBI->Add(PM_DAY_LENGTH,       (float)calc.day_length);
 
     if (!calc.is_daytime) {
-      JBI->Add(PM__SHADOW_LENGTH, PM__NONE);
+      JBI->Add(PM_SHADOW_LENGTH, PM_NONE);
     } else {
       if (isinf(CalculateShadowLength())) {
-        JBI->Add(PM__SHADOW_LENGTH, PM__INF);
+        JBI->Add(PM_SHADOW_LENGTH, PM_INF);
       } else {
         calc.shadow_length = CalculateShadowLength();
-        JBI->Add(PM__SHADOW_LENGTH, calc.shadow_length);
+        JBI->Add(PM_SHADOW_LENGTH, calc.shadow_length);
       }
     }
     #endif
@@ -1166,12 +1188,12 @@ uint8_t mSunTracking::ConstructJSON_Sensor(uint8_t json_method, bool json_append
     #ifdef USE_MODULE_SENSORS_SUN_TRACKING__DETAILED_MQTT_INFO_UNIX
     if (json_method == JSON_LEVEL_DETAILED)
     {
-      JBI->Object_Start(PM__UNIX_EVENTS);
-        JBI->Add(PM__DAWN,      (float)calc.today.dawn);
-        JBI->Add(PM__SUNRISE,   (float)calc.today.sunrise);
-        JBI->Add(PM__SOLAR_NOON,(float)calc.today.solar_noon);
-        JBI->Add(PM__SUNSET,    (float)calc.today.sunset);
-        JBI->Add(PM__DUSK,      (float)calc.today.dusk);
+      JBI->Object_Start(PM_UNIX_EVENTS);
+        JBI->Add(PM_DAWN,      (float)calc.today.dawn);
+        JBI->Add(PM_SUNRISE,   (float)calc.today.sunrise);
+        JBI->Add(PM_SOLAR_NOON,(float)calc.today.solar_noon);
+        JBI->Add(PM_SUNSET,    (float)calc.today.sunset);
+        JBI->Add(PM_DUSK,      (float)calc.today.dusk);
       JBI->Object_End();
     }
     #endif
@@ -1180,33 +1202,33 @@ uint8_t mSunTracking::ConstructJSON_Sensor(uint8_t json_method, bool json_append
 
     JBI->Add(PM_DST_ACTIVE, (uint8_t)calc.daylight_savings_active);
 
-    // JBI->Object_Start(PM__TODAY);
+    // JBI->Object_Start(PM_TODAY);
 
-    //   JBI->Object_Start(PM__DATE_TIME_EVENTS);
-    //     tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.today.dawn);        JBI->Add(PM__DAWN, tbuf);
-    //     tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.today.sunrise);     JBI->Add(PM__SUNRISE, tbuf);
-    //     tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.today.solar_noon);  JBI->Add(PM__SOLAR_NOON, tbuf);
-    //     tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.today.sunset);      JBI->Add(PM__SUNSET, tbuf);
-    //     tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.today.dusk);        JBI->Add(PM__DUSK, tbuf);
-    //     JBI->Add(PM__DAYLIGHT_DURATION, (float)calc.today.daylight_duration);
+    //   JBI->Object_Start(PM_DATE_TIME_EVENTS);
+    //     tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.today.dawn);        JBI->Add(PM_DAWN, tbuf);
+    //     tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.today.sunrise);     JBI->Add(PM_SUNRISE, tbuf);
+    //     tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.today.solar_noon);  JBI->Add(PM_SOLAR_NOON, tbuf);
+    //     tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.today.sunset);      JBI->Add(PM_SUNSET, tbuf);
+    //     tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.today.dusk);        JBI->Add(PM_DUSK, tbuf);
+    //     JBI->Add(PM_DAYLIGHT_DURATION, (float)calc.today.daylight_duration);
     //   JBI->Object_End();
 
     //   #ifdef ENABLE_MQTT_REPORTING__SUN_TRACKING__SECONDS_UNTIL
-    //   JBI->Object_Start(PM__SECONDS_UNTIL);
-    //     JBI->Add(PM__DAWN,       CalculateTimeUntilEvent(current_time, (time_t)calc.today.dawn));
-    //     JBI->Add(PM__SUNRISE,    CalculateTimeUntilEvent(current_time, (time_t)calc.today.sunrise));
-    //     JBI->Add(PM__SOLAR_NOON, CalculateTimeUntilEvent(current_time, (time_t)calc.today.solar_noon));
-    //     JBI->Add(PM__SUNSET,     CalculateTimeUntilEvent(current_time, (time_t)calc.today.sunset));
-    //     JBI->Add(PM__DUSK,       CalculateTimeUntilEvent(current_time, (time_t)calc.today.dusk));
+    //   JBI->Object_Start(PM_SECONDS_UNTIL);
+    //     JBI->Add(PM_DAWN,       CalculateTimeUntilEvent(current_time, (time_t)calc.today.dawn));
+    //     JBI->Add(PM_SUNRISE,    CalculateTimeUntilEvent(current_time, (time_t)calc.today.sunrise));
+    //     JBI->Add(PM_SOLAR_NOON, CalculateTimeUntilEvent(current_time, (time_t)calc.today.solar_noon));
+    //     JBI->Add(PM_SUNSET,     CalculateTimeUntilEvent(current_time, (time_t)calc.today.sunset));
+    //     JBI->Add(PM_DUSK,       CalculateTimeUntilEvent(current_time, (time_t)calc.today.dusk));
     //   JBI->Object_End();
     //   #endif
 
-    //   JBI->Object_Start(PM__TIME_UNTIL);
-    //     tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.today.dawn));       JBI->Add(PM__DAWN, buffer);
-    //     tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.today.sunrise));    JBI->Add(PM__SUNRISE, buffer);
-    //     tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.today.solar_noon)); JBI->Add(PM__SOLAR_NOON, buffer);
-    //     tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.today.sunset));     JBI->Add(PM__SUNSET, buffer);
-    //     tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.today.dusk));       JBI->Add(PM__DUSK, buffer);
+    //   JBI->Object_Start(PM_TIME_UNTIL);
+    //     tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.today.dawn));       JBI->Add(PM_DAWN, buffer);
+    //     tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.today.sunrise));    JBI->Add(PM_SUNRISE, buffer);
+    //     tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.today.solar_noon)); JBI->Add(PM_SOLAR_NOON, buffer);
+    //     tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.today.sunset));     JBI->Add(PM_SUNSET, buffer);
+    //     tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.today.dusk));       JBI->Add(PM_DUSK, buffer);
     //   JBI->Object_End();
 
     // JBI->Object_End(); // TODAY
@@ -1214,48 +1236,48 @@ uint8_t mSunTracking::ConstructJSON_Sensor(uint8_t json_method, bool json_append
 
     #ifdef USE_MODULE_SENSORS_SUN_TRACKING__SOLAR_TIMES_FULL
 
-    JBI->Object_Start(PM__TOMORROW);
+    JBI->Object_Start(PM_TOMORROW);
 
-      JBI->Object_Start(PM__DATE_TIME_EVENTS);
-        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.tomorrow.dawn);        JBI->Add(PM__DAWN, tbuf);
-        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.tomorrow.sunrise);     JBI->Add(PM__SUNRISE, tbuf);
-        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.tomorrow.solar_noon);  JBI->Add(PM__SOLAR_NOON, tbuf);
-        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.tomorrow.sunset);      JBI->Add(PM__SUNSET, tbuf);
-        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.tomorrow.dusk);        JBI->Add(PM__DUSK, tbuf);
+      JBI->Object_Start(PM_DATE_TIME_EVENTS);
+        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.tomorrow.dawn);        JBI->Add(PM_DAWN, tbuf);
+        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.tomorrow.sunrise);     JBI->Add(PM_SUNRISE, tbuf);
+        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.tomorrow.solar_noon);  JBI->Add(PM_SOLAR_NOON, tbuf);
+        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.tomorrow.sunset);      JBI->Add(PM_SUNSET, tbuf);
+        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), (time_t)calc.tomorrow.dusk);        JBI->Add(PM_DUSK, tbuf);
       JBI->Object_End();
 
       #ifdef ENABLE_MQTT_REPORTING__SUN_TRACKING__SECONDS_UNTIL
-      JBI->Object_Start(PM__SECONDS_UNTIL);
-        JBI->Add(PM__DAWN,       CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.dawn));
-        JBI->Add(PM__SUNRISE,    CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.sunrise));
-        JBI->Add(PM__SOLAR_NOON, CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.solar_noon));
-        JBI->Add(PM__SUNSET,     CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.sunset));
-        JBI->Add(PM__DUSK,       CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.dusk));
+      JBI->Object_Start(PM_SECONDS_UNTIL);
+        JBI->Add(PM_DAWN,       CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.dawn));
+        JBI->Add(PM_SUNRISE,    CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.sunrise));
+        JBI->Add(PM_SOLAR_NOON, CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.solar_noon));
+        JBI->Add(PM_SUNSET,     CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.sunset));
+        JBI->Add(PM_DUSK,       CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.dusk));
       JBI->Object_End();
       #endif
 
-      JBI->Object_Start(PM__TIME_UNTIL);
-        tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.dawn));       JBI->Add(PM__DAWN, buffer);
-        tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.sunrise));    JBI->Add(PM__SUNRISE, buffer);
-        tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.solar_noon)); JBI->Add(PM__SOLAR_NOON, buffer);
-        tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.sunset));     JBI->Add(PM__SUNSET, buffer);
-        tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.dusk));       JBI->Add(PM__DUSK, buffer);
+      JBI->Object_Start(PM_TIME_UNTIL);
+        tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.dawn));       JBI->Add(PM_DAWN, buffer);
+        tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.sunrise));    JBI->Add(PM_SUNRISE, buffer);
+        tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.solar_noon)); JBI->Add(PM_SOLAR_NOON, buffer);
+        tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.sunset));     JBI->Add(PM_SUNSET, buffer);
+        tkr_time->formatTimeUntil(buffer, sizeof(buffer), (uint32_t)CalculateTimeUntilEvent(current_time, (time_t)calc.tomorrow.dusk));       JBI->Add(PM_DUSK, buffer);
       JBI->Object_End();
 
     JBI->Object_End(); // TOMORROW
 
-    JBI->Object_Start(PM__NEXT);
+    JBI->Object_Start(PM_NEXT);
       {
         time_t utc_time = tkr_time->UtcTime();
 
-        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), GetNext_Dawn(utc_time, calc.today, calc.tomorrow));       JBI->Add(PM__DAWN, tbuf);
-        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), GetNext_Sunrise(utc_time, calc.today, calc.tomorrow));    JBI->Add(PM__SUNRISE, tbuf);
-        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), GetNext_SolarNoon(utc_time, calc.today, calc.tomorrow));  JBI->Add(PM__SOLAR_NOON, tbuf);
-        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), GetNext_Sunset(utc_time, calc.today, calc.tomorrow));     JBI->Add(PM__SUNSET, tbuf);
-        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), GetNext_Dusk(utc_time, calc.today, calc.tomorrow));       JBI->Add(PM__DUSK, tbuf);
+        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), GetNext_Dawn(utc_time, calc.today, calc.tomorrow));       JBI->Add(PM_DAWN, tbuf);
+        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), GetNext_Sunrise(utc_time, calc.today, calc.tomorrow));    JBI->Add(PM_SUNRISE, tbuf);
+        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), GetNext_SolarNoon(utc_time, calc.today, calc.tomorrow));  JBI->Add(PM_SOLAR_NOON, tbuf);
+        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), GetNext_Sunset(utc_time, calc.today, calc.tomorrow));     JBI->Add(PM_SUNSET, tbuf);
+        tkr_time->formatTimeCTime(tbuf, sizeof(tbuf), GetNext_Dusk(utc_time, calc.today, calc.tomorrow));       JBI->Add(PM_DUSK, tbuf);
 
-        JBI->Add(PM__DAYLIGHT_DURATION,      (float)Get_Daylight_Duration(calc.today));
-        JBI->Add(PM__DAYLIGHT_DURATION_DIFF, (float)Get_Daylight_Duration_Difference(calc.today, calc.tomorrow));
+        JBI->Add(PM_DAYLIGHT_DURATION,      (float)Get_Daylight_Duration(calc.today));
+        JBI->Add(PM_DAYLIGHT_DURATION_DIFF, (float)Get_Daylight_Duration_Difference(calc.today, calc.tomorrow));
       }
     JBI->Object_End(); // NEXT
 
