@@ -38581,7 +38581,7 @@ void mAnimatorLight::LoadEffects()
             &mAnimatorLight::EffectAnim__Comet,
             PM_EFFECT_CONFIG__COMET,
             #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__RIPPLE_RAINBOW,
+            PM_EFFECT_DESCRI__COMET,
             #endif
             Effect_DevStage::Release);
 
