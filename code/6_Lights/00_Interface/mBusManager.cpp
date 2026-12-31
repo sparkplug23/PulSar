@@ -1213,7 +1213,11 @@ BusHub75Matrix::BusHub75Matrix(const BusConfig &bc) : Bus(bc.type, bc.start, bc.
   mxconfig.driver = HUB75_I2S_CFG::ICN2038S;
   mxconfig.clkphase = false;
   mxconfig.latch_blanking = 1;
-  mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_16M;
+  #ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CLOCK_10MHZ
+    mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_10M;
+  #else
+    mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_16M;
+  #endif
 #endif
 
   // Colour order remaps the driver's pins, never the stored physical wiring.
