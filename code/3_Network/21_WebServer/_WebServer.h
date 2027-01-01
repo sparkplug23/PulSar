@@ -23,7 +23,7 @@
   #include <ESP8266WiFi.h>
 #endif
 
-#include <AsyncTCP.h>
+// ESPAsyncWebServer selects AsyncTCP (ESP32) or ESPAsyncTCP (ESP8266).
 #include <ESPAsyncWebServer.h>
 
 #include "mWebUrlTracker.h" // Must be included so #else blanks are inserted

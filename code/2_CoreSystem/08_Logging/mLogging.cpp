@@ -1,4 +1,5 @@
 #include "2_CoreSystem/08_Logging/mLogging.h"
+#include <algorithm>
 
 
 void AddLogOutput(uint8_t loglevel, const char* log_data)
@@ -109,34 +110,36 @@ void AddLogOutput(uint8_t loglevel, const char* log_data)
   #ifdef USE_MODULE_NETWORK_WEBSERVER
   if (loglevel <= tkr_set->Settings.logging.web_level) {
     if (tkr_set->Settings.webserver && tkr_web->fConsole_active) { // only append values when active, however, this stops history
-      // Delimited, zero-terminated buffer of log lines.
-      // Each entry has this format: [index][log data]['\1']
-      if (!tkr_log->weblog.index) {
-        tkr_log->weblog.index++;   // Index 0 is not allowed as it is the end of char string
+      // Keep each entry within the fixed buffer, including its index,
+      // delimiter and terminating NUL. A long log line must not cause
+      // an endless eviction loop on the small ESP8266 web log.
+      auto& log = tkr_log->weblog;
+      if (!log.index) log.index = 1;
+
+      char prefix[48];
+      const int prefix_result = snprintf_P(prefix, sizeof(prefix), PSTR("%c%s %S "), log.index, mxtime, tkr_log->GetLogLevelNamebyID(loglevel));
+      if (prefix_result > 0 && WEB_LOG_SIZE > 2) {
+        const size_t prefix_len = std::min<size_t>(std::min<size_t>(prefix_result, sizeof(prefix) - 1), WEB_LOG_SIZE - 2);
+        const size_t message_len = strnlen(log_data, WEB_LOG_SIZE - prefix_len - 2);
+        const size_t entry_len = prefix_len + message_len + 1;
+        size_t used = strnlen(log.buffer, WEB_LOG_SIZE);
+        if (used == WEB_LOG_SIZE) { log.buffer[0] = '\0'; used = 0; }
+
+        while (used && (used + entry_len + 1 > WEB_LOG_SIZE || (uint8_t)log.buffer[0] == log.index)) {
+          const char* delimiter = (const char*)memchr(log.buffer + 1, '\1', used - 1);
+          if (!delimiter) { log.buffer[0] = '\0'; used = 0; break; }
+          const size_t remove = delimiter - log.buffer + 1;
+          memmove(log.buffer, log.buffer + remove, used - remove + 1);
+          used -= remove;
+        }
+
+        memcpy(log.buffer + used, prefix, prefix_len);
+        used += prefix_len;
+        for (size_t i = 0; i < message_len; ++i) log.buffer[used++] = log_data[i] == '\1' ? ' ' : log_data[i];
+        log.buffer[used++] = '\1';
+        log.buffer[used] = '\0';
       }
 
-      while (
-        (tkr_log->weblog.index == tkr_log->weblog.buffer[0]) ||
-        (strlen(tkr_log->weblog.buffer) + strlen(log_data) + 13 > WEB_LOG_SIZE)
-      ) {
-        char* it = tkr_log->weblog.buffer;
-        it++;                                  // Skip weblog.index
-        it += tkr_sup->strchrspn(it, '\1');    // Skip log line
-        it++;                                  // Skip delimiting "\1"
-        memmove(tkr_log->weblog.buffer, it, WEB_LOG_SIZE - (it - tkr_log->weblog.buffer));  // Move buffer forward to remove oldest log line
-      }
-
-      // creates line formatted with \1 meaning EOL
-      snprintf_P(tkr_log->weblog.buffer,
-        sizeof(tkr_log->weblog.buffer),
-        PSTR("%s%c%s %S %s\1"),
-        tkr_log->weblog.buffer,
-        tkr_log->weblog.index,
-        mxtime,
-        tkr_log->GetLogLevelNamebyID(loglevel),
-        log_data
-      );
-      
       tkr_log->weblog.index++;
       if (!tkr_log->weblog.index) {
         tkr_log->weblog.index++;   // Index 0 is not allowed as it is the end of char string
@@ -288,27 +291,25 @@ void AddLog_TimeGated(uint8_t loglevel, uint32_t* tSaved, uint16_t limit_ms, PGM
 
 void mLogging::GetLog(uint8_t idx, char** entry_pp, size_t* len_p)
 {
-  char* entry_p = nullptr;
-  size_t len = 0;
+  *entry_pp = nullptr;
+  *len_p = 0;
+  if (!idx) return;
 
-  if (idx) {
-    char* it = weblog.buffer;
-    // get line
-    do {
-      uint8_t cur_idx = *it;
-      it++;
-      size_t tmp = tkr_sup->strchrspn(it, '\1');
-      tmp++;                             // Skip terminating '\1'
-      if (cur_idx == idx) {              // Found the requested entry
-        len = tmp;
-        entry_p = it;
-        break;
-      }
-      it += tmp;
-    } while (it < weblog.buffer + WEB_LOG_SIZE && *it != '\0');
+  const size_t used = strnlen(weblog.buffer, WEB_LOG_SIZE);
+  char* it = weblog.buffer;
+  const char* end = weblog.buffer + used;
+  while (it < end) {
+    const uint8_t cur_idx = (uint8_t)*it++;
+    char* delimiter = (char*)memchr(it, '\1', end - it);
+    if (!delimiter) return;
+
+    if (cur_idx == idx) {
+      *entry_pp = it;
+      *len_p = delimiter - it + 1;
+      return;
+    }
+    it = delimiter + 1;
   }
-  *entry_pp = entry_p;
-  *len_p = len;
 }
 
 

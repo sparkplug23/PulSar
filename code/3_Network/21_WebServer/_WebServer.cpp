@@ -72,7 +72,7 @@ int8_t mWebServer::Tasker(uint8_t function, JsonParserObject obj)
       // PollDnsWebserver();
 
     // Serial.printf("Bctr %s [%d]\n\r", data_buffer.payload.ctr, strlen(data_buffer.payload.ctr));
-      #ifdef ENABLE_FEATURE_WEBSERVER__DELAYED_JSONLOCKED_COMMAND_PROCESSING
+      #if defined(ENABLE_FEATURE_WEBSERVER__DELAYED_JSONLOCKED_COMMAND_PROCESSING) && defined(ENABLE_FEATURE_WEBSERVER__CONSOLE_WEBSOCKET)
     //   if(data_buffer.IsDelayedJSONCommandWaiting())
     //   {
     // Serial.printf("Cctr %s [%d]\n\r", data_buffer.payload.ctr, strlen(data_buffer.payload.ctr));
@@ -175,7 +175,10 @@ void mWebServer::Server_Start()
   DefaultHeaders::Instance().addHeader(F("Access-Control-Allow-Methods"), "*");
   DefaultHeaders::Instance().addHeader(F("Access-Control-Allow-Headers"), "*");
  
-  createEditHandler(true);
+  #if !(defined(ESP8266) && defined(FIRMWARE_DEFAULT__WEBSERVER__BASIC) && \
+        defined(ENABLE_FEATURE_LIGHTING__WEBUI__CONSOLE_POLLING) && !defined(ENABLE_FEATURE_LIGHTING__WEBUI__CORE))
+    createEditHandler(true);
+  #endif
   
   #ifndef ESP8266
   #ifdef ENABLE_FEATURE_WEBSERVER__CONSOLE_WEBSOCKET
@@ -206,302 +209,317 @@ void mWebServer::WebPage_Root_AddHandlers()
 {
   ALOG_DBG(PSTR("mWebServer::WebPage_Root_AddHandlers()"));
 
-
-  /**************************************************************************************************
-   * Core system actions
-   **************************************************************************************************/
-
-  SPGM_CTR(PM_URL_REBOOT) "/reboot";
-  server->on(PM_URL_REBOOT, HTTP_GET, [this](AsyncWebServerRequest* request){
-    serveMessage(request, 200, F("Rebooting now..."), F("Please wait ~10 seconds..."), 129);
-    tkr_sup->ESP_Restart_InSeconds(2);
-  });
-  AddURLtoList(PM_URL_REBOOT, HTTP_GET);
-
-
-  SPGM_CTR(PM_URL_RESET) "/reset";
-  server->on(PM_URL_RESET, HTTP_GET, [this](AsyncWebServerRequest* request){
-    if(!request->hasArg("force")){
-      request->send(403, FPSTR(CONTENT_TYPE_PLAIN), F("Forbidden: ?force=1 required"));
-      return;
-    }
-
-    request->send(204);
-    ESP.restart();
-  });
-  AddURLtoList(PM_URL_RESET, HTTP_GET);
-
-
-  /**************************************************************************************************
-   * Shared PulSar WebUI assets
-   **************************************************************************************************/
-
-  SPGM_CTR(PM_URL_PULSAR_CSS) "/pulsar.css";
-  server->on(PM_URL_PULSAR_CSS, HTTP_GET, [this](AsyncWebServerRequest* request){
-    handleStaticContent(request, FPSTR(PM_URL_PULSAR_CSS), 200, FPSTR(CONTENT_TYPE_CSS), PAGE_pulsar_css_web, PAGE_pulsar_css_web_length);
-  });
-  AddURLtoList(PM_URL_PULSAR_CSS, HTTP_GET);
-
-
-  SPGM_CTR(PM_URL_PULSAR_JS) "/pulsar.js";
-  server->on(PM_URL_PULSAR_JS, HTTP_GET, [this](AsyncWebServerRequest* request){
-    handleStaticContent(request, FPSTR(PM_URL_PULSAR_JS), 200, FPSTR(CONTENT_TYPE_JAVASCRIPT), JS_pulsar_web, JS_pulsar_web_length);
-  });
-  AddURLtoList(PM_URL_PULSAR_JS, HTTP_GET);
-
-
-  SPGM_CTR(PM_URL_PULSAR_DATA_JS) "/pulsar_data.js";
-  server->on(PM_URL_PULSAR_DATA_JS, HTTP_GET, [this](AsyncWebServerRequest* request){
-    handleStaticContent(request, FPSTR(PM_URL_PULSAR_DATA_JS), 200, FPSTR(CONTENT_TYPE_JAVASCRIPT), JS_pulsar_data_web, JS_pulsar_data_web_length);
-  });
-  AddURLtoList(PM_URL_PULSAR_DATA_JS, HTTP_GET);
-
-
-  /**************************************************************************************************
-   * Optional/shared styling assets
-   **************************************************************************************************/
-
-  SPGM_CTR(PM_URL_SKIN_CSS) "/skin.css";
-  server->on(PM_URL_SKIN_CSS, HTTP_GET, [](AsyncWebServerRequest* request){
-    if(tkr_mfile->handleFileRead(request, FPSTR(PM_URL_SKIN_CSS))) return;
-
-    AsyncWebServerResponse* response = request->beginResponse(200, FPSTR(CONTENT_TYPE_CSS));
-    request->send(response);
-  });
-  AddURLtoList(PM_URL_SKIN_CSS, HTTP_GET);
-
-
-  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__ADVANCED_PAGES
-
-  SPGM_CTR(PM_URL_FAVICON_ICO) "/favicon.ico";
-  server->on(PM_URL_FAVICON_ICO, HTTP_GET, [this](AsyncWebServerRequest* request){
-    handleStaticContent(request, FPSTR(PM_URL_FAVICON_ICO), 200, F("image/x-icon"), favicon2_web, favicon2_web_length, false);
-  });
-  AddURLtoList(PM_URL_FAVICON_ICO, HTTP_GET);
-
+  // Most specific console route first; /console can match its prefix.
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__CONSOLE_POLLING
+    SPGM_CTR(PM_URL_CONSOLE_POLL) "/console_poll";
+    server->on(PM_URL_CONSOLE_POLL, HTTP_GET, [this](AsyncWebServerRequest* request){ HandlePage_Console_Poll(request); });
+    AddURLtoList(PM_URL_CONSOLE_POLL, HTTP_GET);
   #endif
 
-
-  /**************************************************************************************************
-   * Generic PulSar APIs
-   **************************************************************************************************/
-
-  SPGM_CTR(PM_URL_API_TELEMETRY) "/api/telemetry";
-  server->on(PM_URL_API_TELEMETRY, HTTP_GET, [this](AsyncWebServerRequest* request){ HandleAPI_Telemetry(request); });
-  AddURLtoList(PM_URL_API_TELEMETRY, HTTP_GET);
-
-
-  SPGM_CTR(PM_URL_APPLICATIONS) "/url_apps";
-  server->on(PM_URL_APPLICATIONS, HTTP_GET, [this](AsyncWebServerRequest* request){ HandleAPI_URLApplications(request); });
-  AddURLtoList(PM_URL_APPLICATIONS, HTTP_GET);
-
-
-  /**************************************************************************************************
-   * Advanced APIs
-   *
-   * IMPORTANT:
-   * Register the longest / most specific paths first.
-   * This AsyncWebServer setup matches parent prefixes, so /adv must come LAST.
-   **************************************************************************************************/
-
-  #ifdef ENABLE_DEBUGFEATURE_TASKERMANAGER__ADVANCED_METRICS
-
-  SPGM_CTR(PM_URL_ADV_API_TASKER) "/adv/api/tasker";
-  server->on(PM_URL_ADV_API_TASKER, HTTP_GET, [this](AsyncWebServerRequest* request){ HandleAPI_DebugTaskerMetrics(request); });
-  AddURLtoList(PM_URL_ADV_API_TASKER, HTTP_GET);
-
-  #endif
-
-
-  #ifdef ENABLE_FEATURE_WEBSERVER__ADVANCED_URL_LIST
-
-  SPGM_CTR(PM_URL_ADV_API_URLS) "/adv/api/urls";
-  server->on(PM_URL_ADV_API_URLS, HTTP_GET, [this](AsyncWebServerRequest* request){ HandlePage_UrlList_JSON(request); });
-  AddURLtoList(PM_URL_ADV_API_URLS, HTTP_GET);
-
-  #endif
-
-
-  /**************************************************************************************************
-   * Advanced pages
-   *
-   * Again: child routes before /adv.
-   **************************************************************************************************/
-
-  #ifdef ENABLE_DEBUGFEATURE_WEB__TELEMETRY
-
-  SPGM_CTR(PM_URL_ADV_TELEMETRY) "/adv/telemetry";
-  server->on(PM_URL_ADV_TELEMETRY, HTTP_GET, [this](AsyncWebServerRequest* request){ HandlePage_DebugTelemetry(request); });
-  AddURLtoList(PM_URL_ADV_TELEMETRY, HTTP_GET);
-
-  #endif
-
-
-  #ifdef ENABLE_DEBUGFEATURE_TASKERMANAGER__ADVANCED_METRICS
-
-  SPGM_CTR(PM_URL_ADV_TASKER) "/adv/tasker";
-  server->on(PM_URL_ADV_TASKER, HTTP_GET, [this](AsyncWebServerRequest* request){ HandlePage_DebugTaskerMetrics(request); });
-  AddURLtoList(PM_URL_ADV_TASKER, HTTP_GET);
-
-  #endif
-
-
-  #ifdef ENABLE_FEATURE_WEBSERVER__ADVANCED_URL_LIST
-
-  SPGM_CTR(PM_URL_ADV_URLS) "/adv/urls";
-  server->on(PM_URL_ADV_URLS, HTTP_GET, [this](AsyncWebServerRequest* request){ HandlePage_UrlList(request); });
-  AddURLtoList(PM_URL_ADV_URLS, HTTP_GET);
-
-  #endif
-
-
-  /**************************************************************************************************
-   * Console
-   **************************************************************************************************/
-
-  #ifdef ENABLE_FEATURE_WEBSERVER__CONSOLE_WEBSOCKET
-
-  SPGM_CTR(PM_URL_CONSOLE) "/console";
-  server->on(PM_URL_CONSOLE, HTTP_GET, [this](AsyncWebServerRequest* request){ HandlePage_Console_WebSocket(request); });
-  AddURLtoList(PM_URL_CONSOLE, HTTP_GET);
-
-  #endif
-  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__CONSOLE_POLL
-
-  SPGM_CTR(PM_URL_CONSOLE_POLL) "/console_poll";
-  server->on(PM_URL_CONSOLE_POLL, HTTP_GET, [this](AsyncWebServerRequest* request){ HandlePage_Console_Poll(request); });
-  AddURLtoList(PM_URL_CONSOLE_POLL, HTTP_GET);
-
-  #endif
-
-
-  /**************************************************************************************************
-   * Settings
-   *
-   * One shared GET/POST dispatcher owns the settings namespace.
-   * SettingsPages_GET/POST inspect request->url() and select WebSettingsSubPage.
-   **************************************************************************************************/
-
-  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__ADVANCED_PAGES
-
-  SPGM_CTR(PM_URL_SETTINGS2) "/settings";
-  server->on(PM_URL_SETTINGS2, HTTP_GET, [this](AsyncWebServerRequest* request){ SettingsPages_GET(request); });
-  server->on(PM_URL_SETTINGS2, HTTP_POST, [this](AsyncWebServerRequest* request){ SettingsPages_POST(request); });
-  AddURLtoList(PM_URL_SETTINGS2, HTTP_GET);
-  AddURLtoList(PM_URL_SETTINGS2, HTTP_POST);
-
-
-  /**************************************************************************************************
-   * Legacy/general JSON endpoint
-   **************************************************************************************************/
-
-  SPGM_CTR(PM_URL_JSON2) "/json2";
-  server->on(PM_URL_JSON2, HTTP_GET, [this](AsyncWebServerRequest* request){ serveJson(request); });
-  AddURLtoList(PM_URL_JSON2, HTTP_GET);
-
-  #endif
-
-
-  /**************************************************************************************************
-   * Captive portal OS detection
-   **************************************************************************************************/
-
-  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__CAPTIVE_PORTAL
-
-  SPGM_CTR(PM_URL_HOTSPOT_DETECT) "/hotspot-detect.html";
-  server->on(PM_URL_HOTSPOT_DETECT, HTTP_GET, [this](AsyncWebServerRequest* request){
-    if(captivePortal(request)) return;
-    request->send(200, FPSTR(CONTENT_TYPE_HTML), F("<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>"));
-  });
-  AddURLtoList(PM_URL_HOTSPOT_DETECT, HTTP_GET);
-
-
-  SPGM_CTR(PM_URL_CONNECTTEST) "/connecttest.txt";
-  server->on(PM_URL_CONNECTTEST, HTTP_GET, [this](AsyncWebServerRequest* request){
-    if(captivePortal(request)) return;
-    request->send(200, FPSTR(CONTENT_TYPE_PLAIN), F("Microsoft Connect Test"));
-  });
-  AddURLtoList(PM_URL_CONNECTTEST, HTTP_GET);
-
-
-  SPGM_CTR(PM_URL_GENERATE_204) "/generate_204";
-  server->on(PM_URL_GENERATE_204, HTTP_GET, [this](AsyncWebServerRequest* request){
-    if(captivePortal(request)) return;
-    request->send(204);
-  });
-  AddURLtoList(PM_URL_GENERATE_204, HTTP_GET);
-
-
-  SPGM_CTR(PM_URL_NCSI) "/ncsi.txt";
-  server->on(PM_URL_NCSI, HTTP_GET, [this](AsyncWebServerRequest* request){
-    if(captivePortal(request)) return;
-    request->send(200, FPSTR(CONTENT_TYPE_PLAIN), F("Microsoft NCSI"));
-  });
-  AddURLtoList(PM_URL_NCSI, HTTP_GET);
-
-  #endif
-
-
-  /**************************************************************************************************
-   * Advanced landing page
-   *
-   * MUST come after every /adv/... child route.
-   **************************************************************************************************/
-
-  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__ADVANCED_PAGES
-
-  SPGM_CTR(PM_URL_ADV) "/adv";
-  server->on(PM_URL_ADV, HTTP_GET, [this](AsyncWebServerRequest* request){
-    handleStaticContent(request, FPSTR(PM_URL_ADV), 200, FPSTR(CONTENT_TYPE_HTML), PAGE_debug_main_web, PAGE_debug_main_web_length);
-  });
-  AddURLtoList(PM_URL_ADV, HTTP_GET);
-
-  #endif
-
-
-  /**************************************************************************************************
-   * Root
-   *
-   * "/" is the broadest route and therefore belongs near the end.
-   **************************************************************************************************/
-
-  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__ADVANCED_PAGES
-
-  SPGM_CTR(PM_URL_ROOT) "/";
-  server->on(PM_URL_ROOT, HTTP_GET, [this](AsyncWebServerRequest* request){
-    if(captivePortal(request)) return;
-    handleStaticContent(request, F("/"), 200, FPSTR(CONTENT_TYPE_HTML), PAGE_root_main_web, PAGE_root_main_web_L, true);
-  });
-  AddURLtoList(PM_URL_ROOT, HTTP_GET);
-
-  #endif
-
-
-  /**************************************************************************************************
-   * Fallback
-   **************************************************************************************************/
-
-  server->onNotFound([this](AsyncWebServerRequest* request){
-    ALOG_ERR(PSTR("HTTP URI Not-Found: %s"), request->url().c_str());
-
-    if(captivePortal(request)) return;
-
-    if(request->method() == HTTP_OPTIONS)
-    {
-      AsyncWebServerResponse* response = request->beginResponse(200);
-      response->addHeader(F("Access-Control-Max-Age"), F("7200"));
+  #if defined(ESP8266) && defined(FIRMWARE_DEFAULT__WEBSERVER__BASIC) && \
+    defined(ENABLE_FEATURE_LIGHTING__WEBUI__CONSOLE_POLLING) && !defined(ENABLE_FEATURE_LIGHTING__WEBUI__CORE)
+    // The standalone ESP8266 validation build needs no shared assets or
+    // filesystem editor. Keep other module routes available via tasker.
+    server->onNotFound([](AsyncWebServerRequest* request){
+      if (request->method() == HTTP_GET && request->url() == "/") {
+        request->redirect("/console_poll");
+        return;
+      }
+      request->send(404, "text/plain", "Not found");
+    });
+  #else
+
+
+    /**************************************************************************************************
+     * Core system actions
+     **************************************************************************************************/
+
+    SPGM_CTR(PM_URL_REBOOT) "/reboot";
+    server->on(PM_URL_REBOOT, HTTP_GET, [this](AsyncWebServerRequest* request){
+      serveMessage(request, 200, F("Rebooting now..."), F("Please wait ~10 seconds..."), 129);
+      tkr_sup->ESP_Restart_InSeconds(2);
+    });
+    AddURLtoList(PM_URL_REBOOT, HTTP_GET);
+
+
+    SPGM_CTR(PM_URL_RESET) "/reset";
+    server->on(PM_URL_RESET, HTTP_GET, [this](AsyncWebServerRequest* request){
+      if(!request->hasArg("force")){
+        request->send(403, FPSTR(CONTENT_TYPE_PLAIN), F("Forbidden: ?force=1 required"));
+        return;
+      }
+
+      request->send(204);
+      ESP.restart();
+    });
+    AddURLtoList(PM_URL_RESET, HTTP_GET);
+
+
+    /**************************************************************************************************
+     * Shared PulSar WebUI assets
+     **************************************************************************************************/
+
+    SPGM_CTR(PM_URL_PULSAR_CSS) "/pulsar.css";
+    server->on(PM_URL_PULSAR_CSS, HTTP_GET, [this](AsyncWebServerRequest* request){
+      handleStaticContent(request, FPSTR(PM_URL_PULSAR_CSS), 200, FPSTR(CONTENT_TYPE_CSS), PAGE_pulsar_css_web, PAGE_pulsar_css_web_length);
+    });
+    AddURLtoList(PM_URL_PULSAR_CSS, HTTP_GET);
+
+
+    SPGM_CTR(PM_URL_PULSAR_JS) "/pulsar.js";
+    server->on(PM_URL_PULSAR_JS, HTTP_GET, [this](AsyncWebServerRequest* request){
+      handleStaticContent(request, FPSTR(PM_URL_PULSAR_JS), 200, FPSTR(CONTENT_TYPE_JAVASCRIPT), JS_pulsar_web, JS_pulsar_web_length);
+    });
+    AddURLtoList(PM_URL_PULSAR_JS, HTTP_GET);
+
+
+    SPGM_CTR(PM_URL_PULSAR_DATA_JS) "/pulsar_data.js";
+    server->on(PM_URL_PULSAR_DATA_JS, HTTP_GET, [this](AsyncWebServerRequest* request){
+      handleStaticContent(request, FPSTR(PM_URL_PULSAR_DATA_JS), 200, FPSTR(CONTENT_TYPE_JAVASCRIPT), JS_pulsar_data_web, JS_pulsar_data_web_length);
+    });
+    AddURLtoList(PM_URL_PULSAR_DATA_JS, HTTP_GET);
+
+
+    /**************************************************************************************************
+     * Optional/shared styling assets
+     **************************************************************************************************/
+
+    SPGM_CTR(PM_URL_SKIN_CSS) "/skin.css";
+    server->on(PM_URL_SKIN_CSS, HTTP_GET, [](AsyncWebServerRequest* request){
+      if(tkr_mfile->handleFileRead(request, FPSTR(PM_URL_SKIN_CSS))) return;
+
+      AsyncWebServerResponse* response = request->beginResponse(200, FPSTR(CONTENT_TYPE_CSS));
       request->send(response);
-      return;
-    }
+    });
+    AddURLtoList(PM_URL_SKIN_CSS, HTTP_GET);
 
-    #ifdef USE_MODULE_LIGHTS_ANIMATOR
-    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__CORE
-    if(tkr_anim->handle__HTTP__GET_QueryAPI(request, request->url())) return;
-    #endif
+
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__ADVANCED_PAGES
+
+    SPGM_CTR(PM_URL_FAVICON_ICO) "/favicon.ico";
+    server->on(PM_URL_FAVICON_ICO, HTTP_GET, [this](AsyncWebServerRequest* request){
+      handleStaticContent(request, FPSTR(PM_URL_FAVICON_ICO), 200, F("image/x-icon"), favicon2_web, favicon2_web_length, false);
+    });
+    AddURLtoList(PM_URL_FAVICON_ICO, HTTP_GET);
+
     #endif
 
-    handleStaticContent(request, request->url(), 404, FPSTR(CONTENT_TYPE_HTML), PAGE_404_web, PAGE_404_web_length);
-  });
+
+    /**************************************************************************************************
+     * Generic PulSar APIs
+     **************************************************************************************************/
+
+    SPGM_CTR(PM_URL_API_TELEMETRY) "/api/telemetry";
+    server->on(PM_URL_API_TELEMETRY, HTTP_GET, [this](AsyncWebServerRequest* request){ HandleAPI_Telemetry(request); });
+    AddURLtoList(PM_URL_API_TELEMETRY, HTTP_GET);
+
+
+    SPGM_CTR(PM_URL_APPLICATIONS) "/url_apps";
+    server->on(PM_URL_APPLICATIONS, HTTP_GET, [this](AsyncWebServerRequest* request){ HandleAPI_URLApplications(request); });
+    AddURLtoList(PM_URL_APPLICATIONS, HTTP_GET);
+
+
+    /**************************************************************************************************
+     * Advanced APIs
+     *
+     * IMPORTANT:
+     * Register the longest / most specific paths first.
+     * This AsyncWebServer setup matches parent prefixes, so /adv must come LAST.
+     **************************************************************************************************/
+
+    #ifdef ENABLE_DEBUGFEATURE_TASKERMANAGER__ADVANCED_METRICS
+
+    SPGM_CTR(PM_URL_ADV_API_TASKER) "/adv/api/tasker";
+    server->on(PM_URL_ADV_API_TASKER, HTTP_GET, [this](AsyncWebServerRequest* request){ HandleAPI_DebugTaskerMetrics(request); });
+    AddURLtoList(PM_URL_ADV_API_TASKER, HTTP_GET);
+
+    #endif
+
+
+    #ifdef ENABLE_FEATURE_WEBSERVER__ADVANCED_URL_LIST
+
+    SPGM_CTR(PM_URL_ADV_API_URLS) "/adv/api/urls";
+    server->on(PM_URL_ADV_API_URLS, HTTP_GET, [this](AsyncWebServerRequest* request){ HandlePage_UrlList_JSON(request); });
+    AddURLtoList(PM_URL_ADV_API_URLS, HTTP_GET);
+
+    #endif
+
+
+    /**************************************************************************************************
+     * Advanced pages
+     *
+     * Again: child routes before /adv.
+     **************************************************************************************************/
+
+    #ifdef ENABLE_DEBUGFEATURE_WEB__TELEMETRY
+
+    SPGM_CTR(PM_URL_ADV_TELEMETRY) "/adv/telemetry";
+    server->on(PM_URL_ADV_TELEMETRY, HTTP_GET, [this](AsyncWebServerRequest* request){ HandlePage_DebugTelemetry(request); });
+    AddURLtoList(PM_URL_ADV_TELEMETRY, HTTP_GET);
+
+    #endif
+
+
+    #ifdef ENABLE_DEBUGFEATURE_TASKERMANAGER__ADVANCED_METRICS
+
+    SPGM_CTR(PM_URL_ADV_TASKER) "/adv/tasker";
+    server->on(PM_URL_ADV_TASKER, HTTP_GET, [this](AsyncWebServerRequest* request){ HandlePage_DebugTaskerMetrics(request); });
+    AddURLtoList(PM_URL_ADV_TASKER, HTTP_GET);
+
+    #endif
+
+
+    #ifdef ENABLE_FEATURE_WEBSERVER__ADVANCED_URL_LIST
+
+    SPGM_CTR(PM_URL_ADV_URLS) "/adv/urls";
+    server->on(PM_URL_ADV_URLS, HTTP_GET, [this](AsyncWebServerRequest* request){ HandlePage_UrlList(request); });
+    AddURLtoList(PM_URL_ADV_URLS, HTTP_GET);
+
+    #endif
+
+
+    /**************************************************************************************************
+     * Console
+     **************************************************************************************************/
+
+    #ifdef ENABLE_FEATURE_WEBSERVER__CONSOLE_WEBSOCKET
+
+    SPGM_CTR(PM_URL_CONSOLE) "/console";
+    server->on(PM_URL_CONSOLE, HTTP_GET, [this](AsyncWebServerRequest* request){ HandlePage_Console_WebSocket(request); });
+    AddURLtoList(PM_URL_CONSOLE, HTTP_GET);
+
+    #endif
+
+
+
+    /**************************************************************************************************
+     * Settings
+     *
+     * One shared GET/POST dispatcher owns the settings namespace.
+     * SettingsPages_GET/POST inspect request->url() and select WebSettingsSubPage.
+     **************************************************************************************************/
+
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__ADVANCED_PAGES
+
+    SPGM_CTR(PM_URL_SETTINGS2) "/settings";
+    server->on(PM_URL_SETTINGS2, HTTP_GET, [this](AsyncWebServerRequest* request){ SettingsPages_GET(request); });
+    server->on(PM_URL_SETTINGS2, HTTP_POST, [this](AsyncWebServerRequest* request){ SettingsPages_POST(request); });
+    AddURLtoList(PM_URL_SETTINGS2, HTTP_GET);
+    AddURLtoList(PM_URL_SETTINGS2, HTTP_POST);
+
+
+    /**************************************************************************************************
+     * Legacy/general JSON endpoint
+     **************************************************************************************************/
+
+    SPGM_CTR(PM_URL_JSON2) "/json2";
+    server->on(PM_URL_JSON2, HTTP_GET, [this](AsyncWebServerRequest* request){ serveJson(request); });
+    AddURLtoList(PM_URL_JSON2, HTTP_GET);
+
+    #endif
+
+
+    /**************************************************************************************************
+     * Captive portal OS detection
+     **************************************************************************************************/
+
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__CAPTIVE_PORTAL
+
+    SPGM_CTR(PM_URL_HOTSPOT_DETECT) "/hotspot-detect.html";
+    server->on(PM_URL_HOTSPOT_DETECT, HTTP_GET, [this](AsyncWebServerRequest* request){
+      if(captivePortal(request)) return;
+      request->send(200, FPSTR(CONTENT_TYPE_HTML), F("<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>"));
+    });
+    AddURLtoList(PM_URL_HOTSPOT_DETECT, HTTP_GET);
+
+
+    SPGM_CTR(PM_URL_CONNECTTEST) "/connecttest.txt";
+    server->on(PM_URL_CONNECTTEST, HTTP_GET, [this](AsyncWebServerRequest* request){
+      if(captivePortal(request)) return;
+      request->send(200, FPSTR(CONTENT_TYPE_PLAIN), F("Microsoft Connect Test"));
+    });
+    AddURLtoList(PM_URL_CONNECTTEST, HTTP_GET);
+
+
+    SPGM_CTR(PM_URL_GENERATE_204) "/generate_204";
+    server->on(PM_URL_GENERATE_204, HTTP_GET, [this](AsyncWebServerRequest* request){
+      if(captivePortal(request)) return;
+      request->send(204);
+    });
+    AddURLtoList(PM_URL_GENERATE_204, HTTP_GET);
+
+
+    SPGM_CTR(PM_URL_NCSI) "/ncsi.txt";
+    server->on(PM_URL_NCSI, HTTP_GET, [this](AsyncWebServerRequest* request){
+      if(captivePortal(request)) return;
+      request->send(200, FPSTR(CONTENT_TYPE_PLAIN), F("Microsoft NCSI"));
+    });
+    AddURLtoList(PM_URL_NCSI, HTTP_GET);
+
+    #endif
+
+
+    /**************************************************************************************************
+     * Advanced landing page
+     *
+     * MUST come after every /adv/... child route.
+     **************************************************************************************************/
+
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__ADVANCED_PAGES
+
+    SPGM_CTR(PM_URL_ADV) "/adv";
+    server->on(PM_URL_ADV, HTTP_GET, [this](AsyncWebServerRequest* request){
+      handleStaticContent(request, FPSTR(PM_URL_ADV), 200, FPSTR(CONTENT_TYPE_HTML), PAGE_debug_main_web, PAGE_debug_main_web_length);
+    });
+    AddURLtoList(PM_URL_ADV, HTTP_GET);
+
+    #endif
+
+
+    /**************************************************************************************************
+     * Root
+     *
+     * "/" is the broadest route and therefore belongs near the end.
+     **************************************************************************************************/
+
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__ADVANCED_PAGES
+
+    SPGM_CTR(PM_URL_ROOT) "/";
+    server->on(PM_URL_ROOT, HTTP_GET, [this](AsyncWebServerRequest* request){
+      if(captivePortal(request)) return;
+      handleStaticContent(request, F("/"), 200, FPSTR(CONTENT_TYPE_HTML), PAGE_root_main_web, PAGE_root_main_web_L, true);
+    });
+    AddURLtoList(PM_URL_ROOT, HTTP_GET);
+
+    #endif
+
+
+    /**************************************************************************************************
+     * Fallback
+     **************************************************************************************************/
+
+    server->onNotFound([this](AsyncWebServerRequest* request){
+      ALOG_ERR(PSTR("HTTP URI Not-Found: %s"), request->url().c_str());
+
+      if(captivePortal(request)) return;
+
+      if(request->method() == HTTP_OPTIONS)
+      {
+        AsyncWebServerResponse* response = request->beginResponse(200);
+        response->addHeader(F("Access-Control-Max-Age"), F("7200"));
+        request->send(response);
+        return;
+      }
+
+      #ifdef USE_MODULE_LIGHTS_ANIMATOR
+      #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__CORE
+      if(tkr_anim->handle__HTTP__GET_QueryAPI(request, request->url())) return;
+      #endif
+      #endif
+
+      handleStaticContent(request, request->url(), 404, FPSTR(CONTENT_TYPE_HTML), PAGE_404_web, PAGE_404_web_length);
+    });
+  #endif // Standalone ESP8266 BASIC polling console
 }
 
 

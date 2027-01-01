@@ -46,7 +46,8 @@
  * -----
  *
  * Enables the core network webserver and JSON support required by normal
- * HTTP/WebSocket handlers.
+ * HTTP/WebSocket handlers. On a constrained ESP8266 build, explicitly enable
+ * ENABLE_FEATURE_LIGHTING__WEBUI__CONSOLE_POLLING for a standalone console.
  *
  *
  * NORMAL
@@ -123,7 +124,11 @@
     defined(FIRMWARE_DEFAULT__WEBSERVER__ADVANCED)
 
   #define ENABLE_FEATURE_WEBSERVER__SYSTEM_CONTROLS
-  #define ENABLE_FEATURE_WEBSERVER__CONSOLE_WEBSOCKET
+  #ifdef ESP32
+    #define ENABLE_FEATURE_WEBSERVER__CONSOLE_WEBSOCKET
+  #elif defined(ESP8266)
+    #define ENABLE_FEATURE_LIGHTING__WEBUI__CONSOLE_POLLING
+  #endif
 
 #endif
 
