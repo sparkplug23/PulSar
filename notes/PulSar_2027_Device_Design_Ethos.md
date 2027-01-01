@@ -8,7 +8,6 @@ Every maintained device definition and PlatformIO environment should have a deli
 
 | Key | Classification | Purpose |
 | --- | --- | --- |
-| `ba_` | Base | Shared inherited configurations; retain while useful. |
 | `dp_` | Deployed | Installed devices serving an operational purpose. |
 | `tb_` | Testbed | Real or planned physical hardware for testing; may be inactive or enabled only when required. |
 | `tm_` | Template | Reusable hardware/function configurations. |
@@ -19,14 +18,15 @@ Every maintained device definition and PlatformIO environment should have a deli
 | `pa_` | Phaseout | Likely removal candidates; inspect dependencies and hardware before deletion. |
 | `ob_` | Obsolete | Identified redundant builds; retain until the subsequent bulk removal pass. |
 
-Every buildable environment starts with exactly one category prefix. Replace displaced category words (e.g. `testbed__`, `template__`, `valid__`, `intermediate_flash__`), but retain location and functional identifiers. Use `va_`, `tb_`, and `dv_` in place of the long-form category prefixes `valid__`, `testbed__`, and `dev_`; do not repeat the category in a name. Shared testbed bases use `ba_tb_` rather than a second category prefix. Existing inherited non-environment sections such as `[base_esp32]` remain unchanged. Runtime names, MQTT identities, mDNS upload targets and C++ device selectors are separate from the environment name.
+Every buildable environment starts with exactly one category prefix. Replace displaced category words (e.g. `testbed__`, `template__`, `valid__`, `intermediate_flash__`), but retain location and functional identifiers. Use `va_`, `tb_`, and `dv_` in place of the long-form category prefixes `valid__`, `testbed__`, and `dev_`; do not repeat the category in a name. Shared chipset bases are non-buildable `[base_*]` sections, not category-prefixed `[env:*]` targets. Do not create geographic, testbed or deployment-group base environments. Runtime names, MQTT identities, mDNS upload targets and C++ device selectors are separate from the environment name.
 
 These classifications describe the *purpose of a build*, not its MCU, room, hardware type or software module. A lighting controller, for example, can be deployed, a testbed, a template or a validation build. A physical testbed may implement a reusable template, but remains a testbed in the build inventory.
 
 ## Unified configuration and naming
 
 - Give every active environment a single primary category and one authoritative device definition. Preserve stable device names where hardware is still in use; distinguish the PlatformIO environment, compile selector and runtime device identity.
-- Inherit the appropriate shared chipset base from `zplatformio_config/platformio_base.ini`. Do not duplicate base flags, library dependencies or board settings in device definitions unless the hardware requires an explicit override.
+- Inherit the appropriate shared chipset base directly from `zplatformio_config/platformio_base.ini`. Do not duplicate base flags, library dependencies or board settings in device definitions unless the hardware requires an explicit override.
+- `platformio.ini` owns project options and imports; `platformio_base.ini` owns shared chipset, framework, compiler and library settings; device INIs own actual build environments. `zplatformio_override.ini` owns local build selection only. Legacy SDK settings remain in the same base file while maintained devices need them; change SDK versions only in a separately validated migration.
 - Separate reusable firmware feature composition from device-specific hardware configuration: GPIOs, bus geometry, sensor addresses, channel counts, unique name, location and upload target.
 - Organise source INIs and configuration headers by purpose and subsystem. Keep the established 2027 lighting testbed organisation; migrate other groups deliberately rather than creating parallel copies.
 - Keep notes directly beside device definitions: hardware/board, purpose, meaningful history, noteworthy pin assignments and dependencies, and whether wiring or functionality is still provisional. Distinguish intended features from implemented ones.
@@ -65,7 +65,6 @@ The older development, remote and seasonal INIs select Wi-Fi profiles through or
 | `PULSAR_WIFI_PROFILE_06` | `dp_nitc_serverroom__acvent_sensor` |
 | `PULSAR_WIFI_PROFILE_07` | `dp_nitc_serverroom__acvent_sensor` |
 | `PULSAR_WIFI_PROFILE_08` | `dp_nitc_office__elite4dexmu_01` |
-| `PULSAR_WIFI_PROFILE_01` | `ba_tb_32` (same credential pair as `dv_32`) |
 
 Private SoftAP password macro aliases:
 
