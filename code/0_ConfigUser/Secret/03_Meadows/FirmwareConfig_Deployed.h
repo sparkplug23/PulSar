@@ -2638,15 +2638,16 @@ R"=====(
  * * Long press: cycle through static, with grouping of 1,10,25,100 of RGBO (r with P for 25) for easy identifying. Or, what about counter effect? (or another)
  * 
  */
-{
-  "ColourPalette":0,
-  "SegColour0":{"RGBWC":[255,255,0,0,0]},
-  "Effects": {
-    "Function":"DB Pixel Range",
-    "Param0": 0,
-    "Param1": 199
-  }
-}
+// Example JSON command for testing a pixel range (not a compiled template).
+// {
+//   "ColourPalette":0,
+//   "SegColour0":{"RGBWC":[255,255,0,0,0]},
+//   "Effects": {
+//     "Function":"DB Pixel Range",
+//     "Param0": 0,
+//     "Param1": 199
+//   }
+// }
 
 
 
