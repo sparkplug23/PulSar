@@ -2,6 +2,15 @@
 
 Agreed development work and completed updates. Newest dated entries go immediately below this introduction; do not overwrite historical entries. Record implementation/validation separately from agreement. See [planned.md](planned.md) for deferred requirements and [possible.md](possible.md) for exploratory ideas.
 
+## 2027-01-01 — Lighting configuration migration and formatting
+
+**Status:** Source migration complete; 53 host preprocessor tests passed, including nesting checks. Full PlatformIO builds pending.
+
+- Indented every conditional lighting policy block to match its actual nesting (two spaces per level), retaining the conventional unindented include guard.
+- Migrated all remaining retired effect-pack aliases directly in device definitions and INIs. The complete effect pack remains independent of the ADVANCED profile, avoiding incidental WebUI or solar changes on older hardware. Removed the compatibility translations from firmware defaults.
+- Replaced direct solar-effect selections with explicit SOLAR_FAST or SOLAR_ACCURATE capability choices; existing accurate solar devices remain accurate. Provider requirements are validated instead of silently applying a legacy fallback.
+- No GPIO, bus, device-name or effect-ID changes.
+
 ## 2027-01-01 — Lighting profile cleanup follow-up
 
 **Status:** Legacy profile/solar define cleanup implemented; 48 host preprocessor checks passed. Full PlatformIO testbed builds remain pending.
