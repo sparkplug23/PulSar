@@ -14,12 +14,12 @@ Every maintained device definition and PlatformIO environment should have a deli
 | `tm_` | Template | Reusable hardware/function configurations. |
 | `dv_` | Development | Temporary active firmware-development builds, not necessarily permanent physical hardware. |
 | `va_` | Validation | Compile or runtime verification of a chipset, board or module integration. |
-| `se_` | Seasonal | Recurring seasonal installations. |
+| `se_` | Seasonal | Recurring seasonal installations; retain each year's configuration and history. |
 | `re_` | Recovery | Minimal recovery or intermediate OTA firmware. |
 | `pa_` | Phaseout | Likely removal candidates; inspect dependencies and hardware before deletion. |
 | `ob_` | Obsolete | Identified redundant builds; retain until the subsequent bulk removal pass. |
 
-Every buildable environment starts with exactly one category prefix. Replace displaced category words (e.g. `testbed__`, `template__`, `valid__`, `intermediate_flash__`), but retain location and functional identifiers. Existing inherited non-environment sections such as `[base_esp32]` remain unchanged. Runtime names, MQTT identities, mDNS upload targets and C++ device selectors are separate from the environment name.
+Every buildable environment starts with exactly one category prefix. Replace displaced category words (e.g. `testbed__`, `template__`, `valid__`, `intermediate_flash__`), but retain location and functional identifiers. Use `va_`, `tb_`, and `dv_` in place of the long-form category prefixes `valid__`, `testbed__`, and `dev_`; do not repeat the category in a name. Shared testbed bases use `ba_tb_` rather than a second category prefix. Existing inherited non-environment sections such as `[base_esp32]` remain unchanged. Runtime names, MQTT identities, mDNS upload targets and C++ device selectors are separate from the environment name.
 
 These classifications describe the *purpose of a build*, not its MCU, room, hardware type or software module. A lighting controller, for example, can be deployed, a testbed, a template or a validation build. A physical testbed may implement a reusable template, but remains a testbed in the build inventory.
 
@@ -41,6 +41,7 @@ These classifications describe the *purpose of a build*, not its MCU, room, hard
 - Compile the affected environments and relevant shared-module validation builds. Report unverified builds explicitly; successful compilation is not proof of correct physical behaviour.
 - For hardware changes, retain verified mappings where possible. Mark provisional GPIOs, polarity, upload ports and new hardware profiles until physically validated.
 - For old devices, review their real current purpose before refactoring or deleting. Preserve useful hardware as a maintained testbed or deployed device; extract reusable logic as a template when appropriate. Remove truly obsolete definitions and references once dependencies have been checked.
+- Seasonal builds are never superseded solely by a newer season. Preserve each year-specific INI environment and its corresponding firmware definition, even when physical hardware is reused in a later year. Add the new season alongside the old configuration; do not classify seasonal history as phaseout or obsolete simply because it is no longer current.
 - Classify likely removal candidates as `pa_` and confirmed superseded builds as `ob_`; do not delete them during the classification pass. Remove them only during the subsequent reviewed cleanup. Use Git history and migration notes for historical reference.
 
 ## 2027 initial examples
@@ -64,7 +65,7 @@ The older development, remote and seasonal INIs select Wi-Fi profiles through or
 | `PULSAR_WIFI_PROFILE_06` | `dp_nitc_serverroom__acvent_sensor` |
 | `PULSAR_WIFI_PROFILE_07` | `dp_nitc_serverroom__acvent_sensor` |
 | `PULSAR_WIFI_PROFILE_08` | `dp_nitc_office__elite4dexmu_01` |
-| `PULSAR_WIFI_PROFILE_01` | `ba_testbed_32` (same credential pair as `dv_32`) |
+| `PULSAR_WIFI_PROFILE_01` | `ba_tb_32` (same credential pair as `dv_32`) |
 
 Private SoftAP password macro aliases:
 
