@@ -2,6 +2,16 @@
 
 Confirmed long-term requirements, deliberately deferred until a focused engineering pass. Newest dated entries go at the top beneath this introduction. Keep historical entries when plans change; record the new decision and link to implementation/validation in [updates.md](updates.md). Exploratory concepts belong in [possible.md](possible.md).
 
+## 2027-01-01 — Standby development and staged deployment
+
+**Status:** Deferred until the Christmas lights are taken down. This is a long-term, multi-layer feature development project, not part of the current cleanup.
+
+- First build a dedicated office desk lighting testbed with a motion sensor. Use motion to wake the light from standby, then test inactivity, awake timers, transitions, repeat movement and restoration of normal operation in everyday use.
+- Once the behaviour is proven, roll it out to the landing glass light.
+- Subsequently extend to the hallway glass light, blue light and other suitable devices as needed. Preserve the existing deployed behaviour until each device is validated.
+- Keep the existing standby implementations and experiments intact for that focused work package. Do not attempt their consolidation or enable new standby functionality during the current cleanup.
+- Current priority: simplify existing code, remove obsolete or redundant paths, improve naming and ownership, and preserve established behaviour. Avoid introducing new feature layers or broad redesigns at this stage.
+
 ## 2027-01-01 — Deferred lighting engineering work packages
 
 **Status:** Required in the longer term; deliberately excluded from the initial lighting default-profile cleanup. No deadlines or final architectures agreed yet.
