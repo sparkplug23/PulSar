@@ -1515,6 +1515,7 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__SunPositions__DrawSun_1D_Azimuth_Base(bool include_duskdawn);
     void EffectAnim__SunPositions__DrawSun_1D_Azimuth_01();
     void EffectAnim__SunPositions__DrawSun_1D_Azimuth_02();
+    #ifdef USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE
     void EffectAnim__SunPositions__DrawSun_2D_Base(bool draw_path, bool draw_sky);
     void EffectAnim__SunPositions__DrawSun_2D_Position_01();
     void EffectAnim__SunPositions__DrawSun_2D_Path_24H_01();
@@ -1522,6 +1523,7 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__SunPositions__DrawSun_2D_Path_SunriseSunset_01();
     void EffectAnim__SunPositions__DrawSun_2D_Sky_01();
     void EffectAnim__SunPositions__DrawSun_2D_Sky_Path_01();
+    #endif // USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE
     void EffectAnim__SunPositions__White_Colour_Temperature_CCT_Based_On_Elevation_01();
     #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
     #ifdef USE_MODULE_SENSORS_MOON_TRACKING

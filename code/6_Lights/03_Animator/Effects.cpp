@@ -4490,7 +4490,9 @@ static const char PM_EFFECT_DESCRI__SUNPOSITIONS__WHITE_COLOUR_TEMPERATURE_CCT_B
 
 
 #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
-#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
+
+// 2D solar paths require the daily table exposed only by FastEstimate.
+#if defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION) && defined(USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE)
 
 /**********************************************************************************************************************************************************************************
  * EFFECT BASE: Sun 2D
@@ -4963,7 +4965,7 @@ static const char PM_EFFECT_DESCRI__SUNPOSITIONS__DRAWSUN_2D_SKY_PATH_01[] PROGM
 "O3: Keep complete sun/glow inside matrix";
 
 
-#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
+#endif // SPECIAL_SOLAR_POSITION && SUN_TRACKING_FAST_ESTIMATE
 
 #ifdef USE_MODULE_SENSORS_MOON_TRACKING
 
@@ -39209,6 +39211,7 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Dev);
 
+  #ifdef USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE
   addEffect(EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_POSITION_01__ID,
             &mAnimatorLight::EffectAnim__SunPositions__DrawSun_2D_Position_01,
             PM_EFFECT_CONFIG__SUNPOSITIONS__DRAWSUN_2D_POSITION_01,
@@ -39256,6 +39259,8 @@ void mAnimatorLight::LoadEffects()
             PM_EFFECT_DESCRI__SUNPOSITIONS__DRAWSUN_2D_SKY_PATH_01,
             #endif
             Effect_DevStage::Dev);
+
+  #endif // USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE
 
   addEffect(EFFECTS_FUNCTION__SUNPOSITIONS_WHITE_COLOUR_TEMPERATURE_CCT_BASED_ON_ELEVATION_01__ID,
             &mAnimatorLight::EffectAnim__SunPositions__White_Colour_Temperature_CCT_Based_On_Elevation_01,
