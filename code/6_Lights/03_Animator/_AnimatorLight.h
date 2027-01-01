@@ -133,7 +133,6 @@
 #endif // ENABLE_DEVFEATURE_CREATE_MINIMAL_BUSSES_SINGLE_OUTPUT
 
 
-#define ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Palette wrap behaviour flag (used by *_ModeWrap APIs)
@@ -1515,7 +1514,7 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__SunPositions__DrawSun_1D_Azimuth_Base(bool include_duskdawn);
     void EffectAnim__SunPositions__DrawSun_1D_Azimuth_01();
     void EffectAnim__SunPositions__DrawSun_1D_Azimuth_02();
-    #ifdef USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE
+    #if defined(USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE) && defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX)
     void EffectAnim__SunPositions__DrawSun_2D_Base(bool draw_path, bool draw_sky);
     void EffectAnim__SunPositions__DrawSun_2D_Position_01();
     void EffectAnim__SunPositions__DrawSun_2D_Path_24H_01();
@@ -1785,10 +1784,16 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__Particle__1D__Balance();
     void EffectAnim__Particle__1D__Chase();
     void EffectAnim__Particle__1D__Starburst();
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
     void EffectAnim__Particle__1D__GEQ();
+    #endif
     void EffectAnim__Particle__1D__Fire();
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
     void EffectAnim__Particle__1D__SonicStream();
+    #endif
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
     void EffectAnim__Particle__1D__SonicBoom();
+    #endif
     void EffectAnim__Particle__1D__Springy();
 
 
@@ -1808,8 +1813,12 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__Particle__2D__Impact();
     void EffectAnim__Particle__2D__Waterfall();
     void EffectAnim__Particle__2D__Spray();
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
     void EffectAnim__Particle__2D__GEQ();
+    #endif
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
     void EffectAnim__Particle__2D__CenterGEQ();
+    #endif
     void EffectAnim__Particle__2D__GhostRider();
     void EffectAnim__Particle__2D__Blobs();
     void EffectAnim__Particle__2D__Galaxy();
@@ -5428,7 +5437,7 @@ bool serveLiveLeds(AsyncWebServerRequest* request, uint32_t wsClient = 0);
 void serveJson(AsyncWebServerRequest* request);
 
 void handleWs();
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 void handleVirtualViewWs();
 #endif
 

@@ -45,8 +45,12 @@ void WiFi_Wps_StatusCallback(wps_cb_status status);
 /**
  * @brief This file will become a wrapper to the subfolders
  **/
-#include "2_CoreSystem/00_FirmwareDefaults/01_Base/mFirmwareDefaults_Base.h"
 #include "2_CoreSystem/00_FirmwareDefaults/03_Lighting/mFirmwareDefaults_Lighting.h"
+#include "2_CoreSystem/00_FirmwareDefaults/01_Base/mFirmwareDefaults_Base.h"
+
+#if defined(ENABLE_FEATURE_LIGHTING__WEBUI__CORE) && !defined(USE_MODULE_NETWORK_WEBSERVER)
+  #error "Lighting WebUI requires USE_MODULE_NETWORK_WEBSERVER"
+#endif
 
 /*********************************************************************************************\
  * Default global defines

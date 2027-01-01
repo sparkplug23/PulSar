@@ -4492,7 +4492,7 @@ static const char PM_EFFECT_DESCRI__SUNPOSITIONS__WHITE_COLOUR_TEMPERATURE_CCT_B
 #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
 
 // 2D solar paths require the daily table exposed only by FastEstimate.
-#if defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION) && defined(USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE)
+#if defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION) && defined(USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE) && defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX)
 
 /**********************************************************************************************************************************************************************************
  * EFFECT BASE: Sun 2D
@@ -4514,18 +4514,18 @@ static const char PM_EFFECT_DESCRI__SUNPOSITIONS__WHITE_COLOUR_TEMPERATURE_CCT_B
 void mAnimatorLight::EffectAnim__SunPositions__DrawSun_2D_Base(bool draw_path, bool draw_sky)
 {
   if (!isMatrix || !SEGMENT.is2D()) return EFFECT_DEFAULT();
-  if (!tkr_solar->Valid()) return;
+  if (!tkr_solar_fast->Valid()) return;
 
   const uint16_t cols = SEG_W;
   const uint16_t rows = SEG_H;
   if (cols < 2 || rows < 2) return;
 
-  const auto& solar_table = tkr_solar->GetDayTable();
+  const auto& solar_table = tkr_solar_fast->GetDayTable();
   if (!solar_table.valid) return;
 
   SEGMENT.fill(BLACK);
 
-  const float current_elevation = tkr_solar->Get_Elevation();
+  const float current_elevation = tkr_solar_fast->Get_Elevation();
 
   /*
    * C3:
@@ -30757,9 +30757,11 @@ void mAnimatorLight::EffectAnim__Particle__2D__Attractor()
   // um_data_t *um_data;
   // if ( usermods.getUMData(&um_data, USERMOD_ID_AUDIOREACTIVE)) { // AR active, do not use simulated data
     
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
   um_data_t *um_data = getAudioData();
     uint32_t volumeSmth = (uint32_t)(*(float*) um_data->u_data[0]); // 0-255
     strength = (SEGMENT.speed * volumeSmth) >> 8;
+  #endif
   // }
   for (uint32_t i = 0; i < PartSys->usedParticles; i++) {
     PartSys->pointAttractor(i, *attractor, strength, SEGMENT.check3);
@@ -30834,9 +30836,7 @@ void mAnimatorLight::EffectAnim__Particle__2D__Spray()
   PartSys->sources[0].source.y = map(SEGMENT.custom2, 0, 255, 0, PartSys->maxY);
   uint16_t angle = (256 - (((int32_t)SEGMENT.custom3 + 1) << 3)) << 8;
 
-  // um_data_t *um_data;   
-  // if (usermods.getUMData(&um_data, USERMOD_ID_AUDIOREACTIVE)) { // get AR data, do not use simulated data  
-    
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
   um_data_t *um_data = getAudioData();     
     uint32_t volumeSmth  = (uint8_t)(*(float*)   um_data->u_data[0]); //0 to 255
     uint32_t volumeRaw    = *(int16_t*)um_data->u_data[1]; //0 to 255
@@ -30849,16 +30849,15 @@ void mAnimatorLight::EffectAnim__Particle__2D__Spray()
       PartSys->sources[0].source.hue += volumeSmth/30;
       PartSys->angleEmit(PartSys->sources[0], angle, emitspeed);
     }
-  // }
-  // else { //no AR data, fall back to normal mode
-  //   // change source properties
-  //   if (SEGMENT.call % (11 - (SEGMENT.intensity / 25)) == 0) { // every nth frame, cycle color and emit particles
-  //     PartSys->sources[0].maxLife = 300 + SEGMENT.intensity; // lifetime in frames
-  //     PartSys->sources[0].minLife = 150 + SEGMENT.intensity;
-  //     PartSys->sources[0].source.hue++; // = hw_random16(); //change hue of spray source
-  //     PartSys->angleEmit(PartSys->sources[0], angle, SEGMENT.speed >> 2);
-  //   }
-  // }
+  #else
+    // Original non-audio emission mode.
+    if (SEGMENT.call % (11 - (SEGMENT.intensity / 25)) == 0) {
+      PartSys->sources[0].maxLife = 300 + SEGMENT.intensity;
+      PartSys->sources[0].minLife = 150 + SEGMENT.intensity;
+      PartSys->sources[0].source.hue++;
+      PartSys->angleEmit(PartSys->sources[0], angle, SEGMENT.speed >> 2);
+    }
+  #endif
 
   PartSys->update(); // update and render
 
@@ -30885,6 +30884,7 @@ static const char PM_EFFECT_DESCRI__PARTICLE__2D__SPRAY[] PROGMEM =
   Uses palette for particle color
   by DedeHai (Damian Schneider)
 */
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
 void mAnimatorLight::EffectAnim__Particle__2D__GEQ()
 {
   ParticleSystem2D *PartSys = nullptr;
@@ -30967,6 +30967,7 @@ static const char PM_EFFECT_CONFIG__PARTICLE__2D__GEQ[] PROGMEM =
 ;
 static const char PM_EFFECT_DESCRI__PARTICLE__2D__GEQ[] PROGMEM =
 "Audio-reactive two-dimensional particle graphic equaliser.";
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
 
 /*
   Particle rotating GEQ
@@ -30975,6 +30976,7 @@ static const char PM_EFFECT_DESCRI__PARTICLE__2D__GEQ[] PROGMEM =
   by DedeHai (Damian Schneider)
 */
 #define NUMBEROFSOURCES 16
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
 void mAnimatorLight::EffectAnim__Particle__2D__CenterGEQ()
 {
   ParticleSystem2D *PartSys = nullptr;
@@ -31054,6 +31056,7 @@ static const char PM_EFFECT_CONFIG__PARTICLE__2D__CENTER_GEQ[] PROGMEM =
 ;
 static const char PM_EFFECT_DESCRI__PARTICLE__2D__CENTER_GEQ[] PROGMEM =
 "Audio-reactive centred particle nova/equaliser with rotation, colour change and nozzle controls.";
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
 
 /*
   Particle replacement of Ghost Rider by DedeHai (Damian Schneider), original FX by stepko adapted by Blaz Kristan (AKA blazoncek)
@@ -31213,13 +31216,14 @@ void mAnimatorLight::EffectAnim__Particle__2D__Blobs()
   // um_data_t *um_data;
   // if (usermods.getUMData(&um_data, USERMOD_ID_AUDIOREACTIVE)) { // get AR data if available, do not use simulated data   
     
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
   um_data_t *um_data = getAudioData();
     uint8_t volumeSmth = (uint8_t)(*(float*)um_data->u_data[0]);
     for (uint32_t i = 0; i < PartSys->usedParticles; i++) { // update particles
       if (SEGMENT.check3) //pulsate selected
         PartSys->advPartProps[i].size = volumeSmth;
     }
-  // }
+  #endif
 
   PartSys->setMotionBlur(((SEGMENT.custom3) << 3) + 7);
   PartSys->update(); // update and render
@@ -32495,6 +32499,7 @@ static const char PM_EFFECT_DESCRI__PARTICLE__1D__STARBURST[] PROGMEM =
   Uses palette for particle color
   by DedeHai (Damian Schneider)
 */
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
 void mAnimatorLight::EffectAnim__Particle__1D__GEQ()
 {
   ParticleSystem1D *PartSys = nullptr;
@@ -32577,6 +32582,7 @@ static const char PM_EFFECT_CONFIG__PARTICLE__1D__GEQ[] PROGMEM =
 ;
 static const char PM_EFFECT_DESCRI__PARTICLE__1D__GEQ[] PROGMEM =
 "Audio-reactive one-dimensional particle graphic equaliser.";
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
 
 /*
   Particle based Fire effect
@@ -32663,6 +32669,7 @@ static const char PM_EFFECT_DESCRI__PARTICLE__1D__FIRE[] PROGMEM =
   Particle based AR effect, swoop particles along the strip with selected frequency loudness
   by DedeHai (Damian Schneider)
 */
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
 void mAnimatorLight::EffectAnim__Particle__1D__SonicStream()
 {
   ParticleSystem1D *PartSys = nullptr;
@@ -32776,12 +32783,14 @@ static const char PM_EFFECT_CONFIG__PARTICLE__1D__SONIC_STREAM[] PROGMEM =
 ;
 static const char PM_EFFECT_DESCRI__PARTICLE__1D__SONIC_STREAM[] PROGMEM =
 "Audio-reactive one-dimensional sonic stream with configurable FFT bin, filtering and particle push.";
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
 
 
 /*
   Particle based AR effect, creates exploding particles on beats
   by DedeHai (Damian Schneider)
 */
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
 void mAnimatorLight::EffectAnim__Particle__1D__SonicBoom()
 {
   ParticleSystem1D *PartSys = nullptr;
@@ -32882,6 +32891,7 @@ static const char PM_EFFECT_CONFIG__PARTICLE__1D__SONIC_BOOM[] PROGMEM =
 ;
 static const char PM_EFFECT_DESCRI__PARTICLE__1D__SONIC_BOOM[] PROGMEM =
 "Audio-reactive one-dimensional sonic boom with configurable FFT bin, filtering, position and blur.";
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
 
 /*
 Particles bound by springs
@@ -32978,6 +32988,7 @@ void mAnimatorLight::EffectAnim__Particle__1D__Springy()
   }
 
   // Modes
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
   if (SEGMENT.check3) { // use AR, custom 3 becomes frequency band to use, applies velocity to center particle according to loudness
     um_data_t *um_data = getAudioData();
     uint8_t *fftResult = (uint8_t *)um_data->u_data[2]; // 16 bins with FFT data, log mapped already, each band contains frequency amplitude 0-255
@@ -32990,7 +33001,9 @@ void mAnimatorLight::EffectAnim__Particle__1D__Springy()
           PartSys->particles[PartSys->usedParticles>>1].vx = ((PartSys->particles[PartSys->usedParticles>>1].vx > 0 ? 1 : -1)) * (loudness >> 3);
     }
   }
-  else{
+  else
+  #endif
+  {
     if (SEGMENT.custom3 <= 10) { // periodic pulse: 0-5 apply at start, 6-10 apply at center
       if (effect_start_time > SEGMENT.step) {
         int speed = (SEGMENT.custom3 > 5) ? (SEGMENT.custom3 - 6) : SEGMENT.custom3;
@@ -39211,7 +39224,7 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Dev);
 
-  #ifdef USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE
+  #if defined(USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE) && defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX)
   addEffect(EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_POSITION_01__ID,
             &mAnimatorLight::EffectAnim__SunPositions__DrawSun_2D_Position_01,
             PM_EFFECT_CONFIG__SUNPOSITIONS__DRAWSUN_2D_POSITION_01,
@@ -40325,6 +40338,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             #endif
             Effect_DevStage::Alpha);
 
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
   addEffect(EFFECTS_FUNCTION__PARTICLE__1D__GEQ__ID,
             &mAnimatorLight::EffectAnim__Particle__1D__GEQ,
             PM_EFFECT_CONFIG__PARTICLE__1D__GEQ,
@@ -40332,6 +40346,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             PM_EFFECT_DESCRI__PARTICLE__1D__GEQ,
             #endif
             Effect_DevStage::Alpha);
+  #endif
 
   addEffect(EFFECTS_FUNCTION__PARTICLE__1D__FIRE__ID,
             &mAnimatorLight::EffectAnim__Particle__1D__Fire,
@@ -40341,6 +40356,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             #endif
             Effect_DevStage::Alpha);
 
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
   addEffect(EFFECTS_FUNCTION__PARTICLE__1D__SONIC_STREAM__ID,
             &mAnimatorLight::EffectAnim__Particle__1D__SonicStream,
             PM_EFFECT_CONFIG__PARTICLE__1D__SONIC_STREAM,
@@ -40348,7 +40364,9 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             PM_EFFECT_DESCRI__PARTICLE__1D__SONIC_STREAM,
             #endif
             Effect_DevStage::Alpha);
+  #endif
 
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
   addEffect(EFFECTS_FUNCTION__PARTICLE__1D__SONIC_BOOM__ID,
             &mAnimatorLight::EffectAnim__Particle__1D__SonicBoom,
             PM_EFFECT_CONFIG__PARTICLE__1D__SONIC_BOOM,
@@ -40356,6 +40374,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             PM_EFFECT_DESCRI__PARTICLE__1D__SONIC_BOOM,
             #endif
             Effect_DevStage::Alpha);
+  #endif
 
   addEffect(EFFECTS_FUNCTION__PARTICLE__1D__SPRINGY__ID,
             &mAnimatorLight::EffectAnim__Particle__1D__Springy,
@@ -40458,6 +40477,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             #endif
             Effect_DevStage::Alpha);
 
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
   addEffect(EFFECTS_FUNCTION__PARTICLE__2D__GEQ__ID,
             &mAnimatorLight::EffectAnim__Particle__2D__GEQ,
             PM_EFFECT_CONFIG__PARTICLE__2D__GEQ,
@@ -40465,7 +40485,9 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             PM_EFFECT_DESCRI__PARTICLE__2D__GEQ,
             #endif
             Effect_DevStage::Alpha);
+  #endif
 
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
   addEffect(EFFECTS_FUNCTION__PARTICLE__2D__CENTER_GEQ__ID,
             &mAnimatorLight::EffectAnim__Particle__2D__CenterGEQ,
             PM_EFFECT_CONFIG__PARTICLE__2D__CENTER_GEQ,
@@ -40473,6 +40495,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             PM_EFFECT_DESCRI__PARTICLE__2D__CENTER_GEQ,
             #endif
             Effect_DevStage::Alpha);
+  #endif
 
   addEffect(EFFECTS_FUNCTION__PARTICLE__2D__GHOST_RIDER__ID,
             &mAnimatorLight::EffectAnim__Particle__2D__GhostRider,

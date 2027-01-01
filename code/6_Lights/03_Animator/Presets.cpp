@@ -220,12 +220,6 @@ void mAnimatorLight::doSaveState()
   DEBUG_PRINTLN(F("Serialize current state"));
     
 
-  #ifdef ENABLE_FEATURE_LIGHTING__PLAYLISTS__AUTOGENERATE_ID_LIST
-
-
-  #else
-
-
   if (playlistSave) 
   {
   
@@ -242,7 +236,6 @@ void mAnimatorLight::doSaveState()
     serializeState(sObj, true, includeBri, segBounds, selectedOnly);
   
   }
-  #endif
 
   sObj["n"] = saveName;
   if (quickLoad[0]) sObj[F("ql")] = quickLoad;

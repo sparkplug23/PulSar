@@ -547,7 +547,13 @@ STATIC_ASSERT_JSON_TEMPLATE_FITS(RULES_TEMPLATE);
 #endif
 #if defined(USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE) 
   #include "5_Sensors/23_SunTracking_FastEstimate/mSunTracking_FastEstimate.h"
-  #define   tkr_solar                            static_cast<mSunTracking_FastEstimate*>(mTaskerManager::GetInstance()->GetModule(D_UNIQUE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE_ID))
+  #define   tkr_solar_fast                       static_cast<mSunTracking_FastEstimate*>(mTaskerManager::GetInstance()->GetModule(D_UNIQUE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE_ID))
+  #if !defined(USE_MODULE_SENSORS_SUN_TRACKING)
+    #define tkr_solar tkr_solar_fast
+  #elif defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__SOLAR_FAST) && !defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__SOLAR_ACCURATE)
+    #undef tkr_solar
+    #define tkr_solar tkr_solar_fast
+  #endif
 #endif
 #ifdef USE_MODULE_SENSORS__TOF_VL53L0X
   #include "5_Sensors/26_TOF_VL53L0X/mTOF_VL53L0X.h"

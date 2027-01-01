@@ -14,12 +14,12 @@
  *
  * In particular:
  *
- *   - lighting functionality belongs in mFirmwareDefaults_Lighting2.h
- *   - lighting WebUI functionality belongs in mFirmwareDefaults_Lighting2.h
+ *   - lighting functionality belongs in mFirmwareDefaults_Lighting.h
+ *   - lighting WebUI functionality belongs in mFirmwareDefaults_Lighting.h
  *
  * The generic network webserver is independent from any module-specific WebUI.
- * Modules may require the webserver to be enabled, but they must not silently
- * enable it themselves.
+ * Subsystem policy may select a default server level before this header expands
+ * it; explicit server selections remain authoritative.
  * ============================================================================
  */
 

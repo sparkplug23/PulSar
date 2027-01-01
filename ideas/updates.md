@@ -2,6 +2,17 @@
 
 Agreed development work and completed updates. Newest dated entries go immediately below this introduction; do not overwrite historical entries. Record implementation/validation separately from agreement. See [planned.md](planned.md) for deferred requirements and [possible.md](possible.md) for exploratory ideas.
 
+## 2027-01-01 — Lighting profile implementation (items 1–2)
+
+**Status:** Implemented; 45 host preprocessor cases and all nine particle audio-call guards passed. Full PlatformIO/device testing pending.
+
+- BASIC starts with minimum general effects and MINIMAL WebUI, DEFAULT with standard general effects and NORMAL WebUI, ADVANCED with complete general effects, advanced UI, fast solar and VirtualView where UI is available. Preset/playlist/filesystem support remains a shared animator requirement even in BASIC until the separate engine/persistence refactor.
+- Removed the BETA development overlay and the empty preset-save serializer branch. Temporary compatibility translations keep historical definitions using BETA and the ALL effect shortcut building without exposing these as profiles. Old SOLAR_PALETTES was a no-op; select SOLAR_FAST explicitly or ADVANCED instead. Historical device definitions and their credentials/configuration are unchanged.
+- Independent options: `FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D`, `...__SOUND_REACTIVE`, `...__PARTICLES`, `...__SOLAR_FAST`, `...__SOLAR_ACCURATE`. Matrix and particles do not imply audio. Five audio-only particle effects are conditional at declaration, implementation and registration; four hybrids retain non-audio modes. IDs unchanged.
+- Solar palettes now consume fast estimate data. 2D solar paths require both matrix capability and the fast day-table interface. Accurate maths is opt-in. Specialised effects remain explicit choices. No bus-driver or GPIO changes.
+- User-selected local build targets: `tb_cm_lgt__esp32s3_coneH_1D` (Advanced, 1D, no audio/particles) and `tb_lgt__hub75__icicles` (Advanced, 2D, audio and particles explicit as before). To validate matrix/particles without audio, remove only SOUND_REACTIVE from the latter.
+- Broader DEVFEATURE promotions, installation, diagnostics, standby, brightness and persistence remain separate work.
+
 ## 2027-01-01 — Lighting V1 configuration and installation tooling
 
 **Status:** Agreed direction; implementation pending. This entry documents decisions, not completed firmware changes.

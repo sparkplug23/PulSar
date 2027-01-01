@@ -2391,7 +2391,7 @@ ALOG_INF(PSTR("CommandSet effect seg=%p stored=%p index=%u"), &seg, &segments[0]
 #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__CORE
 
 
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 
 constexpr uint8_t VIRTUALVIEW_PROTOCOL_MARKER  = 'P';
 constexpr uint8_t VIRTUALVIEW_PROTOCOL_VERSION = 1;
@@ -2430,7 +2430,7 @@ struct VirtualViewState
 static VirtualViewState virtual_view;
 
 #endif
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 
 static inline void VirtualView_WriteU16(uint8_t* output, uint16_t value)
 {
@@ -2447,7 +2447,7 @@ static inline void VirtualView_WriteU32(uint8_t* output, uint32_t value)
 }
 
 #endif
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 
 static bool sendVirtualViewPacket(
   AsyncWebSocketClient* client,
@@ -2537,7 +2537,7 @@ static bool sendVirtualViewPacket(
 }
 
 #endif
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 
 static bool sendNextVirtualViewSegmentPacket(AsyncWebSocketClient* client)
 {
@@ -2633,7 +2633,7 @@ static bool sendNextVirtualViewSegmentPacket(AsyncWebSocketClient* client)
 }
 
 #endif
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 
 static bool sendNextVirtualViewBusPacket(AsyncWebSocketClient* client)
 {
@@ -2717,7 +2717,7 @@ static bool sendNextVirtualViewBusPacket(AsyncWebSocketClient* client)
 }
 
 #endif
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 
 void mAnimatorLight::handleVirtualViewWs()
 {
@@ -2849,7 +2849,7 @@ void wsEvent(AsyncWebSocket * server, AsyncWebSocketClient * client, AwsEventTyp
 
   if (type == WS_EVT_DISCONNECT) {
     if (client->id() == wsLiveClientId) wsLiveClientId = 0;
-    #ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
     if (client->id() == virtual_view.client_id) virtual_view = {};
     #endif
     DEBUG_PRINTLN(F("WS client disconnected."));
@@ -2914,7 +2914,7 @@ void wsEvent(AsyncWebSocket * server, AsyncWebSocketClient * client, AwsEventTyp
           ALOG_INF(PSTR("wsEvent::WS_EVT_DATA::Verbose response request"));
           verboseResponse = true;
         }
-        #ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+        #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 else if (root.containsKey("vv"))
 {
   ALOG_INF(PSTR("wsEvent::WS_EVT_DATA::VirtualView request"));
@@ -3105,7 +3105,7 @@ void mAnimatorLight::handleWs()
     if (!success) wsLastLiveTime -= 20; //try again in 20ms if failed due to non-empty WS queue
   }
 
-  #ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
   handleVirtualViewWs();
   #endif
 }
@@ -5324,7 +5324,7 @@ void mAnimatorLight::WebPage_Root_AddHandlers()
   });
   AddURLtoList(PM_URL_LIVEVIEW, HTTP_GET);
   
-  #ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
   SPGM_CTR(PM_URL_VIRTUALVIEW) "/lights/virtualview";
   tkr_web->server->on(PM_URL_VIRTUALVIEW, HTTP_GET, [](AsyncWebServerRequest *request){
     tkr_web->handleStaticContent(request, "", 200, FPSTR(CONTENT_TYPE_HTML), PAGE_virtualview, PAGE_virtualview_length);
