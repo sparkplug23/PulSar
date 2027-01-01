@@ -35,7 +35,7 @@ f0 0x401a6361:0x3ffb2610 0x4011eb93:0x3ffb2630 0x400dbc67:0x3ffb2670 0x400dbe4d:
 # CONFIGURATION
 # ============================================================
 
-ENV_NAME = "cm_lgt__esp32_coneH_1D"   # <<< change if needed
+ENV_NAME = "tb_cm_lgt__esp32_coneH_1D"   # <<< change if needed
 PROJECT_ROOT = None  # None = auto-detect (folder containing saved_compiles)
 
 

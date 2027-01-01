@@ -6,14 +6,20 @@ Every maintained device definition and PlatformIO environment should have a deli
 
 ## Device/build classifications
 
-| Classification | Purpose | Keep criteria |
+| Key | Classification | Purpose |
 | --- | --- | --- |
-| Deployed | Actively installed devices with a real operational purpose. | Known hardware, location, unique device identity and current configuration. |
-| Testbeds | Maintained physical hardware for recurring development and real-world experimentation. | Defined test objective, hardware description and maintained firmware. |
-| Templates | Reusable configurations for future devices or standard hardware/function families. | Hardware-independent where practical, parameterised and not tied to a deployment. |
-| Validation | Builds that verify a chipset, a known board, or module/feature integration. | Explicit compile or runtime coverage objective. |
-| Recovery | Minimal firmware for recovery and intermediate OTA upgrades. | Only the features needed to restore or update the target. Not normal operational firmware. |
-| Obsolete | Devices or builds that no longer serve a current purpose. | Remove the active definition, INI entries and references after checking dependencies. Git history retains the old implementation. |
+| `ba_` | Base | Shared inherited configurations; retain while useful. |
+| `dp_` | Deployed | Installed devices serving an operational purpose. |
+| `tb_` | Testbed | Real or planned physical hardware for testing; may be inactive or enabled only when required. |
+| `tm_` | Template | Reusable hardware/function configurations. |
+| `dv_` | Development | Temporary active firmware-development builds, not necessarily permanent physical hardware. |
+| `va_` | Validation | Compile or runtime verification of a chipset, board or module integration. |
+| `se_` | Seasonal | Recurring seasonal installations. |
+| `re_` | Recovery | Minimal recovery or intermediate OTA firmware. |
+| `pa_` | Phaseout | Likely removal candidates; inspect dependencies and hardware before deletion. |
+| `ob_` | Obsolete | Identified redundant builds; retain until the subsequent bulk removal pass. |
+
+Every buildable environment starts with exactly one category prefix. Replace displaced category words (e.g. `testbed__`, `template__`, `valid__`, `intermediate_flash__`), but retain location and functional identifiers. Existing inherited non-environment sections such as `[base_esp32]` remain unchanged. Runtime names, MQTT identities, mDNS upload targets and C++ device selectors are separate from the environment name.
 
 These classifications describe the *purpose of a build*, not its MCU, room, hardware type or software module. A lighting controller, for example, can be deployed, a testbed, a template or a validation build. A physical testbed may implement a reusable template, but remains a testbed in the build inventory.
 
@@ -35,7 +41,7 @@ These classifications describe the *purpose of a build*, not its MCU, room, hard
 - Compile the affected environments and relevant shared-module validation builds. Report unverified builds explicitly; successful compilation is not proof of correct physical behaviour.
 - For hardware changes, retain verified mappings where possible. Mark provisional GPIOs, polarity, upload ports and new hardware profiles until physically validated.
 - For old devices, review their real current purpose before refactoring or deleting. Preserve useful hardware as a maintained testbed or deployed device; extract reusable logic as a template when appropriate. Remove truly obsolete definitions and references once dependencies have been checked.
-- Do not retain unused or broken configurations solely for historical reference. Use Git history, concise migration notes and meaningful commits instead.
+- Classify likely removal candidates as `pa_` and confirmed superseded builds as `ob_`; do not delete them during the classification pass. Remove them only during the subsequent reviewed cleanup. Use Git history and migration notes for historical reference.
 
 ## 2027 initial examples
 
@@ -43,6 +49,27 @@ These classifications describe the *purpose of a build*, not its MCU, room, hard
 - A purchased single-relay ESP32 running a real heater is a long-term physical HVAC testbed.
 - The planned HVAC X1, X2 and X4 families are reusable templates; their physical testbeds and deployments are distinct build identities.
 - Lighting testbeds should use their actual bus and hardware configurations while sharing the animation engine and effects implementation.
+
+## Local Wi-Fi build settings
+
+The older development, remote and seasonal INIs use local environment variables for Wi-Fi overrides. Each profile reuses the same prior SSID/password pair; configure the variables relevant to the selected build in your local shell or build environment, using the values from your existing configuration. The tracked project does not contain those credential values.
+
+| Local variable prefix (append `_SSID` and `_PASSWORD`) | First environment using profile |
+| --- | --- |
+| `PULSAR_WIFI_PROFILE_01` | `dv_32` |
+| `PULSAR_WIFI_PROFILE_02` | `se_co26__light01__halloween` |
+| `PULSAR_WIFI_PROFILE_03` | `tb_nitc_server_reset_board_testboard` |
+| `PULSAR_WIFI_PROFILE_04` | `dp_nitc_server__room_sensor` |
+| `PULSAR_WIFI_PROFILE_05` | `dp_nitc_server__room_sensor` |
+| `PULSAR_WIFI_PROFILE_06` | `dp_nitc_serverroom__acvent_sensor` |
+| `PULSAR_WIFI_PROFILE_07` | `dp_nitc_serverroom__acvent_sensor` |
+| `PULSAR_WIFI_PROFILE_08` | `dp_nitc_office__elite4dexmu_01` |
+| `PULSAR_TESTBED_WIFI` | `ba_testbed_32` (existing testbed override) |
+
+Local SoftAP override variables:
+
+- `PULSAR_SOFTAP_PROFILE_01_PASSWORD` — first used by `tb_co26_bedroom__hub75e_esp32s3_n16r8_01`.
+- `PULSAR_SOFTAP_PROFILE_02_PASSWORD` — first used by `tb_xmas26__redboard_validating_shared`.
 
 ## Definition of done for a device cleanup
 
