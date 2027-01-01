@@ -10,9 +10,9 @@ constexpr uint32_t ALL_TESTS = (1UL << TEST_COUNT) - 1;
 constexpr uint8_t MAX_BRIGHTNESS_PERCENT = 25;
 
 enum Test : uint8_t {
-  IDENTIFY, RED, GREEN, BLUE, WHITE, RAINBOW, SWEEP,
-  GROUP5, GROUP10, GROUP25, GROUP50, GROUP100, GROUP250,
-  CANDLES, ENDPOINTS, ALTERNATE
+  INSTALL_TEST_IDENTIFY, INSTALL_TEST_RED, INSTALL_TEST_GREEN, INSTALL_TEST_BLUE, INSTALL_TEST_WHITE, INSTALL_TEST_RAINBOW, INSTALL_TEST_SWEEP,
+  INSTALL_TEST_GROUP5, INSTALL_TEST_GROUP10, INSTALL_TEST_GROUP25, INSTALL_TEST_GROUP50, INSTALL_TEST_GROUP100, INSTALL_TEST_GROUP250,
+  INSTALL_TEST_CANDLES, INSTALL_TEST_ENDPOINTS, INSTALL_TEST_ALTERNATE
 };
 
 struct Config {
@@ -53,28 +53,28 @@ inline uint32_t colour(uint8_t test, uint8_t bus, uint16_t pixel, uint16_t len,
                        uint32_t elapsed, uint32_t duration) {
   if (!len || pixel >= len) return 0;
   switch (test) {
-    case IDENTIFY: return wheel(uint8_t(bus * 47));
-    case RED: return rgb(255, 0, 0);
-    case GREEN: return rgb(0, 255, 0);
-    case BLUE: return rgb(0, 0, 255);
-    case WHITE: return rgb(255, 255, 255);
-    case RAINBOW: return wheel(uint8_t(pixel * 256UL / len + elapsed / 40));
-    case SWEEP: {
+    case INSTALL_TEST_IDENTIFY: return wheel(uint8_t(bus * 47));
+    case INSTALL_TEST_RED: return rgb(255, 0, 0);
+    case INSTALL_TEST_GREEN: return rgb(0, 255, 0);
+    case INSTALL_TEST_BLUE: return rgb(0, 0, 255);
+    case INSTALL_TEST_WHITE: return rgb(255, 255, 255);
+    case INSTALL_TEST_RAINBOW: return wheel(uint8_t(pixel * 256UL / len + elapsed / 40));
+    case INSTALL_TEST_SWEEP: {
       uint16_t head = uint16_t(uint64_t(elapsed) * len / duration);
       if (head >= len) head = len - 1;
       return pixel == head ? rgb(255,255,255) : 0;
     }
-    case CANDLES: {
+    case INSTALL_TEST_CANDLES: {
       uint32_t x = uint32_t(pixel) * 2654435761UL ^ (elapsed / 130) * 2246822519UL;
       x ^= x >> 13; x *= 1274126177UL;
       return rgb(uint8_t(150 + x % 106), uint8_t(35 + (x >> 8) % 75), 4);
     }
-    case ENDPOINTS: return pixel == 0 ? rgb(0,255,0) : pixel == len - 1 ? rgb(255,0,0) : 0;
-    case ALTERNATE: return (bus & 1) == ((elapsed / 1000) & 1) ? rgb(255,255,255) : 0;
+    case INSTALL_TEST_ENDPOINTS: return pixel == 0 ? rgb(0,255,0) : pixel == len - 1 ? rgb(255,0,0) : 0;
+    case INSTALL_TEST_ALTERNATE: return (bus & 1) == ((elapsed / 1000) & 1) ? rgb(255,255,255) : 0;
     default:
-      if (test >= GROUP5 && test <= GROUP250) {
+      if (test >= INSTALL_TEST_GROUP5 && test <= INSTALL_TEST_GROUP250) {
         const uint16_t sizes[] = {5,10,25,50,100,250};
-        uint16_t group = sizes[test - GROUP5];
+        uint16_t group = sizes[test - INSTALL_TEST_GROUP5];
         if (pixel % group == 0) return rgb(255,255,255);
         return (pixel / group) & 1 ? rgb(0,0,180) : rgb(180,0,0);
       }

@@ -25,11 +25,11 @@ struct Status {
   const char* message = "Ready";
 };
 
-enum Command : uint8_t { NONE, START, STOP, OUTPUTS };
+enum Command : uint8_t { INSTALL_COMMAND_NONE, INSTALL_COMMAND_START, INSTALL_COMMAND_STOP, INSTALL_COMMAND_OUTPUTS };
 portMUX_TYPE installationMux = portMUX_INITIALIZER_UNLOCKED;
 Status shared;
 Config queued;
-Command command = NONE;
+Command command = INSTALL_COMMAND_NONE;
 
 // Only the animator loop accesses the running state or physical buses.
 Config running;
@@ -67,7 +67,7 @@ void publish(bool runningNow, const char* message, uint32_t now) {
   portENTER_CRITICAL(&installationMux);
   shared.active = runningNow;
   if (runningNow) shared.config = running;
-  shared.pending = command != NONE;
+  shared.pending = command != INSTALL_COMMAND_NONE;
   shared.test = runningNow ? currentTest : TEST_COUNT;
   shared.elapsed = runningNow ? now - stepStarted : 0;
   shared.duration = runningNow ? uint32_t(running.seconds) * 1000UL : 0;
@@ -151,7 +151,7 @@ void mAnimatorLight::Installation_AddHandlers() {
     const String action = request->getParam("action", true)->value();
     if (action == "stop") {
       portENTER_CRITICAL(&installationMux);
-      command = STOP;
+      command = INSTALL_COMMAND_STOP;
       shared.pending = true;
       portEXIT_CRITICAL(&installationMux);
       request->send(202, "text/plain", "Stopping");
@@ -176,7 +176,7 @@ void mAnimatorLight::Installation_AddHandlers() {
       const bool allowed = shared.active && !shared.pending;
       if (allowed) {
         queued = config;
-        command = OUTPUTS;
+        command = INSTALL_COMMAND_OUTPUTS;
         shared.pending = true;
       }
       portEXIT_CRITICAL(&installationMux);
@@ -207,7 +207,7 @@ void mAnimatorLight::Installation_AddHandlers() {
     const bool busy = shared.active || shared.pending;
     if (!busy) {
       queued = config;
-      command = START;
+      command = INSTALL_COMMAND_START;
       shared.pending = true;
       shared.message = "Starting";
     }
@@ -225,17 +225,17 @@ bool mAnimatorLight::Installation_Service() {
     inventory();
   }
 
-  Command next = NONE;
+  Command next = INSTALL_COMMAND_NONE;
   Config requested;
   if (BusManager::canAllShow()) {
     portENTER_CRITICAL(&installationMux);
     next = command;
-    if (next == START || next == OUTPUTS) requested = queued;
-    command = NONE;
+    if (next == INSTALL_COMMAND_START || next == INSTALL_COMMAND_OUTPUTS) requested = queued;
+    command = INSTALL_COMMAND_NONE;
     portEXIT_CRITICAL(&installationMux);
   }
 
-  if (next == START && !active) {
+  if (next == INSTALL_COMMAND_START && !active) {
     const char* error = nullptr;
     const size_t count = BusManager::getNumBusses();
     if (doInitBusses || isSuspended() || realtimeMode != REALTIME_MODE_INACTIVE) error = "Lighting engine busy";
@@ -273,13 +273,13 @@ bool mAnimatorLight::Installation_Service() {
   }
 
   if (!active) {
-    if (next == STOP) publish(false, "Stopped", now);
+    if (next == INSTALL_COMMAND_STOP) publish(false, "Stopped", now);
     return false;
   }
 
   if (!BusManager::canAllShow()) return true;
 
-  if (next == OUTPUTS) {
+  if (next == INSTALL_COMMAND_OUTPUTS) {
     const size_t count = BusManager::getNumBusses();
     bool validOutputs = count <= MAX_OUTPUTS && !(uint32_t(requested.outputs) >> count);
     for (uint8_t i = 0; validOutputs && i < count; ++i) {
@@ -297,7 +297,7 @@ bool mAnimatorLight::Installation_Service() {
 
   const char* finish = nullptr;
   const uint32_t duration = uint32_t(running.seconds) * 1000UL;
-  if (next == STOP) finish = "Stopped";
+  if (next == INSTALL_COMMAND_STOP) finish = "Stopped";
   else if (now - started >= MAX_RUN_MS) finish = "Time limit reached";
   else if (doInitBusses || doReboot) finish = "Configuration changed";
   else if (now - stepStarted >= duration) {
@@ -342,7 +342,7 @@ bool mAnimatorLight::Installation_Service() {
     for (uint16_t j = 0; j < actual; ++j) {
       const uint16_t index = bus->isReversed() ? actual - 1 - j : j;
       uint32_t c = selected ? colour(currentTest, i, j, len, now-stepStarted, duration) : 0;
-      if (c && currentTest == WHITE && bus->hasWhite()) c = RGBW32(0,0,0,255);
+      if (c && currentTest == INSTALL_TEST_WHITE && bus->hasWhite()) c = RGBW32(0,0,0,255);
       bus->setPixelColor(index, scale(c, running.opacity[i]));
     }
   }
