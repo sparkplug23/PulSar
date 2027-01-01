@@ -600,7 +600,7 @@ DEFINE_PGM_CTR(PM_MQTT_HANDLER_POSTFIX_TOPIC__DEBUG_SEGMENTS__CTR)        "debug
 #ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PALETTE_VECTOR
 DEFINE_PGM_CTR(PM_MQTT_HANDLER_POSTFIX_TOPIC__DEBUG_PALETTE_VECTOR__CTR)        "debug/palette_vector";
 #endif 
-#ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PERFORMANCE
+#ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
 DEFINE_PGM_CTR(PM_MQTT_HANDLER_POSTFIX_TOPIC__DEBUG_PERFORMANCE__CTR)        "debug/performance";
 #endif 
 
@@ -741,9 +741,6 @@ class mAnimatorLight :
     uint8_t currentLedmap = 0;
     uint16_t desired_pixel;
 
-    #ifdef ENABLE_DEBUGFEATURE_LIGHTING__EFFECT_LOOP_TIME_SERIAL
-    uint32_t tSaved_LoopTime = millis();
-    #endif
 
     void Load_Module(bool erase);
     void Save_Module(void);
@@ -2327,21 +2324,19 @@ inline static uint32_t FadeU32(uint32_t colour32, uint8_t fade) {
 }
 
 
-  #ifdef ENABLE_DEBUGFEATURE_LIGHTING__TIME_CRITICAL_RECORDING
-  struct TimeCriticalLogging{
-    uint32_t start_value[7]; // use as temp to record start of measurment, use here for speed
-
-    uint32_t dynamic_buffer__starting_colour;
-    uint32_t dynamic_buffer__starting_colour_part1; // 5
-    uint32_t dynamic_buffer__starting_colour_part2; // 6
-
-    uint32_t dynamic_buffer__desired_colour;
-    uint32_t effect_call;
-    uint32_t segment_effects;
-
-    bool time_unit_output_ms = false;
-  }lighting_time_critical_logging;
-  #endif // ENABLE_DEBUGFEATURE_LIGHTING__TIME_CRITICAL_RECORDING
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+  // Latest completed service/show timings, in microseconds; counts since boot.
+  struct LightingDiagnostics {
+    uint32_t effects_us = 0;
+    uint32_t service_us = 0;
+    uint32_t compose_us = 0;
+    uint32_t bus_write_us = 0;
+    uint32_t bus_submit_us = 0;
+    uint32_t services = 0;
+    uint32_t shows = 0;
+    uint32_t service_overruns = 0;
+  } diagnostics;
+  #endif
 
 
   #ifdef ENABLE_FEATURE_LIGHTING__AUDIO__USERMOD_IMPLEMENTATION
@@ -3544,21 +3539,11 @@ class Segment
     }
 
 
-    #ifdef ENABLE_DEBUGFEATURE_LIGHTING__PERFORMANCE_METRICS_SAFE_IN_RELEASE_MODE
-    struct PERFORMANCE{
-
-      uint32_t effect_build_us = 0;
-      uint32_t bus_write_single_us = 0; // SetPixelColour to NPB (ignore decimate, includes initial write then times decimate amount)
-      uint32_t bus_read_single_us = 0;  // GetPixelColour from NPB (ignores decimate, includes full time)
-      uint32_t bus_write_total_us = 0; // SetPixelColour to NPB (ignore decimate, includes initial write then times decimate amount)
-      uint32_t bus_read_total_us = 0;  // GetPixelColour from NPB (ignores decimate, includes full time)
-
-      uint32_t millis_last_show = 0;
-      uint32_t elapsed_last_show = 0;
-      float fps = 0;
-
-    }performance;
-    #endif // ENABLE_DEBUGFEATURE_LIGHTING__PERFORMANCE_METRICS_SAFE_IN_RELEASE_MODE
+    #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+    // Current and outgoing effect dispatch times in the latest effects pass.
+    uint32_t diagnostic_effect_us = 0;
+    uint32_t diagnostic_outgoing_effect_us = 0;
+    #endif
 
     void setUp(uint16_t i1, uint16_t i2, uint8_t grp=1, uint8_t spc=0, uint16_t ofs=UINT16_MAX, uint16_t i1Y=0, uint16_t i2Y=1);
     
@@ -6123,7 +6108,7 @@ void EverySecond_Standby();
     #ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PALETTE_VECTOR
     uint8_t ConstructJSON_Debug_Palette_Vector(uint8_t json_level = 0, bool json_appending = true);
     #endif
-    #ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PERFORMANCE
+    #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
     uint8_t ConstructJSON_Debug_Performance(uint8_t json_level = 0, bool json_appending = true);
     #endif 
 
@@ -6172,7 +6157,7 @@ void EverySecond_Standby();
       #ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PALETTE_VECTOR
       struct telemetry_handler<mAnimatorLight> telemetry_debug_palette_vector;
       #endif
-      #ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PERFORMANCE
+      #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
       struct telemetry_handler<mAnimatorLight> telemetry_debug__performance;
       #endif
       #ifdef USE_DEVFEATURE_ENABLE_ANIMATION_SPECIAL_DEBUG_FEEDBACK_OVER_MQTT_WITH_FUNCTION_CALLBACK

@@ -117,10 +117,10 @@ Proposed opt-in profile extra: `FIRMWARE_DEFAULT__LIGHTING_CONFIG__INSTALLATION`
 
 ### 6. Diagnostics as explicit feature classes
 
-Proposed spelling (DIAGNOSTICS):
+Implemented feature classes (additional measurements remain future work):
 
-- `ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME`: low-overhead, safe for normal operation after measurement. FPS, effect/render timing, bus output timings, frame overruns, heap/PSRAM and useful compact runtime reporting. No blocking logging or per-pixel tracing in normal operation.
-- `ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_IMPACTFUL`: bench-only additional code that may measurably reduce performance; detailed traces, captures, timing instrumentation, validation/controlled fault experiments as appropriate. May include realtime diagnostics. Explicit opt-in; not implied by ADVANCED.
+- `ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME`: opt-in low-overhead latest effects-service and framebuffer composition/bus-call timings, FPS and cumulative service overruns, reported via `debug/performance` every five seconds. No added blocking logs or per-pixel tracing. Bus submission time is driver-call duration, not wire-transmission duration.
+- `ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED`: explicit bench-only opt-in; includes realtime diagnostics, current/outgoing effect dispatch timing per segment, one-second serial summary and MQTT reporting. Neither diagnostics tier is implied by ADVANCED. Additional captures, heap/PSRAM and validation experiments remain future work.
 - Establish overhead and performance baselines on real devices. Feature readiness is distinct from diagnostics.
 
 ### Suggested implementation order and checks
@@ -129,7 +129,7 @@ Proposed spelling (DIAGNOSTICS):
 2. Independent 2D/audio/particle compile capabilities, fast solar selection and established feature promotions, in small verified edits.
 3. Universal hardware-check primitives and the two standard buttons.
 4. Optional installation page, temporary bus-length handling and selected test sequences.
-5. Realtime/impactful diagnostics split and gradual migration.
+5. Realtime/instrumented diagnostics split and future measurement expansion.
 
 Validate with existing suitable devices: BASIC ESP8266/low-memory targets; DEFAULT ESP32 DOIT; ADVANCED ESP32-S3 N16R8; 2D without audio; audio on 1D and 2D; particles without audio; UI override/headless and filesystem/playlist combinations; non-lighting build. Test physical outputs with appropriate testbeds, preserve deployment and seasonal configurations. No broad standby, persistence, brightness, palette or bus-driver rewrite in these edits; see planned.md.
 

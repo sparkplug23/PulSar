@@ -47,8 +47,11 @@ int8_t mAnimatorLight::Tasker(uint8_t function, JsonParserObject obj)
       updateInterfaces(CALL_MODE_WS_SEND); //tmp fix sending here
       #endif 
 
-      #ifdef ENABLE_DEBUGFEATURE_LIGHTING__SPLASH_FPS
-      Serial.printf_P(PSTR("FPS: %f\n\r"), getFpsFloat());
+      #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+        Serial.printf_P(PSTR("Lighting FPS=%.1f Effects=%luus Service=%luus Compose=%luus BusWrite=%luus BusSubmit=%luus Overruns=%lu\n"),
+          getFpsFloat(), (unsigned long)diagnostics.effects_us, (unsigned long)diagnostics.service_us,
+          (unsigned long)diagnostics.compose_us, (unsigned long)diagnostics.bus_write_us,
+          (unsigned long)diagnostics.bus_submit_us, (unsigned long)diagnostics.service_overruns);
       #endif
 
       #ifdef ENABLE_FEATURE_LIGHTING__STANDBY_MODE
@@ -942,9 +945,9 @@ void mAnimatorLight::EveryLoop()
 
       // ALOG_INF(PSTR("Loop1b"));Serial.flush();
       #ifdef ENABLE_FEATURE_LIGHTING__CORE__EFFECT_ENGINE
-      DEBUG_LIGHTING__START_TIME_RECORDING(1)
+
       SubTask_Effects();
-      DEBUG_LIGHTING__SAVE_TIME_RECORDING(1, lighting_time_critical_logging.segment_effects); 
+
       #endif
       // ALOG_INF(PSTR("Loop1c"));Serial.flush();
 
@@ -1590,11 +1593,19 @@ void mAnimatorLight::SubTask_Effects()
   // Do not write pixel buffers while asynchronous output is active
   if (isUpdating()) return;
 
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    const uint32_t service_started_us = micros();
+  #endif
+
   _isServicing = true;
   bool doShow = _triggered;    // true if ≥1 active segment was processed (and strip was not suspended mid-loop), or trigger received → triggers show()
   for (size_t i = 0; i < segments.size(); i++) {
     Segment &seg = segments[i];
     segment_index = i;
+    #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+      seg.diagnostic_effect_us = 0;
+      seg.diagnostic_outgoing_effect_us = 0;
+    #endif
 
     // seg.effect_id = 1;
 
@@ -1650,12 +1661,7 @@ void mAnimatorLight::SubTask_Effects()
         */
         seg.beginDraw(prog);
 
-        #ifdef ENABLE_DEBUGFEATURE_LIGHTING__PERFORMANCE_METRICS_SAFE_IN_RELEASE_MODE
-        seg.performance.effect_build_us = micros();
-        #endif
-        #ifdef ENABLE_EFFECTS_TIMING_DEBUG_GPIO
-        DEBUG_PIN1_SET(LOW);
-        #endif
+
 
         // seg.animation_has_anim_callback = false;
 
@@ -1670,6 +1676,9 @@ void mAnimatorLight::SubTask_Effects()
         // (this->*effects.function[seg.effect_id])();
 
         
+        #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+          const uint32_t effect_started_us = micros();
+        #endif
         const int16_t effect_index = GetEffectIndexByID(seg.effect_id);
         if (effect_index >= 0)
         {
@@ -1683,6 +1692,9 @@ void mAnimatorLight::SubTask_Effects()
         }
 
 
+        #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+          seg.diagnostic_effect_us = micros() - effect_started_us;
+        #endif
         seg.call++;
 
         seg.live_palette.updated = false;
@@ -1737,6 +1749,9 @@ void mAnimatorLight::SubTask_Effects()
           segO->beginDraw(seg.progress());
           _currentSegment = segO;
 
+          #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+            const uint32_t outgoing_started_us = micros();
+          #endif
           const int16_t segO_effect_index = GetEffectIndexByID(segO->effect_id);
           if (segO_effect_index >= 0)
           {
@@ -1749,6 +1764,9 @@ void mAnimatorLight::SubTask_Effects()
             if (fallback >= 0) (this->*effects.function[fallback])();
           }
 
+          #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+            seg.diagnostic_outgoing_effect_us = micros() - outgoing_started_us;
+          #endif
           segO->call++;
           segO->live_palette.updated = false;
 
@@ -1766,10 +1784,8 @@ void mAnimatorLight::SubTask_Effects()
   segment_index = 0;
   _currentSegment = &segments[0]; // safe fallback to prevent stale pointer
 
-  #ifdef ENABLE_DEBUGFEATURE_LIGHTING__PERFORMANCE_METRICS_SAFE_IN_RELEASE_MODE
-  if ((_targetFps != FPS_UNLIMITED) && (millis() - nowUp > _frametime))  {
-    ALOG_DBG(PSTR("Slow effects %u/%d"), (unsigned)(millis() - nowUp), (int)_frametime);
-  }
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    diagnostics.effects_us = micros() - service_started_us;
   #endif
 
   /*
@@ -1782,6 +1798,14 @@ void mAnimatorLight::SubTask_Effects()
     show();
     _lastShow = nowUp;
   }
+
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    diagnostics.service_us = micros() - service_started_us;
+    ++diagnostics.services;
+    if (_targetFps != FPS_UNLIMITED && diagnostics.service_us > uint32_t(_frametime) * 1000UL) {
+      ++diagnostics.service_overruns;
+    }
+  #endif
 
   _triggered = false;
   _isServicing = false;
@@ -2941,6 +2965,9 @@ void mAnimatorLight::show(void)
     return;
   }
 
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    const uint32_t compose_started_us = micros();
+  #endif
   const unsigned long showNow = millis();
   const size_t diff = showNow - _lastShow;
   const size_t totalLen = getLengthTotal();
@@ -3144,6 +3171,11 @@ void mAnimatorLight::show(void)
 // #endif
 
 
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    const uint32_t bus_write_started_us = micros();
+    diagnostics.compose_us = bus_write_started_us - compose_started_us;
+  #endif
+
   // CCT is calculated from RGB when this mode is enabled.
   if (cctFromRgb) BusManager::setSegmentCCT(-1);
 
@@ -3186,8 +3218,16 @@ void mAnimatorLight::show(void)
    * Some NeoPixelBus implementations return before asynchronous transmission
    * has completed. The next effects pass is already protected by canAllShow().
    */
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    const uint32_t bus_submit_started_us = micros();
+    diagnostics.bus_write_us = bus_submit_started_us - bus_write_started_us;
+  #endif
   BusManager::show();
-  
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    // Driver call duration, not asynchronous wire transmission duration.
+    diagnostics.bus_submit_us = micros() - bus_submit_started_us;
+    ++diagnostics.shows;
+  #endif
 
   portENTER_CRITICAL(&g_show_mux);
   g_show_inflight = false;
@@ -3202,11 +3242,7 @@ void mAnimatorLight::show(void)
     _lastShow = showNow;
   }
 
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__EFFECT_LOOP_TIME_SERIAL
-  const uint32_t elapsed = millis() - tSaved_LoopTime;
-  if (elapsed > 10) Serial.printf("LoopElapsed %u(fps%u)\n\r", elapsed, 1000 / elapsed);
-  tSaved_LoopTime = millis();
-#endif
+
 
 
   //   DEBUG_PRINT_LN("HERE6d");
