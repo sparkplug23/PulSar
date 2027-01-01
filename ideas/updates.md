@@ -2,6 +2,14 @@
 
 Agreed development work and completed updates. Newest dated entries go immediately below this introduction; do not overwrite historical entries. Record implementation/validation separately from agreement. See [planned.md](planned.md) for deferred requirements and [possible.md](possible.md) for exploratory ideas.
 
+## 2027-01-01 — Lighting profile cleanup follow-up
+
+**Status:** Legacy profile/solar define cleanup implemented; 48 host preprocessor checks passed. Full PlatformIO testbed builds remain pending.
+
+- Restored BASIC selection, effect level, WebUI and exclusivity checks after an accidental BASIC-to-DEFAULT replacement. BASIC, DEFAULT and ADVANCED remain the three profiles.
+- Removed BETA selections (DEFAULT was already present at each active use) and the old no-op solar palette flag from firmware defaults, device definitions and INIs, including comments. No compatibility adapter remains for either retired flag. Existing explicit fast/accurate solar choices are unchanged.
+- Validation covered the three profiles across independent matrix, audio and particle options, UI overrides, headless and non-lighting configurations, profile conflicts, filesystem and solar choices. Full builds for `tb_cm_lgt__esp32s3_coneH_1D` and `tb_lgt__hub75__icicles` have not yet been run in this environment.
+
 ## 2027-01-01 — Lighting profile implementation (items 1–2)
 
 **Status:** Implemented; 45 host preprocessor cases and all nine particle audio-call guards passed. Full PlatformIO/device testing pending.
@@ -27,7 +35,7 @@ Agreed development work and completed updates. Newest dated entries go immediate
 
 Three profiles: BASIC (minimal engine/basic effects, low memory), DEFAULT (normal effects, standard WebUI, presets/playlists and their filesystem dependencies), ADVANCED (most established general effects, advanced WebUI, VirtualView, fast-estimate solar). Proposed primary names:
 
-- `FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT`
+- `FIRMWARE_DEFAULT__LIGHTING_CONFIG__BASIC`
 - `FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT`
 - `FIRMWARE_DEFAULT__LIGHTING_CONFIG__ADVANCED`
 

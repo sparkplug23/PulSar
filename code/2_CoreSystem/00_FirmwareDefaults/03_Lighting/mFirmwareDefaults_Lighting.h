@@ -17,7 +17,7 @@
  * defaults header expands it. No lighting defaults for unrelated firmware.
  */
 
-// #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
+// #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BASIC
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__ADVANCED
 
@@ -27,28 +27,12 @@
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__SOLAR_FAST
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__SOLAR_ACCURATE
 
-// Temporary source-compatibility adapter for unconverted historical device
-// definitions. The retired BETA/ALL selections do not introduce policy tiers
-// or development features. Remove these mappings once old references migrate.
-#ifdef FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
-  #if !defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT) && \
-      !defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT) && \
-      !defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__ADVANCED)
-    #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
-  #endif
-  #undef FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
-#endif
+// Temporary compatibility for historical explicit effect-pack selections.
 #ifdef FIRMWARE_DEFAULT__LIGHTING_EFFECTS__ALL
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE
   #undef FIRMWARE_DEFAULT__LIGHTING_EFFECTS__ALL
 #endif
-// Old SOLAR_PALETTES flag was a no-op. Do not silently increase old devices'
-// firmware size. Select SOLAR_FAST explicitly, or use ADVANCED instead.
-#ifdef FIRMWARE_DEFAULT__ENABLE_SOLAR_PALETTES
-  #undef FIRMWARE_DEFAULT__ENABLE_SOLAR_PALETTES
-#endif
-
-#if defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT) || \
+#if defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__BASIC) || \
     defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT) || \
     defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__ADVANCED) || \
     defined(USE_MODULE_LIGHTS_ANIMATOR) || defined(USE_MODULE_LIGHTS_INTERFACE) || \
@@ -66,7 +50,7 @@
 
 // 1. Profiles are exclusive. Old manual lighting configs retain their
 // explicit effect packs and WebUI choices, even without a profile.
-#if (defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT) + \
+#if (defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__BASIC) + \
      defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT) + \
      defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__ADVANCED)) > 1
   #error "Select exactly one lighting firmware profile"
@@ -126,7 +110,7 @@
   // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__SOLAR_ACCURATE
 #elif defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT)
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
-#elif defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT)
+#elif defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__BASIC)
   #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME
 #elif !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME) && \
       !defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC) && \
@@ -194,7 +178,7 @@
     #define FIRMWARE_DEFAULT__LIGHTING_WEBUI__ADVANCED
   #elif defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT)
     #define FIRMWARE_DEFAULT__LIGHTING_WEBUI__NORMAL
-  #elif defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT) || defined(ENABLE_FEATURE_LIGHTING__WEBUI__CORE)
+  #elif defined(FIRMWARE_DEFAULT__LIGHTING_CONFIG__BASIC) || defined(ENABLE_FEATURE_LIGHTING__WEBUI__CORE)
     #define FIRMWARE_DEFAULT__LIGHTING_WEBUI__MINIMAL
   #else
     #define FIRMWARE_DEFAULT__LIGHTING_WEBUI__NONE

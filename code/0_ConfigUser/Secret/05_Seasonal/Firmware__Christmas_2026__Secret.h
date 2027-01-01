@@ -297,7 +297,6 @@
    * SECTION: Lighting Configs
    ************************************/
 
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
   #define USE_LIGHTING_TEMPLATE__OVERRIDE
