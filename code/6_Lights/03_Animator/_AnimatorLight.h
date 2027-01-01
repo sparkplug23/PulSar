@@ -625,6 +625,9 @@ DEFINE_PGM_CTR(PM_MQTT_HANDLER_POSTFIX_TOPIC__DEBUG_PERFORMANCE__CTR)        "de
     #include "webpages_generated/html_pxmagic.h"
   #endif
   #include "webpages_generated/html_cpal.h"
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+    #include "webpages_generated/html_installation.h"
+  #endif
 #endif // ENABLE_FEATURE_LIGHTING__WEBUI__CORE
 
 #include "webpages_generated/advanced_playlist.h"
@@ -725,6 +728,12 @@ class mAnimatorLight :
 
 
 
+
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+    bool Installation_IsActive();
+    bool Installation_Service();
+    void Installation_AddHandlers();
+    #endif
 
     bool doInitBusses = false; // debug
     bool     doSerializeConfig = false; // debug
@@ -1223,6 +1232,7 @@ byte playlistLen = 0;
 int8_t playlistIndex = -1;
 
 uint32_t playlistEntryDur = 0;
+uint32_t playlistEntryStartedMs = 0;
 
 int32_t currentPlaylist = -1;
 

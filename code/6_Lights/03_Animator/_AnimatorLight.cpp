@@ -38,6 +38,9 @@ int8_t mAnimatorLight::Tasker(uint8_t function, JsonParserObject obj)
      * PERIODIC SECTION * 
     *******************/
     case TASK_EVERY_SECOND:{
+      #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+      if (Installation_IsActive()) break;
+      #endif
       EverySecond_AutoOff(); 
 
       #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__CORE
@@ -85,6 +88,9 @@ int8_t mAnimatorLight::Tasker(uint8_t function, JsonParserObject obj)
      * TRIGGERS SECTION * 
     *******************/
     case TASK_EVENT_INPUT_STATE_CHANGED_ID:
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+    if (Installation_IsActive()) break;
+    #endif
     #ifdef ENABLE_FEATURE_LIGHTING__INPUT__BUTTON_CONTROLS
     KeyInput__ControlLights();
     #endif
@@ -816,6 +822,9 @@ uint8_t i = 0;
 
 void mAnimatorLight::EveryLoop()
 {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  if (Installation_Service()) { yield(); return; }
+  #endif
     
     
   if (doInitBusses) 

@@ -22,6 +22,9 @@
  */
 void mAnimatorLight::parse_JSONCommand(JsonParserObject obj)
 {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  if (Installation_IsActive()) return;
+  #endif
 
   ALOG_DBM(PSTR(D_LOG_LIGHT D_TOPIC "mAnimatorLight::parse_JSONCommand::Start"));
 

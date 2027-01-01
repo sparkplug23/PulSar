@@ -283,6 +283,7 @@ class Bus {
     virtual size_t   getBusSize() const                         { return sizeof(Bus); } // currently unused
     virtual const String getCustomText() const                  { return String(); }
 
+    inline  uint8_t  getBrightness() const { return _bri; }
     inline  bool     hasRGB() const                            { return _hasRgb; }
     inline  bool     hasWhite() const                          { return _hasWhite; }
     inline  bool     hasCCT() const                            { return _hasCCT; }

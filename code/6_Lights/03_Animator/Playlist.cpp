@@ -634,7 +634,6 @@ int32_t mAnimatorLight::loadPlaylist(JsonObject playlistObj, uint16_t presetId)
  ********************************************************************************************************************************************************************************************************************/
 void mAnimatorLight::SubTask_Playlist()
 {
-  static uint32_t presetCycledTime = 0;
   static uint32_t lastTimeWindowCheck = 0;
 
   if (currentPlaylist < 0 || playlistEntries == nullptr || playlistLen == 0)
@@ -654,7 +653,7 @@ void mAnimatorLight::SubTask_Playlist()
     {
       const PlaylistEntry& entry = playlistEntries[playlistIndex];
       const uint32_t durationMs = playlistEntryDur * 100UL;
-      const uint32_t elapsedMs = nowMs - presetCycledTime;
+      const uint32_t elapsedMs = nowMs - playlistEntryStartedMs;
       const uint32_t remainingMs = elapsedMs < durationMs ? durationMs - elapsedMs : 0;
 
       ALOG_INF(PSTR("PLAYLIST %u | Entry %d/%u | Preset %u | Elapsed %lus | Remaining %lus | Duration %lus"),
@@ -739,7 +738,7 @@ void mAnimatorLight::SubTask_Playlist()
 
   if (!durationExpired)
   {
-    durationExpired = (uint32_t)(nowMs - presetCycledTime) >= entryDurationMs;
+    durationExpired = (uint32_t)(nowMs - playlistEntryStartedMs) >= entryDurationMs;
   }
 
   if (!durationExpired && !forceCycle)
@@ -747,7 +746,7 @@ void mAnimatorLight::SubTask_Playlist()
     return;
   }
 
-  presetCycledTime = nowMs;
+  playlistEntryStartedMs = nowMs;
 
 
   // ==================================================================

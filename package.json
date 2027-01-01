@@ -11,6 +11,7 @@
     "build:webserver": "node tools/cdata_webserver.js",
     "build:submodules": "node tools/cdata_submodules.js",
     "build:lights": "node tools/cdata_lights.js",
+    "build:installation": "node tools/cdata_lights.js --installation-only",
     "build:webpages": "npm run build:webserver && npm run build:submodules && npm run build:lights",
     "build": "npm run build:webserver"
   },

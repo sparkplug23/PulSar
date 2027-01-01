@@ -1695,6 +1695,9 @@ uint8_t mInterfaceLight::GetColourOrder_FromName(const char* c)
 
 void mInterfaceLight::parse_JSONCommand(JsonParserObject obj)
 {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  if (tkr_anim && tkr_anim->Installation_IsActive()) return;
+  #endif
 
   char buffer[50];
   JsonParserToken jtok = 0; 

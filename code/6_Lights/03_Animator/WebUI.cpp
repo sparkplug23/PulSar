@@ -399,6 +399,9 @@ void mAnimatorLight::serializeInfo(JsonObject root)
 // presetId is non-0 if called from handlePreset()
 bool  mAnimatorLight::deserializeState(JsonObject root, byte callMode, uint16_t presetId)
 {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  if (Installation_IsActive()) return false;
+  #endif
   ALOG_INF(PSTR("deserializeState"));
 
   bool stateResponse = root[F("v")] | false;
@@ -1067,6 +1070,9 @@ void mAnimatorLight::getStringFromJson(char* dest, const char* src, size_t len) 
 }
 
 bool mAnimatorLight::deserializeConfig(JsonObject doc, bool fromFS) {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  if (Installation_IsActive()) return false;
+  #endif
   bool needsSave = false;
 
   #ifdef WLED_USE_ETHERNET
@@ -5143,6 +5149,9 @@ void mAnimatorLight::serveSettingsJS(AsyncWebServerRequest* request)
 
 void mAnimatorLight::serveSettings(AsyncWebServerRequest* request, bool post)
 {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  if (post && Installation_IsActive()) { request->send(409, "text/plain", "Installation mode active"); return; }
+  #endif
   byte subPage = 0, originalSubPage = 0;
   const String& url = request->url();
 
@@ -5296,6 +5305,9 @@ bool mAnimatorLight::isIp(String str) {
 
 void mAnimatorLight::WebPage_Root_AddHandlers()
 {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  Installation_AddHandlers();
+  #endif
   tkr_web->server->addHandler(websocket_lights);
   // AddURLtoList(PM_URL_WS_LIGHTS, HTTP_GET); // add manually here if websocket_lights path is known
 
@@ -5387,6 +5399,9 @@ void mAnimatorLight::WebPage_Root_AddHandlers()
 
   AsyncCallbackJsonWebHandler* handler = new AsyncCallbackJsonWebHandler(PM_URL_JSON, [this](AsyncWebServerRequest *request)
   {
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+    if (Installation_IsActive()) { request->send(409, "text/plain", "Installation mode active"); return; }
+    #endif
     bool verboseResponse = false;
     bool isConfig = false;
 

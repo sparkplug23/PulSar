@@ -2,6 +2,16 @@
 
 Agreed development work and completed updates. Newest dated entries go immediately below this introduction; do not overwrite historical entries. Record implementation/validation separately from agreement. See [planned.md](planned.md) for deferred requirements and [possible.md](possible.md) for exploratory ideas.
 
+## 2027-01-01 — Installation webpage: physical output tests
+
+**Status:** Initial installation mode implemented for ESP32 lighting targets. Host rendering tests and embedded page generation validated; PlatformIO and physical device validation pending.
+
+- Opt-in `FIRMWARE_DEFAULT__LIGHTING_CONFIG__INSTALLATION` enables `/lights/installation`, with independently selected tests, live output selection and relative opacity, 10/60-second timings, bounded brightness, repeat and stop/restore. Tests run from the animator loop, not the browser.
+- Physical rendering avoids segment mapping and does not edit presets, playlists or configured bus lengths. Normal lighting commands and playlist servicing are paused during the sequence. Existing brightness limits and bus ABL remain in the path.
+- Initial length selection is explicitly limited to allocated bus lengths; a smaller selection blacks the remainder. The existing 16×500 front-tree bus-controls test environment is enabled for dismantling. Runtime physical capacity growth/transactional bus reallocation remains unimplemented and is not advertised by the page.
+- `npm run build:lights` generates the standalone gzip asset. `npm run build:installation` regenerates only this asset. The install route and asset are compiled only with the opt-in.
+- Enabled on ConeH 1D, HUB75 icicles and Xmas26 bus-controls test environments. No production device definitions or GPIO assignments changed.
+
 ## 2027-01-01 — Lighting configuration migration and formatting
 
 **Status:** Source migration complete; 53 host preprocessor tests passed, including nesting checks. Full PlatformIO builds pending.
