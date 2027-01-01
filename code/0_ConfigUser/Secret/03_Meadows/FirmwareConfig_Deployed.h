@@ -583,17 +583,17 @@ DEFINE_PGM_CTR(MODULE_TEMPLATE)
     "\"2\":\"" D_GPIO_SR04_TRIG_CTR  "\","  
     #endif 
     #ifdef ENABLE_TEMPLATE_SECTION__SENSORS__RADAR_3p18GHZ
-    "\"35\":\""  D_GPIO_PIR_2_INV_CTR "\","
+    "\"35\":\""  D_GPIO_PIR_INV_CTR "2" "\","
     #endif
     #ifdef ENABLE_TEMPLATE_SECTION__SENSORS__PIR_SMALL
-    "\"5\":\""  D_GPIO_PIR_3_INV_CTR "\","
+    "\"5\":\""  D_GPIO_PIR_INV_CTR "3" "\","
     #endif
     #ifdef USE_MODULE_SENSORS__RADAR_HLK_LD2410
     "\"6\":\""  D_GPIO_LD2410_TX_CTR "\","
     "\"5\":\""  D_GPIO_LD2410_RX_CTR "\""
     #endif
     #ifdef ENABLE_TEMPLATE_SECTION__SENSORS__PIR_LARGE
-    "\"34\":\""  D_GPIO_PIR_1_INV_CTR "\""
+    "\"34\":\""  D_GPIO_PIR_INV_CTR "1" "\""
     #endif
   "},"
   "\"" D_BASE     "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
@@ -3172,12 +3172,12 @@ R"=====(
    "\"" D_NAME         "\":\"" DEVICENAME_CTR "\","
    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
    "\"" D_GPIO_NUMBER "\":{"
-     "\"18\":\""  D_GPIO_PIR_1_CTR "\","
-     "\"19\":\""  D_GPIO_PIR_2_CTR "\","
-     "\"23\":\""  D_GPIO_PIR_3_CTR "\","
+     "\"18\":\""  D_GPIO_PIR_CTR "1" "\","
+     "\"19\":\""  D_GPIO_PIR_CTR "2" "\","
+     "\"23\":\""  D_GPIO_PIR_CTR "3" "\","
     #ifdef USE_MODULE_SENSORS__RADAR_HLK_LD2410
-    "\"16\":\""  D_GPIO__HLK_LD2410_TX__CTR "\","
-    "\"17\":\""  D_GPIO__HLK_LD2410_RX__CTR "\""
+    "\"16\":\""  D_GPIO_LD2410_TX_CTR "\","
+    "\"17\":\""  D_GPIO_LD2410_RX_CTR "\","
     #endif
     #if defined(USE_MODULE_SENSORS__TOF_VL53L1X)
     "\"21\":\"" D_GPIO_I2C_SDA_CTR   "\","   
