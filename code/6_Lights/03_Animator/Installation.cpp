@@ -100,51 +100,9 @@ bool mAnimatorLight::Installation_IsActive() {
 }
 
 void mAnimatorLight::Installation_AddHandlers() {
-  SPGM_CTR(PM_URL_INSTALLATION) "/lights/installation";
-  SPGM_CTR(PM_URL_INSTALLATION_STATUS) "/lights/installation/status";
   SPGM_CTR(PM_URL_INSTALLATION_CONTROL) "/lights/installation/control";
-
-  tkr_web->server->on(PM_URL_INSTALLATION, HTTP_GET, [](AsyncWebServerRequest* request) {
-    tkr_web->handleStaticContent(request, "", 200, FPSTR(CONTENT_TYPE_HTML), PAGE_installation, PAGE_installation_length);
-  });
-  AddURLtoList(PM_URL_INSTALLATION, HTTP_GET);
-
-  tkr_web->server->on(PM_URL_INSTALLATION_STATUS, HTTP_GET, [](AsyncWebServerRequest* request) {
-    Status status;
-    portENTER_CRITICAL(&installationMux);
-    status = shared;
-    portEXIT_CRITICAL(&installationMux);
-    String json;
-    json.reserve(160 + status.count * 60);
-    json = "{\"active\":";
-    json += status.active ? "true" : "false";
-    json += ",\"pending\":"; json += status.pending ? "true" : "false";
-    json += ",\"test\":"; json += status.test;
-    json += ",\"elapsed\":"; json += status.elapsed;
-    json += ",\"duration\":"; json += status.duration;
-    json += ",\"brightness\":"; json += status.effectiveBrightness;
-    json += ",\"requestedBrightness\":"; json += status.config.brightness;
-    json += ",\"selected\":"; json += status.config.outputs;
-    json += ",\"tests\":"; json += status.config.tests;
-    json += ",\"length\":"; json += status.config.length;
-    json += ",\"seconds\":"; json += status.config.seconds;
-    json += ",\"repeat\":"; json += status.config.repeat ? "true" : "false";
-    json += ",\"message\":\""; json += status.message; json += "\",\"outputs\":[";
-    for (uint8_t i = 0; i < status.count; ++i) {
-      if (i) json += ',';
-      json += "{\"id\":"; json += i;
-      json += ",\"length\":"; json += status.outputs[i].length;
-      json += ",\"pin\":"; json += status.outputs[i].pin;
-      json += ",\"opacity\":"; json += status.config.opacity[i];
-      json += ",\"supported\":"; json += status.outputs[i].supported ? "true" : "false";
-      json += '}';
-    }
-    json += "]}";
-    AsyncWebServerResponse* response = request->beginResponse(200, "application/json", json);
-    response->addHeader("Cache-Control", "no-store");
-    request->send(response);
-  });
-  AddURLtoList(PM_URL_INSTALLATION_STATUS, HTTP_GET);
+  SPGM_CTR(PM_URL_INSTALLATION_STATUS) "/lights/installation/status";
+  SPGM_CTR(PM_URL_INSTALLATION) "/lights/installation";
 
   tkr_web->server->on(PM_URL_INSTALLATION_CONTROL, HTTP_POST, [this](AsyncWebServerRequest* request) {
     if (!request->hasParam("action", true)) { request->send(400, "text/plain", "Missing action"); return; }
@@ -216,6 +174,50 @@ void mAnimatorLight::Installation_AddHandlers() {
     else request->send(202, "text/plain", "Starting");
   });
   AddURLtoList(PM_URL_INSTALLATION_CONTROL, HTTP_POST);
+
+  tkr_web->server->on(PM_URL_INSTALLATION_STATUS, HTTP_GET, [](AsyncWebServerRequest* request) {
+    Status status;
+    portENTER_CRITICAL(&installationMux);
+    status = shared;
+    portEXIT_CRITICAL(&installationMux);
+    String json;
+    json.reserve(160 + status.count * 60);
+    json = "{\"active\":";
+    json += status.active ? "true" : "false";
+    json += ",\"pending\":"; json += status.pending ? "true" : "false";
+    json += ",\"test\":"; json += status.test;
+    json += ",\"elapsed\":"; json += status.elapsed;
+    json += ",\"duration\":"; json += status.duration;
+    json += ",\"brightness\":"; json += status.effectiveBrightness;
+    json += ",\"requestedBrightness\":"; json += status.config.brightness;
+    json += ",\"selected\":"; json += status.config.outputs;
+    json += ",\"tests\":"; json += status.config.tests;
+    json += ",\"length\":"; json += status.config.length;
+    json += ",\"seconds\":"; json += status.config.seconds;
+    json += ",\"repeat\":"; json += status.config.repeat ? "true" : "false";
+    json += ",\"message\":\""; json += status.message; json += "\",\"outputs\":[";
+    for (uint8_t i = 0; i < status.count; ++i) {
+      if (i) json += ',';
+      json += "{\"id\":"; json += i;
+      json += ",\"length\":"; json += status.outputs[i].length;
+      json += ",\"pin\":"; json += status.outputs[i].pin;
+      json += ",\"opacity\":"; json += status.config.opacity[i];
+      json += ",\"supported\":"; json += status.outputs[i].supported ? "true" : "false";
+      json += '}';
+    }
+    json += "]}";
+    AsyncWebServerResponse* response = request->beginResponse(200, "application/json", json);
+    response->addHeader("Cache-Control", "no-store");
+    request->send(response);
+  });
+  AddURLtoList(PM_URL_INSTALLATION_STATUS, HTTP_GET);
+
+  // Register the parent route last: the webserver also matches URL prefixes.
+  tkr_web->server->on(PM_URL_INSTALLATION, HTTP_GET, [](AsyncWebServerRequest* request) {
+    tkr_web->handleStaticContent(request, "", 200, FPSTR(CONTENT_TYPE_HTML), PAGE_installation, PAGE_installation_length);
+  });
+  AddURLtoList(PM_URL_INSTALLATION, HTTP_GET);
+
 }
 
 bool mAnimatorLight::Installation_Service() {
