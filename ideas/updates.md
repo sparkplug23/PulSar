@@ -27,7 +27,7 @@ Agreed development work and completed updates. Newest dated entries go immediate
 
 Three profiles: BASIC (minimal engine/basic effects, low memory), DEFAULT (normal effects, standard WebUI, presets/playlists and their filesystem dependencies), ADVANCED (most established general effects, advanced WebUI, VirtualView, fast-estimate solar). Proposed primary names:
 
-- `FIRMWARE_DEFAULT__LIGHTING_CONFIG__BASIC`
+- `FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT`
 - `FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT`
 - `FIRMWARE_DEFAULT__LIGHTING_CONFIG__ADVANCED`
 
