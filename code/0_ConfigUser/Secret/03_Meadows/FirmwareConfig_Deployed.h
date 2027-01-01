@@ -44,7 +44,6 @@
 
 
 
-// #define DEVICE_MEADOWS__OFFICE__HVAC_DESK
 // #define DEVICE_MEADOWS__LIVINGROOM__HYPERION_LIGHT_SAMSUNG_65INCH
 // #define DEVICE_MEADOWS__PRUSA_CLIMATE_CONTROL
 // #define DEVICE_MEADOWS__LANDING__GLASS_BOX
@@ -2937,67 +2936,6 @@ R"=====(
 
 
 
-
-/**
- * Office HVAC desk - REWORK / not yet redeployed (2027-01-01).
- *
- * History: the original desk ESP32 was a four-zone HVAC development rig,
- * with a separate CAT6/RJ45-connected power board (four PZEMs and four
- * 30 A relays), BME280/BME680, DS18B20s, BH1750, INA219, PIR, OLED,
- * Nextion and lighting experiments.
- * The power board is now the independent office__4_energy_socket tester
- * (FirmwareGroup_PZEM.h). The original controller board/name stay here
- * for reuse as a simpler office heater controller, possibly a fan heater
- * with one external 30 A relay. The old complete definition is in Git
- * history prior to this split (d65274446f31).
- *
- * Provisional bench profile: retain the historical fan-heater GPIO26
- * and status LED GPIO2 only. Confirm new wiring and polarity before use.
- * No automatic HVAC control, sensor assignment or old display bindings.
- * Do not deploy to a live heater until the new hardware is validated.
- */
-#ifdef DEVICE_MEADOWS__OFFICE__HVAC_DESK
-  #ifndef DEVICENAME_CTR
-    #define DEVICENAME_CTR "office_hvac_desk"
-  #endif
-  #ifndef DEVICENAME_FRIENDLY_CTR
-    #define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
-  #endif
-  #ifndef DEVICENAME_DESCRIPTION_CTR
-    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
-  #endif
-  #ifndef DEVICENAME_ROOMHINT_CTR
-    #define DEVICENAME_ROOMHINT_CTR "Office"
-  #endif
-  #ifndef MQTT_HOST
-    #define MQTT_HOST "192.168.3.70"
-  #endif
-  #define MQTT_PORT 1883
-
-  #define USE_MODULE_DRIVERS_INTERFACE
-  #define USE_MODULE_DRIVERS_RELAY
-
-  #define USE_MODULE_TEMPLATE
-  DEFINE_PGM_CTR(MODULE_TEMPLATE)
-  "{"
-    "\"" D_NAME "\":\"" DEVICENAME_CTR "\","
-    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
-    "\"" D_GPIOC "\":{"
-      "\"26\":\"" D_GPIO_REL1_INV_CTR "\","
-      "\"2\":\"" D_GPIO_LED1_INV_CTR "\""
-    "},"
-    "\"" D_BASE "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
-    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
-  "}";
-
-  #define USE_FUNCTION_TEMPLATE
-  DEFINE_PGM_CTR(FUNCTION_TEMPLATE)
-  "{"
-    "\"" D_DEVICENAME "\":{"
-      "\"" D_MODULE__DRIVERS__RELAY__CTR "\":[\"FanHeater\"]"
-    "}"
-  "}";
-#endif // DEVICE_MEADOWS__OFFICE__HVAC_DESK
 
 
 /**

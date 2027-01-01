@@ -254,8 +254,8 @@
  *
  * Reuses the former office_hvac_desk power daughterboard: four PZEM-004T
  * meters (addresses 1-4), four 30 A relays and CAT6/RJ45 low-voltage
- * control/serial connection. The original desk controller board is being
- * repurposed separately; the replacement ESP32 pinout below preserves the
+ * control/serial connection. The original upper controller board is now
+ * testbed__sensors_nextion2; the replacement ESP32 pinout below preserves the
  * original power board's signal mapping. Verify it against the new controller.
  * Intended for PZEM / multi-channel switching research and future Christmas
  * power controls. Not a four-zone HVAC controller. Relay ratings are component

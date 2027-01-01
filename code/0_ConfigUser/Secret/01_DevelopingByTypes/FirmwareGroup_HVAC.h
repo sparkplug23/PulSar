@@ -394,8 +394,9 @@
  * @brief 
  * Office HVAC1X desk - long-term self-contained HVAC testbed (2027-01-01).
  * Uses one of the purchased ESP32 + 30 A relay boards with a real heater.
- * Separate from the repurposed office_hvac_desk board and the four-channel
- * office__4_energy_socket power testbed. Keep its own device identity.
+ * This is the new office desk heater, used for cycling the office heat.
+ * Separate from testbed__sensors_nextion2 (old upper controller board) and
+ * office__4_energy_socket (old lower power board). Keep its own device identity.
  * Current implementation is relay-only; local temperature/control and button
  * toggle / 30-minute hold behaviour are future work, not yet implemented.
  * Validate heater safeguards and board wiring before unattended use.
