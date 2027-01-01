@@ -52,9 +52,9 @@ These classifications describe the *purpose of a build*, not its MCU, room, hard
 
 ## Local Wi-Fi build settings
 
-The older development, remote and seasonal INIs use local environment variables for Wi-Fi overrides. Each profile reuses the same prior SSID/password pair; configure the variables relevant to the selected build in your local shell or build environment, using the values from your existing configuration. The tracked project does not contain those credential values.
+The older development, remote and seasonal INIs select Wi-Fi profiles through ordinary compiler definitions, resolved by `code/0_ConfigUser/G1_mUserConfig_Secret.h`. This is PulSar's existing private, Git-ignored user configuration header. It contains the original per-network credential pairs; no Windows environment variables or VS Code settings are needed. Keep the same private header alongside each checkout, as with the existing PulSar secret configuration.
 
-| Local variable prefix (append `_SSID` and `_PASSWORD`) | First environment using profile |
+| Private C++ macro prefix (append `_SSID` and `_PASSWORD`) | First environment using profile |
 | --- | --- |
 | `PULSAR_WIFI_PROFILE_01` | `dv_32` |
 | `PULSAR_WIFI_PROFILE_02` | `se_co26__light01__halloween` |
@@ -64,9 +64,9 @@ The older development, remote and seasonal INIs use local environment variables 
 | `PULSAR_WIFI_PROFILE_06` | `dp_nitc_serverroom__acvent_sensor` |
 | `PULSAR_WIFI_PROFILE_07` | `dp_nitc_serverroom__acvent_sensor` |
 | `PULSAR_WIFI_PROFILE_08` | `dp_nitc_office__elite4dexmu_01` |
-| `PULSAR_TESTBED_WIFI` | `ba_testbed_32` (existing testbed override) |
+| `PULSAR_WIFI_PROFILE_01` | `ba_testbed_32` (same credential pair as `dv_32`) |
 
-Local SoftAP override variables:
+Private SoftAP password macro aliases:
 
 - `PULSAR_SOFTAP_PROFILE_01_PASSWORD` — first used by `tb_co26_bedroom__hub75e_esp32s3_n16r8_01`.
 - `PULSAR_SOFTAP_PROFILE_02_PASSWORD` — first used by `tb_xmas26__redboard_validating_shared`.
