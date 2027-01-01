@@ -2,31 +2,52 @@
 #define _FIRMWARE_DEFAULTS__LIGHTING2_H_
 
 /**
- * PulSar V1 lighting firmware policy.
+ * PulSar V1 lighting firmware policy (2027).
  *
- * Select one profile:
- *   BASIC     - minimal effect pack, minimal WebUI
- *   DEFAULT   - standard effect pack, normal WebUI
- *   ADVANCED  - complete general effects, advanced WebUI, fast solar
+ * INTENDED BUILD CONFIGURATION - keep the PlatformIO INI selections explicit.
  *
- * Optional capabilities (independent of profile):
- *   2D, SOUND_REACTIVE, PARTICLES, SOLAR_FAST, SOLAR_ACCURATE.
+ *   1. Select the hardware base environment (ESP32, ESP32-S3, etc.).
+ *   2. Select exactly one lighting profile for a new lighting environment.
+ *      BASIC     - minimal effect pack, minimal WebUI
+ *      DEFAULT   - standard effect pack, normal WebUI
+ *      ADVANCED  - complete general effects, advanced WebUI, fast solar
+ *   3. Add only the optional capabilities required by the device.
+ *      2D, SOUND_REACTIVE, PARTICLES, SOLAR_FAST, SOLAR_ACCURATE, INSTALLATION.
+ *      ADVANCED defaults to fast solar unless accurate solar is selected.
+ *   4. Leave diagnostics disabled, or explicitly enable REALTIME or INSTRUMENTED.
+ *      REALTIME     - low-overhead runtime performance measurements.
+ *      INSTRUMENTED - detailed bench measurements; includes REALTIME.
+ *      No lighting profile implicitly enables diagnostics.
  *
- * Order: profile selection -> defaults -> optional capabilities -> dependency
- * expansion -> validation. Core server policy is resolved before the core
- * defaults header expands it. No lighting defaults for unrelated firmware.
+ * Release, Development and Debug are descriptive build categories only.
+ * Do not introduce another firmware profile or build-mode abstraction for them.
+ * The hardware base, lighting profile and explicit options above are sufficient.
+ * A deployed device may use ADVANCED + REALTIME; a testbed may use BASIC +
+ * INSTRUMENTED. Effect availability and diagnostic overhead are independent.
+ *
+ * WebUI and core webserver defaults follow the profile, with explicit overrides
+ * when required (e.g. headless devices). Device-specific features remain explicit.
+ * Introduce automatic dependencies only where technically required.
+ *
+ * Resolution order: profile selection -> defaults -> optional capabilities ->
+ * dependency expansion -> validation. Core server policy is resolved before
+ * the core defaults header expands it. No lighting defaults for unrelated firmware.
  */
 
+// 1. Lighting profile (choose one)
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BASIC
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__ADVANCED
 
+// 2. Optional lighting capabilities (select as required)
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__2D
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__SOUND_REACTIVE
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__PARTICLES
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__SOLAR_FAST
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__SOLAR_ACCURATE
 // #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__INSTALLATION
+
+// 3. Optional diagnostics (neither by default)
 // #define ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
 // #define ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
 
