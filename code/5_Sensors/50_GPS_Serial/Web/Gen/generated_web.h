@@ -1,6 +1,6 @@
 /*
  * AUTO-GENERATED FILE
- *   Generator: tools/cdata_submodules.js
+ *   Generator: build_scripts/webpages/cdata_submodules.js
  *
  * Source:
  *   code/5_Sensors/50_GPS_Serial/Web/Src

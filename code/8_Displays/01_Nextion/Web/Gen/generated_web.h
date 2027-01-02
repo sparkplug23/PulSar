@@ -1,6 +1,6 @@
 /*
  * AUTO-GENERATED FILE
- *   Generator: tools/cdata_submodules.js
+ *   Generator: build_scripts/webpages/cdata_submodules.js
  *
  * Source:
  *   code/8_Displays/01_Nextion/Web/Src
