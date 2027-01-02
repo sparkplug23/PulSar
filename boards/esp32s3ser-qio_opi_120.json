@@ -12,7 +12,7 @@
     "mcu": "esp32s3",
     "variant": "esp32s3",
     "extra_flags": "-DARDUINO_TASMOTA -DBOARD_HAS_PSRAM -DESP32_4M -DESP32S3",
-    "partitions": "partitions/esp32_partition_app2880k_fs320k.csv"
+    "partitions": "build_partitions/esp32_partition_app2880k_fs320k.csv"
   },
   "connectivity": [
     "wifi",

@@ -16,7 +16,7 @@
     ],
     "mcu": "esp32s3",
     "variant": "esp32s3",
-    "partitions": "partitions/esp32_partition_app2880k_fs320k.csv"
+    "partitions": "build_partitions/esp32_partition_app2880k_fs320k.csv"
   },
   "connectivity": [
     "wifi",

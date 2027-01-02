@@ -12,7 +12,7 @@ Note: The documentation on this project is currently sparse and not maintained a
 - `build_ini/`: shared chipset settings and device environments.
 - `build_env_groups/`: compile-selection groups.
 - `build_scripts/`: PlatformIO automation and optional upload/build utilities.
-- `boards/`, `partitions/`, `ldscripts/`: maintained hardware and flash definitions.
+- `boards/`, `build_partitions/`, `build_ldscripts/`: maintained hardware and flash definitions.
 - `code/`, `lib/`: firmware source and active libraries.
 - `tools/`: standalone development utilities, cdata generators and display tools.
 - `notes/`: documentation, ideas, board references, preset and mapping examples.
