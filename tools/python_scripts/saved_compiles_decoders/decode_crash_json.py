@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
-# saved_compiles/decode_crash_json.py
+# tools/python_scripts/saved_compiles_decoders/decode_crash_json.py
 #
 # Decode PulSar crash_report.json using addr2line + firmware.elf.
 # Unified format (ONLY):
@@ -31,15 +31,15 @@ from typing import Any, Dict, List, Optional, Tuple
 # -------------------------
 
 def _find_project_root(start: Path) -> Path:
-    """Walk up until we find a folder containing 'saved_compiles'."""
+    """Walk up until we find a folder containing platformio.ini and build_ini."""
     p = start.resolve()
     for _ in range(12):
-        if (p / "saved_compiles").is_dir():
+        if (p / "platformio.ini").is_file() and (p / "build_ini").is_dir():
             return p
         if p.parent == p:
             break
         p = p.parent
-    raise FileNotFoundError("Could not locate project root (folder containing 'saved_compiles').")
+    raise FileNotFoundError("Could not locate project root (folder containing platformio.ini and build_ini).")
 
 
 def _load_json(path: Path) -> Dict[str, Any]:
@@ -215,7 +215,7 @@ def main() -> int:
 
 
 
-    ap.add_argument("--project-root", default=None, help="PulSar project root (folder containing saved_compiles)")
+    ap.add_argument("--project-root", default=None, help="PulSar project root (folder containing platformio.ini and build_ini)")
     ap.add_argument("--report", default=None, help="crash_report.json path (overrides env default)")
     ap.add_argument("--elf", default=None, help="firmware.elf path (overrides env default)")
     ap.add_argument("--addr2line", default=None, help="full path to xtensa-esp32-elf-addr2line.exe")

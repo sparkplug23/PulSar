@@ -51,7 +51,7 @@ Backtrace:0x40083f7d:0x3ffb25800x4008e3c1:0x3ffb25a0 0x40094315:0x3ffb25c0 0x401
 # ============================================================
 
 ENV_NAME = "tb_motion_audio"   # <<< change if needed
-PROJECT_ROOT = None                   # None = auto-detect folder containing saved_compiles
+PROJECT_ROOT = None                   # None = auto-detect folder containing platformio.ini and build_ini
 
 DEDUPE_CONSECUTIVE_ONLY = True
 INCLUDE_PC_REGISTER_IN_DECODE = True
@@ -65,7 +65,7 @@ def _find_project_root(start: Path) -> Path:
     p = start.resolve()
 
     for _ in range(14):
-        if (p / "saved_compiles").is_dir():
+        if (p / "platformio.ini").is_file() and (p / "build_ini").is_dir():
             return p
 
         if p.parent == p:

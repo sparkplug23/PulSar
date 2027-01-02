@@ -6,6 +6,19 @@ Firmware for _ESP8266_ and _ESP32_ equiped devices for integration with smart ho
 
 Note: The documentation on this project is currently sparse and not maintained as significant changes are ongoing to the firmware. Credit to the developers who have inspired and contributed to this code will be added when documentation is added.
 
+## Repository layout
+
+- `platformio.ini`: project entry point; `zplatformio_override.ini`: local build selection.
+- `build_ini/`: shared chipset settings and device environments.
+- `build_env_groups/`: compile-selection groups.
+- `build_scripts/`: PlatformIO automation and optional upload/build utilities.
+- `boards/`, `partitions/`, `ldscripts/`: maintained hardware and flash definitions.
+- `code/`, `lib/`: firmware source and active libraries.
+- `tools/`: standalone development utilities, cdata generators and display tools.
+- `notes/`: documentation, ideas, board references, preset and mapping examples.
+
+Install the web generator dependencies with `npm ci` from the project root, if needed, and regenerate webpages with `npm run build:webpages`. The PlatformIO hook can also bootstrap missing dependencies automatically. The generated `node_modules/`, `build_output/`, `saved_compiles/` and `backup_compiles/` folders are local-only; retain matching ELF files for decoding crashes.
+
 # Overview
 
 The project has a layout with related code being grouped into classes, also reffered to as "modules", since each class performs a specialised task. The modules are further grouped by the type of task they perform (e.g., Networking, Sensors) and placed into their own folders [Figure 1].

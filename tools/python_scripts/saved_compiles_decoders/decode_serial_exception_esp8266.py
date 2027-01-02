@@ -158,7 +158,7 @@ sp: 3ffffb70 end: 3fffffc0 offset: 0190
 # ============================================================
 
 ENV_NAME = "valid__esp8266__minimal__nodemcu_withfs1m"   # PlatformIO environment name
-PROJECT_ROOT = None                           # None = auto-detect folder containing saved_compiles
+PROJECT_ROOT = None                           # None = auto-detect folder containing platformio.ini and build_ini
 
 DEDUPE_CONSECUTIVE_ONLY = False
 INCLUDE_EPC_REGISTERS_IN_DECODE = True
@@ -181,7 +181,7 @@ def _find_project_root(start: Path) -> Path:
     p = start.resolve()
 
     for _ in range(14):
-        if (p / "saved_compiles").is_dir():
+        if (p / "platformio.ini").is_file() and (p / "build_ini").is_dir():
             return p
 
         if p.parent == p:

@@ -3,8 +3,7 @@
 .fuse_hidden*
 
 ## HIDE PERSONAL PASSWORDS -  holds directory of json encoded messages container passwords
-private  
-
+/private/
 ## Project files ######
 .pioenvs
 .piolibdeps
@@ -22,8 +21,8 @@ code/0_ConfigUser/G0_mFirmwareCustom_Secret.h
 # Ignore local folders prefixed with gitignore_
 gitignore_*/
 
-saved_compiles/**/*.elf
-backup_compiles/**/*.elf
+/saved_compiles/
+/backup_compiles/
 # Generated webpage headers
 /code/3_Network/21_WebServer/Webpages/Generated/
 /code/6_Lights/03_Animator/webpages_generated/
@@ -42,7 +41,7 @@ backup_compiles/**/*.elf
 *.bak
 
 
-build_output/
+/build_output/
 *.bin
 *.gz
 
@@ -51,6 +50,18 @@ build_output/
 
 
 # Generated firmware build-matrix reports
-/tools/python_scripts/firmware_build_matrix/build_reports/code/3_Network/21_WebServer/Webpages/Generated/
 # Local backup and generated folders
 gitignore*/
+
+# Reproducible dependency installs and interpreter caches
+/node_modules/
+__pycache__/
+*.py[cod]
+
+# Generated root-level reports and local mapping outputs
+/boards_list.txt
+/pio_boards.txt
+/build_verbose.txt
+/out.txt
+/ledmap*.json
+/partitions_inspect.bin

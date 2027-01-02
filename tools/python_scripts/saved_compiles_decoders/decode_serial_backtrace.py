@@ -36,7 +36,7 @@ f0 0x401a6361:0x3ffb2610 0x4011eb93:0x3ffb2630 0x400dbc67:0x3ffb2670 0x400dbe4d:
 # ============================================================
 
 ENV_NAME = "tb_cm_lgt__esp32_coneH_1D"   # <<< change if needed
-PROJECT_ROOT = None  # None = auto-detect (folder containing saved_compiles)
+PROJECT_ROOT = None  # None = auto-detect (folder containing platformio.ini and build_ini)
 
 
 # ============================================================
@@ -46,12 +46,12 @@ PROJECT_ROOT = None  # None = auto-detect (folder containing saved_compiles)
 def _find_project_root(start: Path) -> Path:
     p = start.resolve()
     for _ in range(12):
-        if (p / "saved_compiles").is_dir():
+        if (p / "platformio.ini").is_file() and (p / "build_ini").is_dir():
             return p
         if p.parent == p:
             break
         p = p.parent
-    raise FileNotFoundError("Could not locate project root (folder containing 'saved_compiles').")
+    raise FileNotFoundError("Could not locate project root (folder containing platformio.ini and build_ini).")
 
 
 def _extract_pcs(text: str) -> List[int]:
