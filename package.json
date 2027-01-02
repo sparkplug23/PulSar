@@ -1,7 +1,7 @@
 {
-  "name": "wled",
+  "name": "pulsar-web-tools",
   "version": "0.14.0-b3",
-  "description": "Tools for WLED project",
+  "description": "Webpage build tools for PulSar firmware",
   "main": "tools/cdata_webserver.js",
   "directories": {
     "lib": "lib",
@@ -17,14 +17,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Aircoookie/WLED.git"
+    "url": "git+https://github.com/sparkplug23/PulSar.git"
   },
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/Aircoookie/WLED/issues"
+    "url": "https://github.com/sparkplug23/PulSar/issues"
   },
-  "homepage": "https://github.com/Aircoookie/WLED#readme",
+  "homepage": "https://github.com/sparkplug23/PulSar#readme",
   "dependencies": {
     "clean-css": "^4.2.3",
     "html-minifier-terser": "^5.1.1",
