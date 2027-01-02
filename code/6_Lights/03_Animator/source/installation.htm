@@ -27,7 +27,7 @@
 </main>
 <script>
 const base='/lights/installation', $=id=>document.getElementById(id);
-const names=['Identify buses','Red','Green','Blue','White','Rainbow','Pixel sweep','Group 5','Group 10','Group 25','Group 50','Group 100','Group 250','Candles','First / last pixel','Alternating outputs'];
+const names=['Identify buses','Red','Green','Blue','White','Rainbow','Pixel sweep','Group 5','Group 10','Group 25','Group 50','Group 100','Group 250','Candles','Alternating outputs'];
 let inventory=[],signature='',busy=false,active=false,pending=false,connected=false,submitting=false,errorMessage='';
 names.forEach((name,i)=>{const label=document.createElement('label');label.className='check';const input=document.createElement('input');input.type='checkbox';input.dataset.test=i;input.checked=[0,5,6,10].includes(i);label.append(input,document.createTextNode(name));$('tests').append(label)});
 const all=(selector,state)=>document.querySelectorAll(selector).forEach(x=>{if(!x.disabled)x.checked=state});

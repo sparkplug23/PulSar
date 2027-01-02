@@ -343,7 +343,7 @@ bool mAnimatorLight::Installation_Service() {
     bus->setBrightness(effectiveBrightness);
     for (uint16_t j = 0; j < actual; ++j) {
       const uint16_t index = bus->isReversed() ? actual - 1 - j : j;
-      uint32_t c = selected ? colour(currentTest, i, j, len, now-stepStarted, duration) : 0;
+      uint32_t c = selected ? colour(currentTest, i, uint8_t(count), j, len, now-stepStarted, duration) : 0;
       if (c && currentTest == INSTALL_TEST_WHITE && bus->hasWhite()) c = RGBW32(0,0,0,255);
       bus->setPixelColor(index, scale(c, running.opacity[i]));
     }
