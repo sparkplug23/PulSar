@@ -21,8 +21,6 @@ code/0_ConfigUser/G0_mFirmwareCustom_Secret.h
 # Ignore local folders prefixed with gitignore_
 gitignore_*/
 
-/saved_compiles/
-/backup_compiles/
 # Generated webpage headers
 /code/3_Network/21_WebServer/Webpages/Generated/
 /code/6_Lights/03_Animator/webpages_generated/
@@ -30,8 +28,6 @@ gitignore_*/
 # Generated build metadata
 **/build_meta.json
 
-# Build matrix reports
-/tools/python_scripts/firmware_build_matrix/build_reports/
 
 ## Visual Studio Code specific ######
 .vscode
@@ -41,7 +37,6 @@ gitignore_*/
 *.bak
 
 
-/build_output/
 *.bin
 *.gz
 
@@ -65,3 +60,10 @@ __pycache__/
 /out.txt
 /ledmap*.json
 /partitions_inspect.bin
+
+# Generated artifacts; historical local directories remain ignored during manual relocation.
+/output/
+/build_output/
+/saved_compiles/
+/backup_compiles/
+/lighting_library/designer/workspace/

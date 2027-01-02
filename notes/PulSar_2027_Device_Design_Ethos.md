@@ -36,7 +36,7 @@ These classifications describe the *purpose of a build*, not its MCU, room, hard
 
 ## Build and change discipline
 
-- Keep all PlatformIO hooks in `build_scripts/`, board definitions in `boards/`, flash layouts in `build_partitions/` and linker scripts in `build_ldscripts/`. Standalone development tools belong in `tools/`; hardware notes and mapping examples belong in `notes/`. Do not commit local outputs or installed Node dependencies. Keep historical code in Git history instead of duplicate inactive folders.
+- Keep all PlatformIO hooks in `build_scripts/`, board definitions in `boards/`, flash layouts in `build_partitions/` and linker scripts in `build_ldscripts/`. Manually run development utilities belong in `development_tools/`, organised by purpose. Cdata generators belong in `build_scripts/webpages/`. Reusable lighting device collections, designer libraries and pixel maps belong in `lighting_library/`; human-readable design notes belong in `notes/`. Generated artifacts belong exclusively in local `output/` (firmware, backups, reports, captures and generated results). Do not commit local outputs or installed Node dependencies. Keep historical code in Git history instead of duplicate inactive folders.
 - Update `platformio.ini` includes and `build_env_groups/build_all.ini` whenever environments are added, moved, renamed or removed. Update any relevant local build selectors and deployment scripts as well.
 - Keep build groups suitable for compilation. Never use an entire compile inventory as a bulk upload group.
 - Compile the affected environments and relevant shared-module validation builds. Report unverified builds explicitly; successful compilation is not proof of correct physical behaviour.

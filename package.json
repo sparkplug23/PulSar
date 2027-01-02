@@ -2,16 +2,16 @@
   "name": "pulsar-web-tools",
   "version": "0.14.0-b3",
   "description": "Webpage build tools for PulSar firmware",
-  "main": "tools/cdata_webserver.js",
+  "main": "build_scripts/webpages/cdata_webserver.js",
   "directories": {
     "lib": "lib",
     "test": "test"
   },
   "scripts": {
-    "build:webserver": "node tools/cdata_webserver.js",
-    "build:submodules": "node tools/cdata_submodules.js",
-    "build:lights": "node tools/cdata_lights.js",
-    "build:installation": "node tools/cdata_lights.js --installation-only",
+    "build:webserver": "node build_scripts/webpages/cdata_webserver.js",
+    "build:submodules": "node build_scripts/webpages/cdata_submodules.js",
+    "build:lights": "node build_scripts/webpages/cdata_lights.js",
+    "build:installation": "node build_scripts/webpages/cdata_lights.js --installation-only",
     "build:webpages": "npm run build:webserver && npm run build:submodules && npm run build:lights",
     "build": "npm run build:webserver"
   },

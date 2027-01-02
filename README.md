@@ -14,10 +14,12 @@ Note: The documentation on this project is currently sparse and not maintained a
 - `build_scripts/`: PlatformIO automation and optional upload/build utilities.
 - `boards/`, `build_partitions/`, `build_ldscripts/`: maintained hardware and flash definitions.
 - `code/`, `lib/`: firmware source and active libraries.
-- `tools/`: standalone development utilities, cdata generators and display tools.
+- `development_tools/`: manually run firmware, lighting, diagnostics, hardware and display utilities.
+- `lighting_library/`: tracked lighting device collections, pixel maps and editable preset/playlist designer libraries.
+- `output/`: ignored generated firmware, backups, reports, captures and other generated artifacts.
 - `notes/`: documentation, ideas, board references, preset and mapping examples.
 
-Install the web generator dependencies with `npm ci` from the project root, if needed, and regenerate webpages with `npm run build:webpages`. The PlatformIO hook can also bootstrap missing dependencies automatically. The generated `node_modules/`, `build_output/`, `saved_compiles/` and `backup_compiles/` folders are local-only; retain matching ELF files for decoding crashes.
+Install the web generator dependencies with `npm ci` from the project root, if needed, and regenerate webpages with `npm run build:webpages`. The PlatformIO hook can also bootstrap missing dependencies automatically. `node_modules/` and `output/` are local-only. Each completed build retains raw firmware, gzip firmware, ELF and metadata in `output/firmware/<environment>/`. Keep matching ELF files and deliberately preserved backups for decoding crashes.
 
 # Overview
 

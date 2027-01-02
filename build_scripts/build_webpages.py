@@ -40,7 +40,7 @@
 #            |
 #            |-- package.json "scripts"."build"
 #            V
-#          node tools/cdata_lights.js
+#          node build_scripts/webpages/cdata_lights.js
 #            |
 #            |-- cdata_lights.js loads manifest:
 #            |     require("./cdata_lights.json") (formerly cdata.json)
@@ -75,9 +75,9 @@
 #            |     build:webpages =
 #            |       build:webserver && build:submodules && build:lights
 #            |
-#            |-- npm run build:webserver   -> node tools/cdata_webserver.js
-#            |-- npm run build:submodules  -> node tools/cdata_submodules.js
-#            |-- npm run build:lights      -> node tools/cdata_lights.js
+#            |-- npm run build:webserver   -> node build_scripts/webpages/cdata_webserver.js
+#            |-- npm run build:submodules  -> node build_scripts/webpages/cdata_submodules.js
+#            |-- npm run build:lights      -> node build_scripts/webpages/cdata_lights.js
 #                   |
 #                   |-- Each cdata_*.js either:
 #                   |     (a) loads a manifest cdata_*.json (manual control), or
@@ -105,9 +105,9 @@
 # REQUIRED npm scripts (package.json)
 # -----------------------------------------------------------------------------
 # Expected scripts:
-#   "build:webserver":  "node tools/cdata_webserver.js"
-#   "build:submodules": "node tools/cdata_submodules.js"
-#   "build:lights":     "node tools/cdata_lights.js"
+#   "build:webserver":  "node build_scripts/webpages/cdata_webserver.js"
+#   "build:submodules": "node build_scripts/webpages/cdata_submodules.js"
+#   "build:lights":     "node build_scripts/webpages/cdata_lights.js"
 #   "build:webpages":   "npm run build:webserver && npm run build:submodules && npm run build:lights"
 #
 # -----------------------------------------------------------------------------

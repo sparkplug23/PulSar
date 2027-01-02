@@ -1,5 +1,5 @@
 # build_scripts/post_copy_artifacts.py
-# Copies build artifacts into: <project>/saved_compiles/<env_name>/
+# Copies build artifacts into: <project>/output/firmware/<env_name>/
 #
 # Date Modified: 16Sep26
 
@@ -7,6 +7,7 @@ Import("env")
 
 import os
 import shutil
+import gzip
 import json
 import subprocess
 import time
@@ -91,7 +92,7 @@ def after_build(source, target, env):
         env_name = env.subst("$PIOENV")
         progname = env.subst("$PROGNAME")
 
-        out_dir = os.path.join(project_dir, "saved_compiles", env_name)
+        out_dir = os.path.join(project_dir, "output", "firmware", env_name)
         _safe_mkdir(out_dir)
 
         log("------------------------------------------------------------")
@@ -111,28 +112,49 @@ def after_build(source, target, env):
         bin_src = os.path.join(build_dir, f"{progname}.bin")
         elf_src = os.path.join(build_dir, f"{progname}.elf")
 
-        if _copy_if_exists(bin_src, out_dir):
-            copied.append("firmware.bin")
+        if not os.path.isfile(bin_src) or not os.path.isfile(elf_src):
+            log("Waiting for the matching firmware binary and ELF.")
+            return
 
-        if _copy_if_exists(elf_src, out_dir):
-            copied.append("firmware.elf")
+        # The ESP8266 OTA hook may have compressed the upload target in-place.
+        # Always keep a raw firmware.bin and exactly one matching gzip artifact.
+        raw_dst = os.path.join(out_dir, "firmware.bin")
+        gzip_dst = os.path.join(out_dir, "firmware.bin.gz")
+        with open(bin_src, "rb") as source_file:
+            compressed = source_file.read(2) == b"\x1f\x8b"
+        if compressed:
+            with gzip.open(bin_src, "rb") as source_file, open(raw_dst, "wb") as target_file:
+                shutil.copyfileobj(source_file, target_file)
+            if not _copy_file(bin_src, gzip_dst):
+                raise RuntimeError("Failed to retain compressed OTA firmware")
+        else:
+            if not _copy_file(bin_src, raw_dst):
+                raise RuntimeError("Failed to retain raw firmware")
+            with open(raw_dst, "rb") as source_file, gzip.open(gzip_dst, "wb", compresslevel=9) as target_file:
+                shutil.copyfileobj(source_file, target_file)
+        copied.extend(["firmware.bin", "firmware.bin.gz"])
+
+        if not _copy_file(elf_src, os.path.join(out_dir, "firmware.elf")):
+            raise RuntimeError("Failed to retain matching ELF")
+        copied.append("firmware.elf")
 
         map_candidates = [
             os.path.join(build_dir, f"{progname}.map"),
             os.path.join(build_dir, "firmware.map"),
             os.path.join(project_dir, "firmware.map"),
-            os.path.join(project_dir, "build_output", "map", f"{env_name}.map"),
         ]
 
         map_dst = os.path.join(out_dir, "firmware.map")
 
         if _copy_first_existing(map_candidates, map_dst):
             copied.append("firmware.map")
+            root_map = os.path.join(project_dir, "firmware.map")
+            if os.path.isfile(root_map):
+                os.remove(root_map)
 
         inspect_map_candidates = [
             os.path.join(build_dir, "firmware_inspect.map"),
             os.path.join(project_dir, "firmware_inspect.map"),
-            os.path.join(project_dir, "build_output", "map", f"{env_name}_inspect.map"),
         ]
 
         inspect_map_dst = os.path.join(out_dir, "firmware_inspect.map")
@@ -189,13 +211,10 @@ def after_build(source, target, env):
         raise
 
 
-elf_tgt = env.subst("$BUILD_DIR/${PROGNAME}.elf")
 bin_tgt = env.subst("$BUILD_DIR/${PROGNAME}.bin")
 
-env.AddPostAction(elf_tgt, after_build)
 env.AddPostAction(bin_tgt, after_build)
 env.AddPostAction("upload", after_build)
 
-log(f"HOOKS : {elf_tgt}")
 log(f"HOOKS : {bin_tgt}")
 log("HOOKS : upload")
