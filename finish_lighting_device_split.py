@@ -19,7 +19,7 @@ HDR = "code/0_ConfigUser/Secret/01_DevelopingByTypes/FirmwareGroup_LightingEffec
 SORT = "code/0_ConfigUser/Secret/01_DevelopingByTypes/SORT_FirmwareGroup_LightingEffects.h"
 NEW = "code/0_ConfigUser/Secret/01_DevelopingByTypes/FirmwareGroup_LightingMapping.h"
 TEMPLATE = "code/0_ConfigUser/Secret/06_TemplateBuilds_From_INI/TemplateBase__Lighting.h"
-INI = "platformio27__testbeds__lighting.ini"
+INI = "build_ini/platformio27__testbeds__lighting.ini"
 OLDINI = "platformio_lgt.ini"
 
 def remove_device(text, name):

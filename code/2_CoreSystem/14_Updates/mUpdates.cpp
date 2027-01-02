@@ -8,15 +8,8 @@
 #ifdef USE_MODULE_CORE_UPDATES
 
 #if defined(ESP32)
-  #include <Update.h>
-#elif defined(ESP8266)
-  #include <Updater.h>
-#endif
-
-#if defined(ESP32)
   #include <WiFi.h>
   #include <WiFiClient.h>
-  #include <WebServer.h>
   #include <ESPmDNS.h>
   #include <WiFiUdp.h>
   #include <Update.h>
@@ -25,9 +18,18 @@
   #include <ESP8266WiFi.h>
   #include <ESP8266mDNS.h>
   #include <WiFiUdp.h>
-  #include <ESP8266WebServer.h>
   #include <Updater.h>
   #include <ArduinoOTA.h>
+#endif
+
+// Only standalone recovery uses the synchronous server. Normal web builds
+// use ESPAsyncWebServer and must not import the competing HTTP method enum.
+#if defined(USE_MODULE_UPDATES__WEBPAGE_RECOVERY) && !defined(USE_MODULE_NETWORK_WEBSERVER)
+  #if defined(ESP32)
+    #include <WebServer.h>
+  #elif defined(ESP8266)
+    #include <ESP8266WebServer.h>
+  #endif
 #endif
 
 static void OTA_WiFiQuickConnect_Save(void)
