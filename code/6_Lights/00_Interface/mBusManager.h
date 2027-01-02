@@ -131,11 +131,26 @@ make_unique(Args&&... args)
 #endif
 
 // Maximum number of pins per output. 5 for RGBCCT analog LEDs.
-// #ifdef USE_MODULE_LIGHTS_HUB75
-// #define BUSCONFIG_MAX_PINS 14
-// #else
+#ifdef USE_MODULE_LIGHTS_HUB75
+#define BUSCONFIG_MAX_PINS 14
+#else
 #define BUSCONFIG_MAX_PINS 5
-// #endif
+#endif
+
+#ifdef USE_MODULE_LIGHTS_HUB75
+struct Hub75Geometry {
+  uint8_t width = 128;
+  uint8_t height = 64;
+  uint8_t chainLength = 1;
+  uint8_t rows = 1;
+  uint8_t cols = 1;
+  bool valid() const {
+    return width >= 16 && width <= 128 && height >= 16 && height <= 64 &&
+           chainLength >= 1 && chainLength <= 4 && rows >= 1 && cols >= 1 &&
+           unsigned(rows) * cols == chainLength;
+  }
+};
+#endif
 
 #ifdef ESP8266
 #define WLED_MAX_COLOR_ORDER_MAPPINGS 5
@@ -252,6 +267,9 @@ class Bus {
     virtual void     setColorOrder(uint8_t co)                 {}
     virtual uint32_t getPixelColor(uint32_t pix) const         { return 0; }
     virtual uint8_t  getPins(uint8_t* pinArray = nullptr) const { return 0; }
+#ifdef USE_MODULE_LIGHTS_HUB75
+    virtual bool getHub75Geometry(Hub75Geometry& geometry) const { return false; }
+#endif
     virtual uint16_t getLength() const                         { return isOk() ? _len : 0; }
     virtual uint8_t  getColorOrder() const                     { return COL_ORDER_RGB; }
     virtual uint8_t  skippedLeds() const                       { return 0; }
@@ -265,6 +283,7 @@ class Bus {
     virtual size_t   getBusSize() const                         { return sizeof(Bus); } // currently unused
     virtual const String getCustomText() const                  { return String(); }
 
+    inline  uint8_t  getBrightness() const { return _bri; }
     inline  bool     hasRGB() const                            { return _hasRgb; }
     inline  bool     hasWhite() const                          { return _hasWhite; }
     inline  bool     hasCCT() const                            { return _hasCCT; }
@@ -289,7 +308,7 @@ class Bus {
     inline  bool     containsPixel(uint16_t pix) const         { return pix >= _start && pix < _start + _len; }
 
     static inline std::vector<LEDType> getLEDTypes()           { return {{BUSTYPE_NONE, "", PSTR("None")}}; } // not used. just for reference for derived classes
-    static constexpr size_t getNumberOfPins(uint8_t type) { return isVirtual(type) ? 4 : isPWM(type) ? numPWMPins(type) : isHub75(type) ? 5 : is2Pin(type) + 1; }
+    static constexpr size_t getNumberOfPins(uint8_t type) { return isVirtual(type) ? 4 : isPWM(type) ? numPWMPins(type) : isHub75(type) ? 14 : is2Pin(type) + 1; }
     static constexpr uint8_t getNumberOfChannels(uint8_t type) { return hasWhite(type) + 3*hasRGB(type) + hasCCT(type); }
     static constexpr bool hasRGB(uint8_t type) {
       return !((type >= BUSTYPE_WS2812_1CH && type <= BUSTYPE_WS2812_WWA) || type == BUSTYPE_ANALOG_1CH || type == BUSTYPE_ANALOG_2CH || type == BUSTYPE_ONOFF);
@@ -385,7 +404,10 @@ struct BusConfig
   uint8_t skipAmount;
   bool refreshReq;
   uint8_t autoWhite;  
-  uint8_t pins[BUSCONFIG_MAX_PINS] = {LEDPIN, 255, 255, 255, 255};
+  uint8_t pins[BUSCONFIG_MAX_PINS];
+#ifdef USE_MODULE_LIGHTS_HUB75
+  Hub75Geometry hub75;
+#endif
   uint16_t frequency;
   bool doubleBuffer;
   uint8_t milliAmpsPerLed;
@@ -412,7 +434,8 @@ struct BusConfig
   {
     refreshReq = (bool) GET_BIT(busType,7);
     type = busType & 0x7F;  // bit 7 may be/is hacked to include refresh info (1=refresh in off state, 0=no refresh)
-    size_t nPins = Bus::getNumberOfPins(type);
+    memset(pins, 255, sizeof(pins));
+    size_t nPins = std::min<size_t>(Bus::getNumberOfPins(type), BUSCONFIG_MAX_PINS);
     for (size_t i = 0; i < nPins; i++) pins[i] = ppins[i];
 
     DEBUGBUS_PRINTF_P(PSTR("Bus: Config (%d-%d, type:%d, CO:%d, rev:%d, skip:%d, AW:%d kHz:%d, mA:%d/%d, driver:%s)\n"),
@@ -622,7 +645,7 @@ class BusPlaceholder : public Bus {
     BusPlaceholder(const BusConfig &bc);
 
     // Actual calls are stubbed out
-    void setPixelColor(unsigned pix, uint32_t c) override {};
+    void setPixelColor(uint32_t pix, uint32_t c) override {};
     void show() override {};
 
     // Accessors
@@ -635,13 +658,19 @@ class BusPlaceholder : public Bus {
     uint8_t  getDriverType() const override  { return _driverType; }
     const String getCustomText() const override { return _text; }
     bool     isPlaceholder() const override  { return true; }
+#ifdef USE_MODULE_LIGHTS_HUB75
+    bool getHub75Geometry(Hub75Geometry& geometry) const override { if (!Bus::isHub75(_type)) return false; geometry = _hub75; return true; }
+#endif
 
     size_t   getBusSize() const override   { return sizeof(BusPlaceholder); }
 
   private:
     uint8_t _colorOrder;
     uint8_t _skipAmount;
-    uint8_t _pins[5];
+    uint8_t _pins[BUSCONFIG_MAX_PINS];
+#ifdef USE_MODULE_LIGHTS_HUB75
+    Hub75Geometry _hub75;
+#endif
     uint8_t _driverType;
     uint16_t _frequency;
     uint8_t _milliAmpsPerLed;
@@ -654,11 +683,13 @@ class BusPlaceholder : public Bus {
 class BusHub75Matrix : public Bus {
   public:
     BusHub75Matrix(const BusConfig &bc);
-    [[gnu::hot]] void setPixelColor(unsigned pix, uint32_t c) override;
-    [[gnu::hot]] uint32_t getPixelColor(unsigned pix) const override;
+    [[gnu::hot]] void setPixelColor(uint32_t pix, uint32_t c) override;
+    [[gnu::hot]] uint32_t getPixelColor(uint32_t pix) const override;
     void show() override;
     void setBrightness(uint8_t b) override;
     uint8_t getPins(uint8_t* pinArray = nullptr) const override;
+    uint8_t getColorOrder() const override { return _colorOrder; }
+    bool getHub75Geometry(Hub75Geometry& geometry) const override;
     void deallocatePins();
     void cleanup();
 
@@ -672,6 +703,8 @@ class BusHub75Matrix : public Bus {
     MatrixPanel_I2S_DMA *display = nullptr;
     VirtualMatrixPanel  *virtualDisp = nullptr;
     HUB75_I2S_CFG mxconfig;
+    uint8_t _physicalPins[14] = {};
+    uint8_t _colorOrder = COL_ORDER_RGB;
     unsigned _panelWidth = 0;
     uint8_t _rows = 1; // panels per row
     uint8_t _cols = 1; // panels per column
@@ -739,8 +772,8 @@ namespace BusManager {
   void setRequiredChannels(uint8_t channels);
 
 
-  [[gnu::hot]] void     setPixelColor(unsigned pix, uint32_t c);
-  [[gnu::hot]] uint32_t getPixelColor(unsigned pix);
+  [[gnu::hot]] void     setPixelColor(uint32_t pix, uint32_t c);
+  [[gnu::hot]] uint32_t getPixelColor(uint32_t pix);
   void        show();
   bool        canAllShow();
   inline void setStatusPixel(uint32_t c) { for (auto &bus : busses) bus->setStatusPixel(c);}

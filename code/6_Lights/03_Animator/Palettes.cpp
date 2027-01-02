@@ -732,7 +732,7 @@ if ((pid >= mPalette::PALETTELIST_DYNAMIC__ELASPEDTIME__CRGBPALETTE16__RANDOMISE
   // ------------------------------------------------------------------
   if (pid == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__SOLID_COLOUR_OF_SKY__ID)
   {
-    #if defined(USE_MODULE_SENSORS_SUN_TRACKING) || defined(USE_MODULE_SENSORS_SUN_TRACKING__BASIC_ESTIMATE)
+    #if defined(USE_MODULE_SENSORS_SUN_TRACKING) || defined(USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE)
       const float elevation = tkr_solar->Get_Elevation();
       const float el_min = tkr_solar->Get_Elevation_Min();
       const float el_max = tkr_solar->Get_Elevation_Max();
@@ -779,7 +779,7 @@ if ((pid >= mPalette::PALETTELIST_DYNAMIC__ELASPEDTIME__CRGBPALETTE16__RANDOMISE
   // ------------------------------------------------------------------
   if (pid == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__GRADIENT_COLOUR_OF_SKY__ID)
   {
-    #if defined(USE_MODULE_SENSORS_SUN_TRACKING) || defined(USE_MODULE_SENSORS_SUN_TRACKING__BASIC_ESTIMATE)
+    #if defined(USE_MODULE_SENSORS_SUN_TRACKING) || defined(USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE)
       const float elevation = tkr_solar->Get_Elevation();
       const float el_min = tkr_solar->Get_Elevation_Min();
       const float el_max = tkr_solar->Get_Elevation_Max();

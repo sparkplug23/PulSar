@@ -628,91 +628,40 @@ uint8_t mAnimatorLight::ConstructJSON_Debug_Palette_Vector(uint8_t json_level, b
 
 
 
-#ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PERFORMANCE
+#ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
 uint8_t mAnimatorLight::ConstructJSON_Debug_Performance(uint8_t json_level, bool json_appending)
 {
-  
-  #ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PERFORMANCE_FAST_MQTT_UPDATE
-  telemetry_debug__performance.tRateSecs = 1; // Force update to 1 second
+  JBI->Start();
+  JBI->Add("targetFPS", getTargetFps());
+  JBI->Add("FPS", getFpsFloat());
+  JBI->Add("Effects_us", diagnostics.effects_us);
+  JBI->Add("Service_us", diagnostics.service_us);
+  JBI->Add("Compose_us", diagnostics.compose_us);
+  JBI->Add("BusWrite_us", diagnostics.bus_write_us);
+  JBI->Add("BusSubmit_us", diagnostics.bus_submit_us);
+  JBI->Add("Services", diagnostics.services);
+  JBI->Add("Shows", diagnostics.shows);
+  JBI->Add("ServiceOverruns", diagnostics.service_overruns);
+
+  JBI->Array_Start_P("dataSize");
+  for (const Segment &seg : segments) { JBI->Add(seg.dataSize()); }
+  JBI->Array_End();
+  JBI->Array_Start_P("seglen");
+  for (const Segment &seg : segments) { JBI->Add(seg.virtualLength()); }
+  JBI->Array_End();
+
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+    JBI->Array_Start_P("EffectCall_us");
+    for (const Segment &seg : segments) { JBI->Add(seg.diagnostic_effect_us); }
+    JBI->Array_End();
+    JBI->Array_Start_P("OutgoingEffectCall_us");
+    for (const Segment &seg : segments) { JBI->Add(seg.diagnostic_outgoing_effect_us); }
+    JBI->Array_End();
   #endif
 
-  JBI->Start();  
-
-    JBI->Add("targetFPS", getTargetFps() );
-    JBI->Add("FPS", getFps());
-    
-    #ifdef ENABLE_DEBUGFEATURE_LIGHTING__PERFORMANCE_METRICS_SAFE_IN_RELEASE_MODE
-
-
-    // Time: Generate Pixels
-    // JBI->Array_Start_P("EffectCall_us");
-    // for (segment &seg : segments){ JBI->Add(seg.performance.effect_build_us); }
-    // JBI->Array_End();
-    JBI->Array_Start_P("EffectCall_ms");
-    for (segment &seg : segments){ JBI->Add(seg.performance.effect_build_us/1000); }
-    JBI->Array_End();
-
-
-    // Time: Bus Writing Single
-    JBI->Array_Start_P("BusWrite_us");
-    for (segment &seg : segments){ JBI->Add(seg.performance.bus_write_single_us); }
-    JBI->Array_End();
-    JBI->Array_Start_P("BusRead_us");
-    for (segment &seg : segments){ JBI->Add(seg.performance.bus_read_single_us); }
-    JBI->Array_End();
-
-    // JBI->Array_Start_P("BusWrite_ms");
-    // for (segment &seg : segments){ JBI->Add(seg.performance.bus_write_us/1000); }
-    // JBI->Array_End();
-    // JBI->Array_Start_P("BusRead_ms");
-    // for (segment &seg : segments){ JBI->Add(seg.performance.bus_read_us/1000); }
-    // JBI->Array_End();
-
-
-    // Time: Bus Writing Complate (From Static Palette Effect)
-    // JBI->Array_Start_P("BusWriteTotal_us");
-    // for (segment &seg : segments){ JBI->Add(seg.performance.bus_write_total_us); }
-    // JBI->Array_End();
-    // JBI->Array_Start_P("BusReadTotal_us");
-    // for (segment &seg : segments){ JBI->Add(seg.performance.bus_read_total_us); }
-    // JBI->Array_End();
-
-    JBI->Array_Start_P("BusWriteTotal_ms");
-    for (segment &seg : segments){ JBI->Add(seg.performance.bus_write_total_us/1000); }
-    JBI->Array_End();
-    JBI->Array_Start_P("BusReadTotal_ms");
-    for (segment &seg : segments){ JBI->Add(seg.performance.bus_read_total_us/1000); }
-    JBI->Array_End();
-    #endif
-
-  
-    #ifdef ENABLE_DEBUGFEATURE_LIGHTING__PERFORMANCE_METRICS_SAFE_IN_RELEASE_MODE    
-    JBI->Array_Start_P("elapsed_last_show");
-    for (segment &seg : segments){ JBI->Add(seg.performance.elapsed_last_show); }
-    JBI->Array_End();
-    JBI->Array_Start_P("millis_last_show");
-    for (segment &seg : segments){ JBI->Add(seg.performance.millis_last_show); }
-    JBI->Array_End();
-    JBI->Array_Start_P("fps");
-    for (segment &seg : segments){ JBI->Add(seg.performance.fps); }
-    JBI->Array_End();
-    #endif 
-
-    // Show allocated data from segments
-    JBI->Array_Start_P("dataSize");
-    for (segment &seg : segments){ JBI->Add(seg.dataSize()); }
-    JBI->Array_End();
-
-    JBI->Array_Start_P("seglen");
-    for (segment &seg : segments){ JBI->Add(seg.virtualLength()); }
-    JBI->Array_End();
-
-
   return JBI->End();
-
 }
-
-#endif // ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PERFORMANCE
+#endif
 
 
 
@@ -879,18 +828,22 @@ void mAnimatorLight::Telemetry_Init()
   #endif // ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PALETTE_VECTOR
 
 
-  #ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PERFORMANCE
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
   ptr                         = &telemetry_debug__performance;
   ptr->tSavedLastSent         = millis();
   ptr->flags.PeriodicEnabled  = true;
   ptr->flags.SendNow          = true;
-  ptr->tRateSecs              = 1; 
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+    ptr->tRateSecs            = 1;
+  #else
+    ptr->tRateSecs            = 5;
+  #endif
   ptr->flags.topic_type             = MQTT_TOPIC_TYPE_TELEPERIOD_ID;
   ptr->flags.json_level             = JSON_LEVEL_DETAILED;
   ptr->key          = PM_MQTT_HANDLER_POSTFIX_TOPIC__DEBUG_PERFORMANCE__CTR;
   ptr->ConstructJSON_function = &mAnimatorLight::ConstructJSON_Debug_Performance;
   telemetry_list.push_back(ptr);
-  #endif // ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PERFORMANCE
+  #endif // ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
 
 } 
   

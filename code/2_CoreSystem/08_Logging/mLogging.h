@@ -336,23 +336,7 @@ do {                                                                         \
 } while(0);
 
 
-// Added indexing, as nested debug points need different saved start points. 
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__TIME_CRITICAL_RECORDING
 
-  #define DEBUG_LIGHTING__START_TIME_RECORDING(X) lighting_time_critical_logging.start_value[X] = micros();
-  #define DEBUG_LIGHTING__SAVE_TIME_RECORDING(X, Y)  Y = micros() - lighting_time_critical_logging.start_value[X];
-
-  #define DEBUG_LIGHTING__START_TIME_RECORDING_TASK(X) tkr_anim->lighting_time_critical_logging.start_value[X] = micros();
-  #define DEBUG_LIGHTING__SAVE_TIME_RECORDING_TASK(X, Y)  tkr_anim->Y = micros() - tkr_anim->lighting_time_critical_logging.start_value[X];
-
-#else
-
-  #define DEBUG_LIGHTING__START_TIME_RECORDING(X) //none
-  #define DEBUG_LIGHTING__SAVE_TIME_RECORDING(X,Y) //none
-  #define DEBUG_LIGHTING__START_TIME_RECORDING_TASK(X) //none
-  #define DEBUG_LIGHTING__SAVE_TIME_RECORDING_TASK(X,Y) //none
-
-#endif // ENABLE_DEBUGFEATURE_LIGHTING__TIME_CRITICAL_RECORDING
 
 
 

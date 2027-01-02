@@ -10,15 +10,8 @@
 #include "1_TaskerManager/mTaskerInterface.h"
 
 
-#ifdef ESP32
-  #include <AsyncTCP.h>
+#ifdef USE_MODULE_NETWORK_WEBSERVER
   #include <ESPAsyncWebServer.h>
-#endif
-#ifdef ESP8266
-  #include <ESPAsyncTCP.h>
-  #ifdef USE_MODULE_NETWORK_WEBSERVER
-  #include <ESPAsyncWebServer.h>
-  #endif
 #endif
 
 extern void SafeMode_StartAndAwaitOTA(uint8_t seconds_to_wait = 0 /*default of zero, is indefinitely */);

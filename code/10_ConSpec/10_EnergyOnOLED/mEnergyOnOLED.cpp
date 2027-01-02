@@ -128,7 +128,7 @@ ALOG_INF(PSTR("SubTask_UpdateOLED"));
 
     DEBUG_LINE_HERE_MILLIS
 
-  tkr_set->Settings.display.mode = EM_DISPLAY_MODE_LOG_STATIC_ID;
+  tkr_iDisp->SetDisplayMode(EM_DISPLAY_MODE_LOG_STATIC_ID);
   char buffer[100] = {0};
   char buffer_f[100] = {0};
   char buffer_n[100] = {0};

@@ -248,5 +248,80 @@
 
 #endif
 
-#endif // _CONFIG_USER_FIRMWARE_CUSTOM_SECRET_ACTIVE_TESTGROUPS_BETA_H
+
+/**
+ * Office four-channel energy socket - maintained physical testbed (2027-01-01).
+ *
+ * Reuses the former office_hvac_desk power daughterboard: four PZEM-004T
+ * meters (addresses 1-4), four 30 A relays and CAT6/RJ45 low-voltage
+ * control/serial connection. The original upper controller board is now
+ * testbed__sensors_nextion2; the replacement ESP32 pinout below preserves the
+ * original power board's signal mapping. Verify it against the new controller.
+ * Intended for PZEM / multi-channel switching research and future Christmas
+ * power controls. Not a four-zone HVAC controller. Relay ratings are component
+ * ratings, not an assertion of the completed assembly's load capacity.
+ */
+#ifdef DEVICE_TESTGROUP__PZEM__OFFICE_4_ENERGY_SOCKET
+  #ifndef DEVICENAME_CTR
+    #define DEVICENAME_CTR "office__4_energy_socket"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+    #define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
+  #endif
+  #ifndef DEVICENAME_ROOMHINT_CTR
+    #define DEVICENAME_ROOMHINT_CTR "Office"
+  #endif
+  #ifndef MQTT_HOST
+    #define MQTT_HOST "192.168.3.70"
+  #endif
+  #define MQTT_PORT 1883
+
+  #define USE_MODULE_DRIVERS_INTERFACE
+  #define USE_MODULE_DRIVERS_RELAY
+  #define USE_MODULE_ENERGY_INTERFACE
+  #define USE_MODULE_ENERGY_PZEM004T_V3
+  #define MAX_ENERGY_SENSORS 4
+  #define MAX_PZEM004T_DEVICES 4
+  #define ENABLE_DEVFEATURE_PZEM004T__AUTOSEARCH
+  #define ENABLE_DEVFEATURE_REDUCE_SUBORDINATE_MQTT_REPORTING_ENERGY
+
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIOC "\":{"
+      "\"13\":\"" D_GPIO_REL1_INV_CTR "\","
+      "\"27\":\"" D_GPIO_REL1_INV_CTR "2\","
+      "\"26\":\"" D_GPIO_REL1_INV_CTR "3\","
+      "\"14\":\"" D_GPIO_REL1_INV_CTR "4\","
+      "\"16\":\"" D_GPIO_PZEM0XX_RX_MODBUS_CTR "\","
+      "\"17\":\"" D_GPIO_PZEM0XX_TX_CTR "\","
+      "\"2\":\"" D_GPIO_LED1_INV_CTR "\""
+    "},"
+    "\"" D_BASE "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
+  #define USE_FUNCTION_TEMPLATE
+  DEFINE_PGM_CTR(FUNCTION_TEMPLATE)
+  "{"
+    "\"" D_ENERGY "\":{\"DeviceCount\":4},"
+    "\"" D_MODULE__ENERGY__PZEM004T__CTR "\":{\"DeviceCount\":4},"
+    "\"" D_DEVICENAME "\":{"
+      "\"" D_MODULE__DRIVERS__RELAY__CTR "\":[\"Socket1\",\"Socket2\",\"Socket3\",\"Socket4\"],"
+      "\"" D_MODULE__ENERGY__INTERFACE__CTR "\":[\"Socket1\",\"Socket2\",\"Socket3\",\"Socket4\"],"
+      "\"" D_MODULE__ENERGY__PZEM004T__CTR "\":[\"Socket1\",\"Socket2\",\"Socket3\",\"Socket4\"]"
+    "},"
+    "\"" D_SENSORADDRESS "\":{"
+      "\"" D_MODULE__ENERGY__INTERFACE__CTR "\":[1,2,3,4]"
+    "},"
+    "\"" D_MODULE__NETWORK__MQTT__CTR "\":{"
+      "\"IfChanged\":10,\"TelePeriod\":60,\"ConfigPeriod\":120,"
+      "\"" D_REALTIME_SLOWDOWN "\":0"
+    "}"
+  "}";
+#endif // DEVICE_TESTGROUP__PZEM__OFFICE_4_ENERGY_SOCKET
+
+#endif // _CONFIG__FIRMWARE_GROUP__PZEM_H
 

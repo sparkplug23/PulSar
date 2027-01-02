@@ -89,8 +89,8 @@
 // #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL0_DEVELOPMENT            // Development and testing only
 // #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME             // Should nearly always be enabled as default/minimal cases
 // #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC        // ie shimmering. Used around house all year
-// #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED     // ie christmas. Seasonal, flashing
-// #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE     // ie all options
+// #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC     // ie christmas. Seasonal, flashing
+// #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE     // ie all options
 // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SEGMENT_CLOCK
 // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_BORDER_WALLPAPERS
 // #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
@@ -133,7 +133,6 @@
 #endif // ENABLE_DEVFEATURE_CREATE_MINIMAL_BUSSES_SINGLE_OUTPUT
 
 
-#define ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Palette wrap behaviour flag (used by *_ModeWrap APIs)
@@ -601,7 +600,7 @@ DEFINE_PGM_CTR(PM_MQTT_HANDLER_POSTFIX_TOPIC__DEBUG_SEGMENTS__CTR)        "debug
 #ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PALETTE_VECTOR
 DEFINE_PGM_CTR(PM_MQTT_HANDLER_POSTFIX_TOPIC__DEBUG_PALETTE_VECTOR__CTR)        "debug/palette_vector";
 #endif 
-#ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PERFORMANCE
+#ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
 DEFINE_PGM_CTR(PM_MQTT_HANDLER_POSTFIX_TOPIC__DEBUG_PERFORMANCE__CTR)        "debug/performance";
 #endif 
 
@@ -626,6 +625,9 @@ DEFINE_PGM_CTR(PM_MQTT_HANDLER_POSTFIX_TOPIC__DEBUG_PERFORMANCE__CTR)        "de
     #include "webpages_generated/html_pxmagic.h"
   #endif
   #include "webpages_generated/html_cpal.h"
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+    #include "webpages_generated/html_installation.h"
+  #endif
 #endif // ENABLE_FEATURE_LIGHTING__WEBUI__CORE
 
 #include "webpages_generated/advanced_playlist.h"
@@ -727,15 +729,18 @@ class mAnimatorLight :
 
 
 
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+    bool Installation_IsActive();
+    bool Installation_Service();
+    void Installation_AddHandlers();
+    #endif
+
     bool doInitBusses = false; // debug
     bool     doSerializeConfig = false; // debug
     int8_t loadLedmap = -1;
     uint8_t currentLedmap = 0;
     uint16_t desired_pixel;
 
-    #ifdef ENABLE_DEBUGFEATURE_LIGHTING__EFFECT_LOOP_TIME_SERIAL
-    uint32_t tSaved_LoopTime = millis();
-    #endif
 
     void Load_Module(bool erase);
     void Save_Module(void);
@@ -1224,6 +1229,7 @@ byte playlistLen = 0;
 int8_t playlistIndex = -1;
 
 uint32_t playlistEntryDur = 0;
+uint32_t playlistEntryStartedMs = 0;
 
 int32_t currentPlaylist = -1;
 
@@ -1328,7 +1334,7 @@ static const uint8_t kPresetMetaParserVersion = 2;
     #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
     void EffectAnim__Stepping_Palette_With_Background();
     #endif
-    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
     void EffectAnim__Twinkle_Out();
     void EffectAnim__Twinkle_Decay();
     void EffectAnim__Twinkle_Glow();
@@ -1354,18 +1360,11 @@ static const uint8_t kPresetMetaParserVersion = 2;
     #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
     void EffectAnim__Twinkle_Palette_Onto_Palette();
     #endif
-    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
-    // Static
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
     void EffectAnim__Palette_Lit_Pattern();
     void EffectAnim__TriSegCol_Lit_Pattern();
     void EffectAnim__Palettes_Interleaved_Lit_Pattern();
     void EffectAnim__Palettes_Interleaved();
-    void EffectAnim__Base_Spots(uint16_t threshold);
-    void EffectAnim__Spots();
-    void EffectAnim__Percent();
-    // One colour changes
-    void EffectAnim__Random_Colour();
-    // Wipe/Sweep/Runners 
     void BaseEffectAnim__Base_Colour_Wipe(bool rev, bool useRandomColors, bool useIterateOverPalette = false);
     void EffectAnim__Colour_Wipe();
     void EffectAnim__Colour_Wipe_Random();
@@ -1373,91 +1372,103 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__Colour_Sweep();
     void EffectAnim__Colour_Sweep_Random();
     void EffectAnim__Colour_Sweep_Palette();
-    void EffectAnim__Dynamic();
     void EffectAnim__TriColour_Wipe();
     void EffectAnim__TriPalette_Wipe();
-    void EffectAnim__Android();
     void EffectAnim__Base_RunningWaves(bool saw, bool dual=false);
     void EffectAnim__Running_Colour();
-    void EffectAnim__Running_Random();
     void EffectAnim__Base_Gradient(bool loading);
     void EffectAnim__Gradient();
     void EffectAnim__Loading();
-    void EffectAnim__Rolling_Balls();
     void EffectAnim__Fairy();
     void EffectAnim__Twinkle_Fairy();
     void EffectAnim__Running_Dual();
-    void EffectAnim__Two_Dots();
-    void EffectAnim__Two_Areas();
     void EffectAnim__Multi_Comet();
-    void EffectAnim__Oscillate();
-    void EffectAnim__BPM();
     void EffectAnim__Juggle();
-    void EffectAnim__Palette();
     void EffectAnim__ColourWaves();
-    void EffectAnim__Lake();
     void EffectAnim__Glitter_Base(uint8_t intensity, uint32_t col = ULTRAWHITE);
     void EffectAnim__Glitter();
     void EffectAnim__Meteor();
-    void EffectAnim__Pride_2015();    
-    CRGB EffectAnim__Pacifica_Base_OneLayer(uint16_t i, CRGBPalette16& p, uint16_t cistart, uint16_t wavescale, uint8_t bri, uint16_t ioff);   
-    void EffectAnim__Pacifica();    
-    void EffectAnim__Sunrise();    
-    void EffectAnim__Sinewave();    
     void EffectAnim__Flow();    
-    void EffectAnim__Base_Phased(uint8_t moder);
-    void EffectAnim__PhasedNoise();    
-    void EffectAnim__Phased();    
     void EffectAnim__Running_Lights();    
     void EffectAnim__Rainbow_Cycle();    
-    // Chase    
     void EffectAnim__Base_Chase(uint32_t color1, uint32_t color2, uint32_t color3, bool do_palette);
     void EffectAnim__Chase_Colour();
-    void EffectAnim__Chase_Random();
     void EffectAnim__Chase_Rainbow();
     void EffectAnim__Base_Chase_Theater(uint32_t color1, uint32_t color2, bool do_palette);
     void EffectAnim__Chase_Theater();
     void EffectAnim__Chase_Theatre_Rainbow();
-    void EffectAnim__Chase_Flash();
-    void EffectAnim__Chase_Flash_Random();
     void EffectAnim__Chase_Rainbow_White();
-    void EffectAnim__Base_Chase_TriColour(uint32_t color1, uint32_t color2);
-    void EffectAnim__Chase_TriColour();
-    // Breathe/Fade/Pulse
     void EffectAnim__Breath();
     void EffectAnim__Fade();
-    void EffectAnim__Fade_TriColour();
-    void EffectAnim__Fade_Spots();
-    // Fireworks
-    void EffectAnim__Fireworks();
-    void EffectAnim__Exploding_Fireworks();
-    void EffectAnim__Fireworks_Starburst();
-    void EffectAnim__Rain();
     void EffectAnim__Tetrix();
     void EffectAnim__Fire_Flicker();
-    void EffectAnim__Exploding_Fireworks_NoLaunch();
-    // Sparkle/Twinkle
     void EffectAnim__Solid_Glitter();
-    void EffectAnim__Popcorn();
-    void EffectAnim__GlowSpots();
-    void EffectAnim__Plasma();
     void EffectAnim__Sparkle();
-    void EffectAnim__Sparkle_Flash();
-    void EffectAnim__Sparkle_Hyper();
     void EffectAnim__Twinkle();
     CRGB EffectAnim__Base_Twinkle_Smooth_One_Twinkle(uint32_t ms, uint8_t salt, bool cat);
     void EffectAnim__Base_Twinkle_Smooth(bool cat);
     void EffectAnim__Twinkle_Colour();
     void EffectAnim__Twinkle_Smooth();
     void EffectAnim__Twinkle_Spark();
+    void EffectAnim__Saw();
+    void EffectAnim__Base_Scan(bool dual);
+    void EffectAnim__Scan();
+    void EffectAnim__Scan_Dual();
+    void EffectAnim__Larson_Scanner();
+    void EffectAnim__Larson_Scanner_Dual();
+    void EffectAnim__Comet();
+    void EffectAnim__Base_Sinelon(bool dual, bool rainbow=false);
+    void EffectAnim__Sinelon();
+    void EffectAnim__Sinelon_Dual();
+    void EffectAnim__Sinelon_Rainbow();
+    #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
+
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE
+    void EffectAnim__Base_Spots(uint16_t threshold);
+    void EffectAnim__Spots();
+    void EffectAnim__Percent();
+    void EffectAnim__Random_Colour();
+    void EffectAnim__Dynamic();
+    void EffectAnim__Android();
+    void EffectAnim__Running_Random();
+    void EffectAnim__Rolling_Balls();
+    void EffectAnim__Two_Dots();
+    void EffectAnim__Two_Areas();
+    void EffectAnim__Oscillate();
+    void EffectAnim__BPM();
+    void EffectAnim__Palette();
+    void EffectAnim__Lake();
+    void EffectAnim__Pride_2015();    
+    CRGB EffectAnim__Pacifica_Base_OneLayer(uint16_t i, CRGBPalette16& p, uint16_t cistart, uint16_t wavescale, uint8_t bri, uint16_t ioff);   
+    void EffectAnim__Pacifica();    
+    void EffectAnim__Sunrise();    
+    void EffectAnim__Sinewave();    
+    void EffectAnim__Base_Phased(uint8_t moder);
+    void EffectAnim__PhasedNoise();    
+    void EffectAnim__Phased();    
+    void EffectAnim__Chase_Random();
+    void EffectAnim__Chase_Flash();
+    void EffectAnim__Chase_Flash_Random();
+    void EffectAnim__Base_Chase_TriColour(uint32_t color1, uint32_t color2);
+    void EffectAnim__Chase_TriColour();
+    void EffectAnim__Fade_TriColour();
+    void EffectAnim__Fade_Spots();
+    void EffectAnim__Fireworks();
+    void EffectAnim__Exploding_Fireworks();
+    void EffectAnim__Fireworks_Starburst();
+    void EffectAnim__Rain();
+    void EffectAnim__Exploding_Fireworks_NoLaunch();
+    void EffectAnim__Popcorn();
+    void EffectAnim__GlowSpots();
+    void EffectAnim__Plasma();
+    void EffectAnim__Sparkle_Flash();
+    void EffectAnim__Sparkle_Hyper();
     void EffectAnim__Twinkle_Rise();
     void EffectAnim__Halloween_Eyes();
-    void EffectAnim__Saw();
     void EffectAnim__Base_Dissolve(uint32_t color);
     void EffectAnim__Dissolve();
     void EffectAnim__Dissolve_Random();
     void EffectAnim__TriPops();
-    // Blink/Strobe
     void EffectAnim__Base_Blink(uint32_t color1, uint32_t color2, bool strobe, bool do_palette);
     void EffectAnim__Blink();
     void EffectAnim__Blink_Rainbow();
@@ -1469,38 +1480,26 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__Fire_2012();
     void EffectAnim__Railway();
     void EffectAnim__Heartbeat();
-    //Noise
     void EffectAnim__FillNoise8();
     void EffectAnim__Noise16_1();
     void EffectAnim__Noise16_2();
     void EffectAnim__Noise16_3();
     void EffectAnim__Noise16_4();
     void EffectAnim__Noise_Pal();
-    // Scan
-    void EffectAnim__Base_Scan(bool dual);
-    void EffectAnim__Scan();
-    void EffectAnim__Scan_Dual();
-    void EffectAnim__Larson_Scanner();
-    void EffectAnim__Larson_Scanner_Dual();
     void EffectAnim__ICU();
     void EffectAnim__Base_Ripple(uint8_t blurAmount = 0);
     void EffectAnim__Ripple();
     void EffectAnim__Ripple_Rainbow(); 
-    void EffectAnim__Comet();
     void EffectAnim__Chunchun();
     void EffectAnim__Dancing_Shadows();
     void EffectAnim__Washing_Machine();
     void EffectAnim__Blends();
     void EffectAnim__TV_Simulator();
     void EffectAnim__Bouncing_Balls();
-    void EffectAnim__Base_Sinelon(bool dual, bool rainbow=false);
-    void EffectAnim__Sinelon();
-    void EffectAnim__Sinelon_Dual();
-    void EffectAnim__Sinelon_Rainbow();
     void EffectAnim__Drip();
     void EffectAnim__FlowStripe();
     void EffectAnim__WaveSins();
-    #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+    #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE
     #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_HARDWARE_TESTING
     void EffectAnim__Hardware__Show_Bus();
     void EffectAnim__Hardware__Show_Bus_Dotted();
@@ -1522,6 +1521,7 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__SunPositions__DrawSun_1D_Azimuth_Base(bool include_duskdawn);
     void EffectAnim__SunPositions__DrawSun_1D_Azimuth_01();
     void EffectAnim__SunPositions__DrawSun_1D_Azimuth_02();
+    #if defined(USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE) && defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX)
     void EffectAnim__SunPositions__DrawSun_2D_Base(bool draw_path, bool draw_sky);
     void EffectAnim__SunPositions__DrawSun_2D_Position_01();
     void EffectAnim__SunPositions__DrawSun_2D_Path_24H_01();
@@ -1529,6 +1529,7 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__SunPositions__DrawSun_2D_Path_SunriseSunset_01();
     void EffectAnim__SunPositions__DrawSun_2D_Sky_01();
     void EffectAnim__SunPositions__DrawSun_2D_Sky_Path_01();
+    #endif // USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE
     void EffectAnim__SunPositions__White_Colour_Temperature_CCT_Based_On_Elevation_01();
     #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
     #ifdef USE_MODULE_SENSORS_MOON_TRACKING
@@ -1775,7 +1776,7 @@ static const uint8_t kPresetMetaParserVersion = 2;
     #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SEGMENT_CLOCK
 
     
-    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM
 
     /****************************************************************************************************************************************************************************
     *** Particle System: 1D ******************************************************************************************************************************************************
@@ -1790,10 +1791,16 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__Particle__1D__Balance();
     void EffectAnim__Particle__1D__Chase();
     void EffectAnim__Particle__1D__Starburst();
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
     void EffectAnim__Particle__1D__GEQ();
+    #endif
     void EffectAnim__Particle__1D__Fire();
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
     void EffectAnim__Particle__1D__SonicStream();
+    #endif
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
     void EffectAnim__Particle__1D__SonicBoom();
+    #endif
     void EffectAnim__Particle__1D__Springy();
 
 
@@ -1813,14 +1820,18 @@ static const uint8_t kPresetMetaParserVersion = 2;
     void EffectAnim__Particle__2D__Impact();
     void EffectAnim__Particle__2D__Waterfall();
     void EffectAnim__Particle__2D__Spray();
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
     void EffectAnim__Particle__2D__GEQ();
+    #endif
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
     void EffectAnim__Particle__2D__CenterGEQ();
+    #endif
     void EffectAnim__Particle__2D__GhostRider();
     void EffectAnim__Particle__2D__Blobs();
     void EffectAnim__Particle__2D__Galaxy();
     #endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX
 
-    #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
+    #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM
     #ifdef ENABLE_FEATURE_LIGHTS__EFFECT_SPECIALISED__RAY_TRACING
 
     void EffectAnim__RayTracing__Shooting_And_Bouncing();
@@ -1863,467 +1874,343 @@ static const uint8_t kPresetMetaParserVersion = 2;
      * 
      */
 
-    enum EFFECTS_FUNCTION__IDS
-    {
-      // General Level 1 Minimal Home Effects
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME
-      EFFECTS_FUNCTION__SOLID_COLOUR__ID,
-      EFFECTS_FUNCTION__STATIC_PALETTE__ID,
-      EFFECTS_FUNCTION__BANDS_PALETTE_SEGWIDTH__ID,
-      EFFECTS_FUNCTION__FIREFLY__ID,
-      EFFECTS_FUNCTION__CANDLE_SINGLE__ID,
-      EFFECTS_FUNCTION__CANDLE_MULTIPLE__ID,
-      EFFECTS_FUNCTION__RANDOMISE_GRADIENT_PALETTE_SEGWIDTH__ID,
-      // EFFECTS_FUNCTION__RANDOMISE_GRADIENT_ANY_PALETTE_WITH_ZOOM_AND_SQUEEZE__ID, Make new effect that will take any palette, with or without grad indexs, and will zoom/stretch them. Ie 4 colours, which would have [0, 90,190, 255] as centre points, will have the 90 and 190 distances move around. This will depend on number of colours in a palette.
-      EFFECTS_FUNCTION__PALETTE_VARIATION__ID,
-      EFFECTS_FUNCTION__GRADIENT_PALETTE_SEGWIDTH__ID,
-      #endif
+    // Stable effect IDs: independent of compiled effect packs and registry order.
+    // Allocate the next unused ID within each 100-ID section. Do not renumber existing IDs.
 
-      // General Level 2 Flashing Basic Effects
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
-      EFFECTS_FUNCTION__SHIMMERING_PALETTE_DOUBLE__ID,
-      EFFECTS_FUNCTION__SHIMMERING_PALETTE_SATURATION__ID,
-      EFFECTS_FUNCTION__ROTATING_PALETTE__ID,
-      EFFECTS_FUNCTION__ROTATING_PREVIOUS_ANIMATION__ID,
-      EFFECTS_FUNCTION__STEPPING_PALETTE_WITH_BACKGROUND__ID,
-      EFFECTS_FUNCTION__STEPPING_PALETTE__ID,
-      EFFECTS_FUNCTION__BLEND_PALETTE_BETWEEN_ANOTHER_PALETTE__ID,
-      EFFECTS_FUNCTION__TWINKLE_PALETTE_SEC_ON_ORDERED_PALETTE_PRI__ID,
-      EFFECTS_FUNCTION__TIMEBASED__HOUR_PROGRESS__ID,
-      #endif
+    // Level 1 - Minimal Home (0-99)
+    #define EFFECTS_FUNCTION__SOLID_COLOUR__ID 0
+    #define EFFECTS_FUNCTION__STATIC_PALETTE__ID 1
+    #define EFFECTS_FUNCTION__BANDS_PALETTE_SEGWIDTH__ID 2
+    #define EFFECTS_FUNCTION__FIREFLY__ID 3
+    #define EFFECTS_FUNCTION__CANDLE_SINGLE__ID 4
+    #define EFFECTS_FUNCTION__CANDLE_MULTIPLE__ID 5
+    #define EFFECTS_FUNCTION__RANDOMISE_GRADIENT_PALETTE_SEGWIDTH__ID 6
+    #define EFFECTS_FUNCTION__PALETTE_VARIATION__ID 7
+    #define EFFECTS_FUNCTION__GRADIENT_PALETTE_SEGWIDTH__ID 8
 
-      // General Level 3 Flashing Extended Effects
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
-      EFFECTS_FUNCTION__TWINKLE_OUT__ID,
-      EFFECTS_FUNCTION__TWINKLE_DECAY__ID,
-      EFFECTS_FUNCTION__TWINKLE_GLOW__ID,
-      EFFECTS_FUNCTION__PALETTE_LIT_PATTERN__ID,
-      EFFECTS_FUNCTION__TRISEGCOL_LIT_PATTERN__ID,
-      EFFECTS_FUNCTION__PALETTES_INTERLEAVED_LIT_PATTERN__ID,
-      EFFECTS_FUNCTION__PALETTES_INTERLEAVED__ID,
-      #endif
+    // Level 2 - Flashing Basic (100-199)
+    #define EFFECTS_FUNCTION__SHIMMERING_PALETTE_DOUBLE__ID 100
+    #define EFFECTS_FUNCTION__SHIMMERING_PALETTE_SATURATION__ID 101
+    #define EFFECTS_FUNCTION__ROTATING_PALETTE__ID 102
+    #define EFFECTS_FUNCTION__ROTATING_PREVIOUS_ANIMATION__ID 103
+    #define EFFECTS_FUNCTION__STEPPING_PALETTE_WITH_BACKGROUND__ID 104
+    #define EFFECTS_FUNCTION__STEPPING_PALETTE__ID 105
+    #define EFFECTS_FUNCTION__BLEND_PALETTE_BETWEEN_ANOTHER_PALETTE__ID 106
+    #define EFFECTS_FUNCTION__TWINKLE_PALETTE_SEC_ON_ORDERED_PALETTE_PRI__ID 107
+    #define EFFECTS_FUNCTION__TIMEBASED__HOUR_PROGRESS__ID 108
+    #define EFFECTS_FUNCTION__TWINKLE_OUT__ID 109
+    #define EFFECTS_FUNCTION__TWINKLE_DECAY__ID 110
+    #define EFFECTS_FUNCTION__TWINKLE_GLOW__ID 111
+    #define EFFECTS_FUNCTION__PALETTE_LIT_PATTERN__ID 112
+    #define EFFECTS_FUNCTION__TRISEGCOL_LIT_PATTERN__ID 113
+    #define EFFECTS_FUNCTION__PALETTES_INTERLEAVED_LIT_PATTERN__ID 114
+    #define EFFECTS_FUNCTION__PALETTES_INTERLEAVED__ID 115
+    #define EFFECTS_FUNCTION__TRICOLOR_WIPE__ID 116
+    #define EFFECTS_FUNCTION__TRIPALETTE_WIPE__ID 117
+    #define EFFECTS_FUNCTION__COLOR_WIPE__ID 118
+    #define EFFECTS_FUNCTION__COLOR_WIPE_RANDOM__ID 119
+    #define EFFECTS_FUNCTION__COLOR_WIPE_PALETTE__ID 120
+    #define EFFECTS_FUNCTION__COLOR_SWEEP__ID 121
+    #define EFFECTS_FUNCTION__COLOR_SWEEP_RANDOM__ID 122
+    #define EFFECTS_FUNCTION__COLOR_SWEEP_PALETTE__ID 123
+    #define EFFECTS_FUNCTION__RUNNING_COLOR__ID 124
+    #define EFFECTS_FUNCTION__RUNNING_DUAL__ID 125
+    #define EFFECTS_FUNCTION__GRADIENT__ID 126
+    #define EFFECTS_FUNCTION__LOADING__ID 127
+    #define EFFECTS_FUNCTION__FAIRY__ID 128
+    #define EFFECTS_FUNCTION__MULTI_COMET__ID 129
+    #define EFFECTS_FUNCTION__JUGGLE__ID 130
+    #define EFFECTS_FUNCTION__COLORWAVES__ID 131
+    #define EFFECTS_FUNCTION__GLITTER__ID 132
+    #define EFFECTS_FUNCTION__METEOR__ID 133
+    #define EFFECTS_FUNCTION__FLOW__ID 134
+    #define EFFECTS_FUNCTION__RUNNING_LIGHTS__ID 135
+    #define EFFECTS_FUNCTION__RAINBOW_CYCLE__ID 136
+    #define EFFECTS_FUNCTION__CHASE_COLOR__ID 137
+    #define EFFECTS_FUNCTION__CHASE_RAINBOW__ID 138
+    #define EFFECTS_FUNCTION__CHASE_RAINBOW_WHITE__ID 139
+    #define EFFECTS_FUNCTION__CHASE_THEATER__ID 140
+    #define EFFECTS_FUNCTION__CHASE_THEATER_RAINBOW__ID 141
+    #define EFFECTS_FUNCTION__BREATH__ID 142
+    #define EFFECTS_FUNCTION__FADE__ID 143
+    #define EFFECTS_FUNCTION__SOLID_GLITTER__ID 144
+    #define EFFECTS_FUNCTION__SPARKLE__ID 145
+    #define EFFECTS_FUNCTION__TWINKLE_FAIRY__ID 146
+    #define EFFECTS_FUNCTION__TWINKLE__ID 147
+    #define EFFECTS_FUNCTION__TWINKLE_COLOUR__ID 148
+    #define EFFECTS_FUNCTION__TWINKLE_SMOOTH__ID 149
+    #define EFFECTS_FUNCTION__TWINKLE_SPARK__ID 150
+    #define EFFECTS_FUNCTION__SAW__ID 151
+    #define EFFECTS_FUNCTION__TETRIX__ID 152
+    #define EFFECTS_FUNCTION__FIRE_FLICKER__ID 153
+    #define EFFECTS_FUNCTION__SCAN__ID 154
+    #define EFFECTS_FUNCTION__DUAL_SCAN__ID 155
+    #define EFFECTS_FUNCTION__LARSON_SCANNER__ID 156
+    #define EFFECTS_FUNCTION__DUAL_LARSON_SCANNER__ID 157
+    #define EFFECTS_FUNCTION__COMET__ID 158
+    #define EFFECTS_FUNCTION__SINELON__ID 159
+    #define EFFECTS_FUNCTION__SINELON_DUAL__ID 160
+    #define EFFECTS_FUNCTION__SINELON_RAINBOW__ID 161
 
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+    // Level 3 - Complete (200-299)
+    #define EFFECTS_FUNCTION__SPOTS__ID 200
+    #define EFFECTS_FUNCTION__PERCENT__ID 201
+    #define EFFECTS_FUNCTION__RANDOM_COLOR__ID 202
+    #define EFFECTS_FUNCTION__DYNAMIC__ID 203
+    #define EFFECTS_FUNCTION__RUNNING_RANDOM__ID 204
+    #define EFFECTS_FUNCTION__ANDROID__ID 205
+    #define EFFECTS_FUNCTION__ROLLINGBALLS__ID 206
+    #define EFFECTS_FUNCTION__TWO_DOTS__ID 207
+    #define EFFECTS_FUNCTION__TWO_AREAS__ID 208
+    #define EFFECTS_FUNCTION__OSCILLATE__ID 209
+    #define EFFECTS_FUNCTION__BPM__ID 210
+    #define EFFECTS_FUNCTION__PALETTE__ID 211
+    #define EFFECTS_FUNCTION__LAKE__ID 212
+    #define EFFECTS_FUNCTION__PRIDE_2015__ID 213
+    #define EFFECTS_FUNCTION__PACIFICA__ID 214
+    #define EFFECTS_FUNCTION__SUNRISE__ID 215
+    #define EFFECTS_FUNCTION__SINEWAVE__ID 216
+    #define EFFECTS_FUNCTION__CHASE_RANDOM__ID 217
+    #define EFFECTS_FUNCTION__CHASE_FLASH__ID 218
+    #define EFFECTS_FUNCTION__CHASE_FLASH_RANDOM__ID 219
+    #define EFFECTS_FUNCTION__CHASE_TRICOLOR__ID 220
+    #define EFFECTS_FUNCTION__FADE_TRICOLOR__ID 221
+    #define EFFECTS_FUNCTION__FADE_SPOTS__ID 222
+    #define EFFECTS_FUNCTION__POPCORN__ID 223
+    #define EFFECTS_FUNCTION__GLOWSPOTS__ID 224
+    #define EFFECTS_FUNCTION__PLASMA__ID 225
+    #define EFFECTS_FUNCTION__FLASH_SPARKLE__ID 226
+    #define EFFECTS_FUNCTION__HYPER_SPARKLE__ID 227
+    #define EFFECTS_FUNCTION__TWINKLE_RISE__ID 228
+    #define EFFECTS_FUNCTION__HALLOWEEN_EYES__ID 229
+    #define EFFECTS_FUNCTION__DISSOLVE__ID 230
+    #define EFFECTS_FUNCTION__DISSOLVE_RANDOM__ID 231
+    #define EFFECTS_FUNCTION__TRIPOPS__ID 232
+    #define EFFECTS_FUNCTION__FIREWORKS__ID 233
+    #define EFFECTS_FUNCTION__FIREWORKS_EXPLODING__ID 234
+    #define EFFECTS_FUNCTION__FIREWORKS_STARBURST__ID 235
+    #define EFFECTS_FUNCTION__FIREWORKS_STARBURST_GLOWS__ID 236
+    #define EFFECTS_FUNCTION__RAIN__ID 237
+    #define EFFECTS_FUNCTION__FIREWORKS_EXPLODING_NO_LAUNCH__ID 238
+    #define EFFECTS_FUNCTION__BLINK__ID 239
+    #define EFFECTS_FUNCTION__BLINK_RAINBOW__ID 240
+    #define EFFECTS_FUNCTION__STROBE__ID 241
+    #define EFFECTS_FUNCTION__MULTI_STROBE__ID 242
+    #define EFFECTS_FUNCTION__STROBE_RAINBOW__ID 243
+    #define EFFECTS_FUNCTION__RAINBOW__ID 244
+    #define EFFECTS_FUNCTION__LIGHTNING__ID 245
+    #define EFFECTS_FUNCTION__FIRE_2012__ID 246
+    #define EFFECTS_FUNCTION__RAILWAY__ID 247
+    #define EFFECTS_FUNCTION__HEARTBEAT__ID 248
+    #define EFFECTS_FUNCTION__FILLNOISE8__ID 249
+    #define EFFECTS_FUNCTION__NOISE16_1__ID 250
+    #define EFFECTS_FUNCTION__NOISE16_2__ID 251
+    #define EFFECTS_FUNCTION__NOISE16_3__ID 252
+    #define EFFECTS_FUNCTION__NOISE16_4__ID 253
+    #define EFFECTS_FUNCTION__NOISEPAL__ID 254
+    #define EFFECTS_FUNCTION__PHASEDNOISE__ID 255
+    #define EFFECTS_FUNCTION__PHASED__ID 256
+    #define EFFECTS_FUNCTION__ICU__ID 257
+    #define EFFECTS_FUNCTION__RIPPLE__ID 258
+    #define EFFECTS_FUNCTION__RIPPLE_RAINBOW__ID 259
+    #define EFFECTS_FUNCTION__CHUNCHUN__ID 260
+    #define EFFECTS_FUNCTION__DANCING_SHADOWS__ID 261
+    #define EFFECTS_FUNCTION__WASHING_MACHINE__ID 262
+    #define EFFECTS_FUNCTION__BLENDS__ID 263
+    #define EFFECTS_FUNCTION__TV_SIMULATOR__ID 264
+    #define EFFECTS_FUNCTION__BOUNCINGBALLS__ID 265
+    #define EFFECTS_FUNCTION__DRIP__ID 266
+    #define EFFECTS_FUNCTION__FLOWSTRIPE__ID 267
+    #define EFFECTS_FUNCTION__WAVESINS__ID 268
 
-      // General Level 4 Flashing Complete Effects
-      EFFECTS_FUNCTION__SPOTS__ID,
-      EFFECTS_FUNCTION__PERCENT__ID,
-      EFFECTS_FUNCTION__RANDOM_COLOR__ID,       
-      EFFECTS_FUNCTION__TRICOLOR_WIPE__ID,
-      EFFECTS_FUNCTION__TRIPALETTE_WIPE__ID,
-      /**
-       * Wipe/Sweep/Runners 
-       **/
-      EFFECTS_FUNCTION__COLOR_WIPE__ID,
-      EFFECTS_FUNCTION__COLOR_WIPE_RANDOM__ID,
-      EFFECTS_FUNCTION__COLOR_WIPE_PALETTE__ID,
-      EFFECTS_FUNCTION__COLOR_SWEEP__ID,
-      EFFECTS_FUNCTION__COLOR_SWEEP_RANDOM__ID,
-      EFFECTS_FUNCTION__COLOR_SWEEP_PALETTE__ID,       
-      EFFECTS_FUNCTION__DYNAMIC__ID,                  
-      EFFECTS_FUNCTION__RUNNING_COLOR__ID,
-      EFFECTS_FUNCTION__RUNNING_RANDOM__ID,      
-      EFFECTS_FUNCTION__ANDROID__ID,               
-      EFFECTS_FUNCTION__GRADIENT__ID,
-      EFFECTS_FUNCTION__LOADING__ID,
-      EFFECTS_FUNCTION__ROLLINGBALLS__ID,
-      EFFECTS_FUNCTION__FAIRY__ID,
-      EFFECTS_FUNCTION__TWO_DOTS__ID,
-      EFFECTS_FUNCTION__TWO_AREAS__ID,                
-      EFFECTS_FUNCTION__TWINKLE_FAIRY__ID,                
-      EFFECTS_FUNCTION__RUNNING_DUAL__ID,   
-      EFFECTS_FUNCTION__MULTI_COMET__ID,
-      EFFECTS_FUNCTION__OSCILLATE__ID,
-      EFFECTS_FUNCTION__BPM__ID,
-      EFFECTS_FUNCTION__JUGGLE__ID,
-      EFFECTS_FUNCTION__PALETTE__ID,
-      EFFECTS_FUNCTION__COLORWAVES__ID,
-      EFFECTS_FUNCTION__LAKE__ID,
-      EFFECTS_FUNCTION__GLITTER__ID,
-      EFFECTS_FUNCTION__METEOR__ID,
-      EFFECTS_FUNCTION__PRIDE_2015__ID,
-      EFFECTS_FUNCTION__PACIFICA__ID,
-      EFFECTS_FUNCTION__SUNRISE__ID,
-      EFFECTS_FUNCTION__SINEWAVE__ID,
-      EFFECTS_FUNCTION__FLOW__ID,
-      EFFECTS_FUNCTION__RUNNING_LIGHTS__ID,
-      EFFECTS_FUNCTION__RAINBOW_CYCLE__ID,
+    // 2D Matrix (300-399)
+    #define EFFECTS_FUNCTION__2D__FALLING_COMETS 300
+    #define EFFECTS_FUNCTION__2D__MELTING_DRIPS 301
+    #define EFFECTS_FUNCTION__2D__MELTING_DROPLETS 302
+    #define EFFECTS_FUNCTION__2D__SEQUENCED_WAVE_DRIPS 303
+    #define EFFECTS_FUNCTION__2D__FROZEN_MELT 304
+    #define EFFECTS_FUNCTION__2D__SNOW_FALL 305
+    #define EFFECTS_FUNCTION__2D__SNOW_FLAKES 306
+    #define EFFECTS_FUNCTION__2D__SNOW_GLOW 307
+    #define EFFECTS_FUNCTION__2D__BLACK_HOLE__ID 308
+    #define EFFECTS_FUNCTION__2D__HIPHOTIC__ID 309
+    #define EFFECTS_FUNCTION__2D__COLOURED_BURSTS__ID 310
+    #define EFFECTS_FUNCTION__2D__DNA__ID 311
+    #define EFFECTS_FUNCTION__2D__DNA_SPIRAL__ID 312
+    #define EFFECTS_FUNCTION__2D__DRIFT__ID 313
+    #define EFFECTS_FUNCTION__2D__FIRE_NOISE__ID 314
+    #define EFFECTS_FUNCTION__2D__FRIZZLES__ID 315
+    #define EFFECTS_FUNCTION__2D__GAME_OF_LIFE__ID 316
+    #define EFFECTS_FUNCTION__2D__HIPNOTIC__ID 317
+    #define EFFECTS_FUNCTION__2D__JULIA__ID 318
+    #define EFFECTS_FUNCTION__2D__LISSAJOUS__ID 319
+    #define EFFECTS_FUNCTION__2D__MATRIX__ID 320
+    #define EFFECTS_FUNCTION__2D__METABALLS__ID 321
+    #define EFFECTS_FUNCTION__2D__NOISE__ID 322
+    #define EFFECTS_FUNCTION__2D__PLASMA_BALL__ID 323
+    #define EFFECTS_FUNCTION__2D__POLAR_LIGHTS__ID 324
+    #define EFFECTS_FUNCTION__2D__PULSER__ID 325
+    #define EFFECTS_FUNCTION__2D__SIN_DOTS__ID 326
+    #define EFFECTS_FUNCTION__2D__SQUARED_SWIRL__ID 327
+    #define EFFECTS_FUNCTION__2D__SUN_RADIATION__ID 328
+    #define EFFECTS_FUNCTION__2D__TARTAN__ID 329
+    #define EFFECTS_FUNCTION__2D__PLASMAROTOZOOM__ID 330
+    #define EFFECTS_FUNCTION__2D__SPACESHIPS__ID 331
+    #define EFFECTS_FUNCTION__2D__CRAZY_BEES__ID 332
+    #define EFFECTS_FUNCTION__2D__GHOST_RIDER__ID 333
+    #define EFFECTS_FUNCTION__2D__FLOATING_BLOBS__ID 334
+    #define EFFECTS_FUNCTION__2D__DRIFT_ROSE__ID 335
+    #define EFFECTS_FUNCTION__2D__DISTORTION_WAVES__ID 336
+    #define EFFECTS_FUNCTION__2D__SOAP__ID 337
+    #define EFFECTS_FUNCTION__2D__OCTOPUS__ID 338
+    #define EFFECTS_FUNCTION__2D__WAVING_CELL__ID 339
+    #define EFFECTS_FUNCTION__2D__SCROLLING_TEXT__ID 340
+    #define EFFECTS_FUNCTION__2D__SCROLLING_TEXT_WITH_BASELINE__ID 341
+    #define EFFECTS_FUNCTION__2D__DIGITAL_CLOCK__ID 342
+    #define EFFECTS_FUNCTION__2D__FORK_LIGHTNING 343
+    #define EFFECTS_FUNCTION__2D__HALO_SPARKLE 344
+    #define EFFECTS_FUNCTION__2D__AURORA_CURTAINS 345
 
-      /**
-       * Chase
-       **/
-      EFFECTS_FUNCTION__CHASE_COLOR__ID,
-      EFFECTS_FUNCTION__CHASE_RANDOM__ID,
-      EFFECTS_FUNCTION__CHASE_RAINBOW__ID,
-      EFFECTS_FUNCTION__CHASE_FLASH__ID,
-      EFFECTS_FUNCTION__CHASE_FLASH_RANDOM__ID,
-      EFFECTS_FUNCTION__CHASE_RAINBOW_WHITE__ID,
-      EFFECTS_FUNCTION__CHASE_THEATER__ID,
-      EFFECTS_FUNCTION__CHASE_THEATER_RAINBOW__ID,
-      EFFECTS_FUNCTION__CHASE_TRICOLOR__ID,
+    // Audio Reactive (400-499)
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_RIPPLE_PEAK__ID 400
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_PERLINE_MOVE__ID 401
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_AURORA__ID 402
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_GRAV_CENTER__ID 403
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_GRAV_CENTRIC__ID 404
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_GRAVI_METER__ID 405
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_JUGGLES__ID 406
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_MATRIPIX__ID 407
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_MID_NOISE__ID 408
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_NOISE_FIRE__ID 409
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_NOISE_METER__ID 410
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_PIXEL_WAVE__ID 411
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_PLASMOID__ID 412
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_PUDDLE_PEAK__ID 413
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_PUDDLES__ID 414
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_PIXELS__ID 415
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_BLURZ__ID 416
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_ROCKTAVES__ID 417
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_DJ_LIGHT__ID 418
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_FREQ_MAP__ID 419
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_FREQ_MATRIX__ID 420
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_FREQ_PIXELS__ID 421
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_FREQ_WAVE__ID 422
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_GRAV_FREQ__ID 423
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_NOISE_MOVE__ID 424
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_ROCK_TAVES__ID 425
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_WATERFALL__ID 426
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__2D__SWIRL__ID 427
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__2D__WAVERLY__ID 428
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__2D__FFT_GED__ID 429
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__2D__FFT_FUNKY_PLANK__ID 430
+    #define EFFECTS_FUNCTION__AUDIOREACTIVE__2D__FFT_AKEMI__ID 431
 
-      /**
-       *  Breathe/Fade/Pulse
-       **/      
-      EFFECTS_FUNCTION__BREATH__ID,
-      EFFECTS_FUNCTION__FADE__ID,
-      EFFECTS_FUNCTION__FADE_TRICOLOR__ID,
-      EFFECTS_FUNCTION__FADE_SPOTS__ID,
-      
-      /**
-       * Sparkle/Twinkle
-       **/
-      EFFECTS_FUNCTION__SOLID_GLITTER__ID,
-      EFFECTS_FUNCTION__POPCORN__ID,
-      EFFECTS_FUNCTION__GLOWSPOTS__ID,
-      EFFECTS_FUNCTION__PLASMA__ID,
-      EFFECTS_FUNCTION__SPARKLE__ID,
-      EFFECTS_FUNCTION__FLASH_SPARKLE__ID,
-      EFFECTS_FUNCTION__HYPER_SPARKLE__ID,
-      EFFECTS_FUNCTION__TWINKLE__ID,
-      EFFECTS_FUNCTION__TWINKLE_COLOUR__ID,
-      EFFECTS_FUNCTION__TWINKLE_SMOOTH__ID,
-      EFFECTS_FUNCTION__TWINKLE_SPARK__ID,
-      EFFECTS_FUNCTION__TWINKLE_RISE__ID,
-      EFFECTS_FUNCTION__HALLOWEEN_EYES__ID,
-      EFFECTS_FUNCTION__SAW__ID,
-      EFFECTS_FUNCTION__DISSOLVE__ID,
-      EFFECTS_FUNCTION__DISSOLVE_RANDOM__ID,
-      EFFECTS_FUNCTION__TRIPOPS__ID,
+    // Particle System (500-599)
+    #define EFFECTS_FUNCTION__PARTICLE__1D__DRIP__ID 500
+    #define EFFECTS_FUNCTION__PARTICLE__1D__PINBALL__ID 501
+    #define EFFECTS_FUNCTION__PARTICLE__1D__DANCING_SHADOWS__ID 502
+    #define EFFECTS_FUNCTION__PARTICLE__1D__FIREWORKS__ID 503
+    #define EFFECTS_FUNCTION__PARTICLE__1D__SPARKLER__ID 504
+    #define EFFECTS_FUNCTION__PARTICLE__1D__HOURGLASS__ID 505
+    #define EFFECTS_FUNCTION__PARTICLE__1D__SPRAY__ID 506
+    #define EFFECTS_FUNCTION__PARTICLE__1D__BALANCE__ID 507
+    #define EFFECTS_FUNCTION__PARTICLE__1D__CHASE__ID 508
+    #define EFFECTS_FUNCTION__PARTICLE__1D__STARBURST__ID 509
+    #define EFFECTS_FUNCTION__PARTICLE__1D__GEQ__ID 510
+    #define EFFECTS_FUNCTION__PARTICLE__1D__FIRE__ID 511
+    #define EFFECTS_FUNCTION__PARTICLE__1D__SONIC_STREAM__ID 512
+    #define EFFECTS_FUNCTION__PARTICLE__1D__SONIC_BOOM__ID 513
+    #define EFFECTS_FUNCTION__PARTICLE__1D__SPRINGY__ID 514
+    #define EFFECTS_FUNCTION__PARTICLE__2D__VOLCANO__ID 515
+    #define EFFECTS_FUNCTION__PARTICLE__2D__FIRE__ID 516
+    #define EFFECTS_FUNCTION__PARTICLE__2D__FIREWORKS__ID 517
+    #define EFFECTS_FUNCTION__PARTICLE__2D__VORTEX__ID 518
+    #define EFFECTS_FUNCTION__PARTICLE__2D__PERLIN__ID 519
+    #define EFFECTS_FUNCTION__PARTICLE__2D__PIT__ID 520
+    #define EFFECTS_FUNCTION__PARTICLE__2D__BOX__ID 521
+    #define EFFECTS_FUNCTION__PARTICLE__2D__ATTRACTOR__ID 522
+    #define EFFECTS_FUNCTION__PARTICLE__2D__IMPACT__ID 523
+    #define EFFECTS_FUNCTION__PARTICLE__2D__WATERFALL__ID 524
+    #define EFFECTS_FUNCTION__PARTICLE__2D__SPRAY__ID 525
+    #define EFFECTS_FUNCTION__PARTICLE__2D__GEQ__ID 526
+    #define EFFECTS_FUNCTION__PARTICLE__2D__CENTER_GEQ__ID 527
+    #define EFFECTS_FUNCTION__PARTICLE__2D__GHOST_RIDER__ID 528
+    #define EFFECTS_FUNCTION__PARTICLE__2D__BLOBS__ID 529
+    #define EFFECTS_FUNCTION__PARTICLE__2D__GALAXY__ID 530
 
-      /**
-       * Fireworks
-       **/
-      EFFECTS_FUNCTION__FIREWORKS__ID,                
-      EFFECTS_FUNCTION__FIREWORKS_EXPLODING__ID, 
-      EFFECTS_FUNCTION__FIREWORKS_STARBURST__ID,
-      EFFECTS_FUNCTION__FIREWORKS_STARBURST_GLOWS__ID, 
-      EFFECTS_FUNCTION__RAIN__ID,                       
-      EFFECTS_FUNCTION__TETRIX__ID,                 
-      EFFECTS_FUNCTION__FIRE_FLICKER__ID,                  
-      EFFECTS_FUNCTION__FIREWORKS_EXPLODING_NO_LAUNCH__ID,     
+    // Specialised - Hardware Testing (600-699)
+    #define EFFECTS_FUNCTION__HARDWARE__SHOW_BUS__ID 600
+    #define EFFECTS_FUNCTION__HARDWARE__SHOW_BUS_DOTTED__ID 601
+    #define EFFECTS_FUNCTION__HARDWARE__MANUAL_PIXEL_COUNTING__ID 602
+    #define EFFECTS_FUNCTION__HARDWARE__VIEW_PIXEL_RANGE__ID 603
+    #define EFFECTS_FUNCTION__HARDWARE__LIGHT_SENSOR_PIXEL_INDEXING__ID 604
+    #define EFFECTS_FUNCTION__HARDWARE__LIGHT_SENSOR_PIXEL_INDEXING_BTN__ID 605
 
-      /**
-       * Blink/Strobe
-       **/
-      EFFECTS_FUNCTION__BLINK__ID,
-      EFFECTS_FUNCTION__BLINK_RAINBOW__ID,
-      EFFECTS_FUNCTION__STROBE__ID,
-      EFFECTS_FUNCTION__MULTI_STROBE__ID,
-      EFFECTS_FUNCTION__STROBE_RAINBOW__ID,
-      EFFECTS_FUNCTION__RAINBOW__ID,
-      EFFECTS_FUNCTION__LIGHTNING__ID,
-      EFFECTS_FUNCTION__FIRE_2012__ID,
-      EFFECTS_FUNCTION__RAILWAY__ID,
-      EFFECTS_FUNCTION__HEARTBEAT__ID,
+    // Specialised - Solar Position (700-799)
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_SUNRISE_ALARM_01__ID 700
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_AZIMUTH_SELECTS_GRADIENT_OF_PALETTE_01__ID 701
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_SUNSET_BLENDED_PALETTES_01__ID 702
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_1D_ELEVATION_01__ID 703
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_1D_ELEVATION_02__ID 704
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_1D_AZIMUTH_01__ID 705
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_1D_AZIMUTH_02__ID 706
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_POSITION_01__ID 707
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_PATH_24H_01__ID 708
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_PATH_DAWNDUSK_01__ID 709
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_PATH_SUNRISESUNSET_01__ID 710
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_SKY_01__ID 711
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_SKY_PATH_01__ID 712
+    #define EFFECTS_FUNCTION__SUNPOSITIONS_WHITE_COLOUR_TEMPERATURE_CCT_BASED_ON_ELEVATION_01__ID 713
 
-      /**
-       * Noise
-       **/
-      EFFECTS_FUNCTION__FILLNOISE8__ID,
-      EFFECTS_FUNCTION__NOISE16_1__ID,
-      EFFECTS_FUNCTION__NOISE16_2__ID,
-      EFFECTS_FUNCTION__NOISE16_3__ID,
-      EFFECTS_FUNCTION__NOISE16_4__ID,
-      EFFECTS_FUNCTION__NOISEPAL__ID,
-      EFFECTS_FUNCTION__PHASEDNOISE__ID,
-      EFFECTS_FUNCTION__PHASED__ID,
+    // Specialised - Moon Position (800-899)
+    #define EFFECTS_FUNCTION__MOONPOSITIONS_DRAWMOON_2D_PHASE_01__ID 800
+    #define EFFECTS_FUNCTION__MOONPOSITIONS_DRAWMOON_2D_SKY_PHASE_01__ID 801
 
-      /**
-       * Scan
-       **/
-      EFFECTS_FUNCTION__SCAN__ID,
-      EFFECTS_FUNCTION__DUAL_SCAN__ID,
-      EFFECTS_FUNCTION__LARSON_SCANNER__ID,
-      EFFECTS_FUNCTION__DUAL_LARSON_SCANNER__ID,
-      EFFECTS_FUNCTION__ICU__ID,
-      EFFECTS_FUNCTION__RIPPLE__ID,
-      EFFECTS_FUNCTION__RIPPLE_RAINBOW__ID,
-      EFFECTS_FUNCTION__COMET__ID,
-      EFFECTS_FUNCTION__CHUNCHUN__ID,
-      EFFECTS_FUNCTION__DANCING_SHADOWS__ID,
-      EFFECTS_FUNCTION__WASHING_MACHINE__ID,
-      EFFECTS_FUNCTION__BLENDS__ID,
-      EFFECTS_FUNCTION__TV_SIMULATOR__ID,
-      EFFECTS_FUNCTION__BOUNCINGBALLS__ID,
-      EFFECTS_FUNCTION__SINELON__ID,
-      EFFECTS_FUNCTION__SINELON_DUAL__ID,
-      EFFECTS_FUNCTION__SINELON_RAINBOW__ID,
-      EFFECTS_FUNCTION__DRIP__ID,
-      EFFECTS_FUNCTION__FLOWSTRIPE__ID, 
-      EFFECTS_FUNCTION__WAVESINS__ID, 
+    // Specialised - LCD / Segment Clock (900-999)
+    #define EFFECTS_FUNCTION__LCD_CLOCK_BASIC_01__ID 900
+    #define EFFECTS_FUNCTION__LCD_CLOCK_BASIC_02__ID 901
+    #define EFFECTS_FUNCTION__LCD_DISPLAY_MANUAL_NUMBER_01__ID 902
+    #define EFFECTS_FUNCTION__LCD_DISPLAY_MANUAL_STRING_01__ID 903
 
-      #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+    // Specialised - Notifications (1000-1099)
+    #define EFFECTS_FUNCTION__NOTIFICATION_STATIC__ID 1000
+    #define EFFECTS_FUNCTION__NOTIFICATION_FADE__ID 1001
+    #define EFFECTS_FUNCTION__NOTIFICATION_BLINKING__ID 1002
+    #define EFFECTS_FUNCTION__NOTIFICATION_PULSING__ID 1003
 
-      /**
-       * Hardware Installation Helpers
-       **/
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_HARDWARE_TESTING
-      EFFECTS_FUNCTION__HARDWARE__SHOW_BUS__ID,
-      EFFECTS_FUNCTION__HARDWARE__SHOW_BUS_DOTTED__ID,
-      EFFECTS_FUNCTION__HARDWARE__MANUAL_PIXEL_COUNTING__ID,
-      EFFECTS_FUNCTION__HARDWARE__VIEW_PIXEL_RANGE__ID,
-      #ifdef ENABLE_FEATURE_LIGHTS__EFFECT_SPECIALISED__HARDWARE_TESTING__EXTERNAL_LIGHT_SENSING
-      EFFECTS_FUNCTION__HARDWARE__LIGHT_SENSOR_PIXEL_INDEXING__ID,
-      EFFECTS_FUNCTION__HARDWARE__LIGHT_SENSOR_PIXEL_INDEXING_BTN__ID,
-      #endif
-      #endif
+    // Specialised - Border Wallpapers (1100-1199)
+    #define EFFECTS_FUNCTION__BORDER_WALLPAPER__TWOCOLOUR_GRADIENT__ID 1100
+    #define EFFECTS_FUNCTION__BORDER_WALLPAPER__FOURCOLOUR_GRADIENT__ID 1101
+    #define EFFECTS_FUNCTION__BORDER_WALLPAPER__FOURCOLOUR_SOLID__ID 1102
 
-      /**
-       * Sun Position
-       **/
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
-      EFFECTS_FUNCTION__SUNPOSITIONS_SUNRISE_ALARM_01__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_AZIMUTH_SELECTS_GRADIENT_OF_PALETTE_01__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_SUNSET_BLENDED_PALETTES_01__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_1D_ELEVATION_01__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_1D_ELEVATION_02__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_1D_AZIMUTH_01__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_1D_AZIMUTH_02__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_POSITION_01__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_PATH_24H_01__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_PATH_DAWNDUSK_01__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_PATH_SUNRISESUNSET_01__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_SKY_01__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_SKY_PATH_01__ID,
-      EFFECTS_FUNCTION__SUNPOSITIONS_WHITE_COLOUR_TEMPERATURE_CCT_BASED_ON_ELEVATION_01__ID,
-      #endif
+    // Specialised - Christmas Controller (1200-1299)
+    #define EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SEQUENTIAL_01_ID 1200
+    #define EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SLO_GLO_01_ID 1201
+    #define EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__INWAVES_01_ID 1202
+    #define EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__CHASING_FLASH_01_ID 1203
+    #define EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__TWINKLE_FLASH_01_ID 1204
+    #define EFFECTS_FUNCTION__CHRISTMAS_TWINKLE_THERMAL__ID 1205
+    #define EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SEQUENTIAL_02_ID 1206
+    #define EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SLO_GLO_02_ID 1207
+    #define EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__INWAVES_02_ID 1208
+    #define EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__CHASING_FLASH_02_ID 1209
+    #define EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__TWINKLE_FLASH_02_ID 1210
+    #define EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SLO_GLO_PLUS__ID 1211
+    #define EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SEQUENTIAL_PLUS__ID 1212
 
-      /**
-       * Moon Position
-       **/
-      #ifdef USE_MODULE_SENSORS_MOON_TRACKING
-      EFFECTS_FUNCTION__MOONPOSITIONS_DRAWMOON_2D_PHASE_01__ID,
-      EFFECTS_FUNCTION__MOONPOSITIONS_DRAWMOON_2D_SKY_PHASE_01__ID,
-      #endif
+    // Specialised - Christmas Musical (1300-1399)
+    #define EFFECTS_FUNCTION__CHRISTMAS_MUSICAL__01_ID 1300
 
-      /**
-       * LED Segment Clock
-       **/
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SEGMENT_CLOCK
-      EFFECTS_FUNCTION__LCD_CLOCK_BASIC_01__ID,
-      EFFECTS_FUNCTION__LCD_CLOCK_BASIC_02__ID,
-      EFFECTS_FUNCTION__LCD_DISPLAY_MANUAL_NUMBER_01__ID,
-      EFFECTS_FUNCTION__LCD_DISPLAY_MANUAL_STRING_01__ID,
-      #endif
-      
-      /**
-       * Notifications
-       **/
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_NOTIFICATIONS
-      EFFECTS_FUNCTION__NOTIFICATION_STATIC__ID,
-      EFFECTS_FUNCTION__NOTIFICATION_FADE__ID,
-      EFFECTS_FUNCTION__NOTIFICATION_BLINKING__ID,
-      EFFECTS_FUNCTION__NOTIFICATION_PULSING__ID,
-      #endif
+    // Specialised - Ray Tracing (1400-1499)
+    #define EFFECTS_FUNCTION__RAY_TRACING__SHOOTING_AND_BOUNCING__ID 1400
+    #define EFFECTS_FUNCTION__RAY_TRACING__COVERAGE__ID 1401
+    #define EFFECTS_FUNCTION__RAY_TRACING__MOBILE_RX__ID 1402
 
-      /**
-       * Border/Frame/Edge Wallpapers
-       **/
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_BORDER_WALLPAPERS
-      EFFECTS_FUNCTION__BORDER_WALLPAPER__TWOCOLOUR_GRADIENT__ID,
-      EFFECTS_FUNCTION__BORDER_WALLPAPER__FOURCOLOUR_GRADIENT__ID,
-      EFFECTS_FUNCTION__BORDER_WALLPAPER__FOURCOLOUR_SOLID__ID,
-      #endif
+    // Specialised - External Module Control (1500-1599)
+    #define EFFECTS_FUNCTION__MANUAL__CONTROLLED_FROM_ANOTHER_MODULE__ID 1500
 
-      /**
-       * Manual Pixel: Keeping as legacy, but mode change to realtime will remove this
-       * Removing this, Feb25, it should be handled by a realtime mode (ie not effects)
-       **/
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_EXTERNAL_MODULE_CONTROL
-      EFFECTS_FUNCTION__MANUAL__CONTROLLED_FROM_ANOTHER_MODULE__ID,
-      #endif
+    #define EFFECTS_FUNCTION__LENGTH__ID 1501 // exclusive assigned ID upper bound, not the effect count
 
-      /**
-       * Christmas Multifunction Controller: Replication of vintage 8 function controllers
-       * Replicate how traditional 2/4 ouput controllers and their effects look
-       **/
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_CHRISTMAS_CONTROLLER
-      EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SEQUENTIAL_01_ID,
-      EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SLO_GLO_01_ID,
-      EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__INWAVES_01_ID,
-      EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__CHASING_FLASH_01_ID,
-      EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__TWINKLE_FLASH_01_ID,
-      EFFECTS_FUNCTION__CHRISTMAS_TWINKLE_THERMAL__ID,
-      #endif
-      #ifdef ENABLE_FEATURE_LIGHTS__EFFECT_SPECIALISED__CHRISTMAS_MULTIFUNCTION_CONTROLLER_DEV
-      // EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__COMBINATION_ID,
-      EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SEQUENTIAL_02_ID,
-      EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SLO_GLO_02_ID,
-      EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__INWAVES_02_ID,
-      EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__CHASING_FLASH_02_ID,
-      EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__TWINKLE_FLASH_02_ID,
-      EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SLO_GLO_PLUS__ID,
-      EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SEQUENTIAL_PLUS__ID,
-      #endif
-        
-
-      /**
-       * 2D (No Audio)
-       **/
-      #ifdef ENABLE_FEATURE_LIGHTING__2D_MATRIX
-      EFFECTS_FUNCTION__2D__BLACK_HOLE__ID,      
-      EFFECTS_FUNCTION__2D__HIPHOTIC__ID,              
-      EFFECTS_FUNCTION__2D__COLOURED_BURSTS__ID,         
-      EFFECTS_FUNCTION__2D__DNA__ID,        
-      EFFECTS_FUNCTION__2D__DNA_SPIRAL__ID,              
-      EFFECTS_FUNCTION__2D__DRIFT__ID,            
-      EFFECTS_FUNCTION__2D__FIRE_NOISE__ID,   
-      EFFECTS_FUNCTION__2D__FRIZZLES__ID,    
-      EFFECTS_FUNCTION__2D__GAME_OF_LIFE__ID, 
-      EFFECTS_FUNCTION__2D__HIPNOTIC__ID,      
-      EFFECTS_FUNCTION__2D__JULIA__ID,       
-      EFFECTS_FUNCTION__2D__LISSAJOUS__ID,   
-      EFFECTS_FUNCTION__2D__MATRIX__ID,      
-      EFFECTS_FUNCTION__2D__METABALLS__ID,    
-      EFFECTS_FUNCTION__2D__NOISE__ID,        
-      EFFECTS_FUNCTION__2D__PLASMA_BALL__ID,   
-      EFFECTS_FUNCTION__2D__POLAR_LIGHTS__ID,  
-      EFFECTS_FUNCTION__2D__PULSER__ID,           
-      EFFECTS_FUNCTION__2D__SIN_DOTS__ID,      
-      EFFECTS_FUNCTION__2D__SQUARED_SWIRL__ID,   
-      EFFECTS_FUNCTION__2D__SUN_RADIATION__ID,    
-      EFFECTS_FUNCTION__2D__TARTAN__ID,          
-      EFFECTS_FUNCTION__2D__PLASMAROTOZOOM__ID,   
-      EFFECTS_FUNCTION__2D__SPACESHIPS__ID,        
-      EFFECTS_FUNCTION__2D__CRAZY_BEES__ID,       
-      EFFECTS_FUNCTION__2D__GHOST_RIDER__ID,            
-      EFFECTS_FUNCTION__2D__FLOATING_BLOBS__ID,    
-      EFFECTS_FUNCTION__2D__DRIFT_ROSE__ID,        
-      EFFECTS_FUNCTION__2D__DISTORTION_WAVES__ID,       
-      EFFECTS_FUNCTION__2D__SOAP__ID,   
-      EFFECTS_FUNCTION__2D__OCTOPUS__ID,    
-      EFFECTS_FUNCTION__2D__WAVING_CELL__ID, 
-
-
-      EFFECTS_FUNCTION__2D__SCROLLING_TEXT__ID,     
-      EFFECTS_FUNCTION__2D__SCROLLING_TEXT_WITH_BASELINE__ID,
-      EFFECTS_FUNCTION__2D__DIGITAL_CLOCK__ID,    
-      // NEw effect idea, lava lamp, both 1D and matrix. Have lgihting "gravity" then also "heating" for uplifting of random colours.
-
-        
-      EFFECTS_FUNCTION__2D__FORK_LIGHTNING,
-      EFFECTS_FUNCTION__2D__HALO_SPARKLE,
-      EFFECTS_FUNCTION__2D__AURORA_CURTAINS,
-      EFFECTS_FUNCTION__2D__FALLING_COMETS,
-      EFFECTS_FUNCTION__2D__MELTING_DRIPS,
-      EFFECTS_FUNCTION__2D__MELTING_DROPLETS,
-      EFFECTS_FUNCTION__2D__SEQUENCED_WAVE_DRIPS,
-      EFFECTS_FUNCTION__2D__FROZEN_MELT,
-      #endif
-      
-      #if defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX) && defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW)
-      EFFECTS_FUNCTION__2D__SNOW_FALL,
-      EFFECTS_FUNCTION__2D__SNOW_FLAKES,
-      EFFECTS_FUNCTION__2D__SNOW_GLOW,
-      #endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX && ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW
-            
-
-      /**
-       * Audio Reactive 1D
-       **/
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_RIPPLE_PEAK__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_PERLINE_MOVE__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_AURORA__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_GRAV_CENTER__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_GRAV_CENTRIC__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_GRAVI_METER__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_JUGGLES__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_MATRIPIX__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_MID_NOISE__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_NOISE_FIRE__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_NOISE_METER__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_PIXEL_WAVE__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_PLASMOID__ID, 
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_PUDDLE_PEAK__ID, 
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_PUDDLES__ID,  
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_PIXELS__ID,  
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_BLURZ__ID,  
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_ROCKTAVES__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_DJ_LIGHT__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_FREQ_MAP__ID, 
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_FREQ_MATRIX__ID,  
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_FREQ_PIXELS__ID,
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_FREQ_WAVE__ID,  
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_GRAV_FREQ__ID,  
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_NOISE_MOVE__ID,  
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_ROCK_TAVES__ID,        
-      EFFECTS_FUNCTION__AUDIOREACTIVE__1D__FFT_WATERFALL__ID,   
-      #endif
-
-      /**
-       * Christmas Musical
-       **/
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL0_DEVELOPMENT
-      EFFECTS_FUNCTION__CHRISTMAS_MUSICAL__01_ID,
-      // pulsing lights to music as music mode, instead of off or waves, go from 30% to 100% brightness in time with music beat
-      #endif
-
-      /**
-       * Audio Reactive 2D
-       **/
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
-      EFFECTS_FUNCTION__AUDIOREACTIVE__2D__SWIRL__ID,         
-      EFFECTS_FUNCTION__AUDIOREACTIVE__2D__WAVERLY__ID,   
-      EFFECTS_FUNCTION__AUDIOREACTIVE__2D__FFT_GED__ID,         
-      EFFECTS_FUNCTION__AUDIOREACTIVE__2D__FFT_FUNKY_PLANK__ID,         
-      EFFECTS_FUNCTION__AUDIOREACTIVE__2D__FFT_AKEMI__ID,   
-      #endif
-
-      #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
-
-      /**
-       * Particle System 1D
-       **/
-      EFFECTS_FUNCTION__PARTICLE__1D__DRIP__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__PINBALL__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__DANCING_SHADOWS__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__FIREWORKS__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__SPARKLER__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__HOURGLASS__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__SPRAY__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__BALANCE__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__CHASE__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__STARBURST__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__GEQ__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__FIRE__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__SONIC_STREAM__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__SONIC_BOOM__ID,
-      EFFECTS_FUNCTION__PARTICLE__1D__SPRINGY__ID,
-
-      /**
-       * Particle System 2D
-       **/
-      #ifdef ENABLE_FEATURE_LIGHTING__2D_MATRIX
-      EFFECTS_FUNCTION__PARTICLE__2D__VOLCANO__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__FIRE__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__FIREWORKS__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__VORTEX__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__PERLIN__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__PIT__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__BOX__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__ATTRACTOR__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__IMPACT__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__WATERFALL__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__SPRAY__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__GEQ__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__CENTER_GEQ__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__GHOST_RIDER__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__BLOBS__ID,
-      EFFECTS_FUNCTION__PARTICLE__2D__GALAXY__ID,
-      #endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX
-
-      #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
-
-      #ifdef ENABLE_FEATURE_LIGHTS__EFFECT_SPECIALISED__RAY_TRACING
-      EFFECTS_FUNCTION__RAY_TRACING__SHOOTING_AND_BOUNCING__ID,
-      EFFECTS_FUNCTION__RAY_TRACING__COVERAGE__ID,
-      EFFECTS_FUNCTION__RAY_TRACING__MOBILE_RX__ID,
-      #endif
-
-      EFFECTS_FUNCTION__LENGTH__ID
-    };
 
   
   #define WLED_GROUP_IDS_FIRST  EFFECTS_FUNCTION__PALETTE_LIT_PATTERN__ID
@@ -2372,18 +2259,6 @@ static const uint8_t kPresetMetaParserVersion = 2;
       COLOUR_TYPE__RGBW__ID=4, //4
       COLOUR_TYPE__RGBWW__ID=5 // 5 
   };
-
-  // inline uint8_t GetSizeOfPixel(ColourType colour_type)
-  // {
-  //   switch(colour_type)
-  //   {
-  //     default:
-  //     case ColourType::COLOUR_TYPE__RGB__ID:     return 3;
-  //     case ColourType::COLOUR_TYPE__RGBW__ID:    return 4;
-  //     case ColourType::COLOUR_TYPE__RGBWW__ID:  return 5;
-  //   }
-  // }
-
 
   mAnimatorLight& SetSegment_AnimFunctionCallback(uint8_t segment_index, ANIM_FUNCTION_SIGNATURE);
   void StartSegmentAnimation_AsAnimUpdateMemberFunction(uint8_t segment_index = 0);
@@ -2449,21 +2324,19 @@ inline static uint32_t FadeU32(uint32_t colour32, uint8_t fade) {
 }
 
 
-  #ifdef ENABLE_DEBUGFEATURE_LIGHTING__TIME_CRITICAL_RECORDING
-  struct TimeCriticalLogging{
-    uint32_t start_value[7]; // use as temp to record start of measurment, use here for speed
-
-    uint32_t dynamic_buffer__starting_colour;
-    uint32_t dynamic_buffer__starting_colour_part1; // 5
-    uint32_t dynamic_buffer__starting_colour_part2; // 6
-
-    uint32_t dynamic_buffer__desired_colour;
-    uint32_t effect_call;
-    uint32_t segment_effects;
-
-    bool time_unit_output_ms = false;
-  }lighting_time_critical_logging;
-  #endif // ENABLE_DEBUGFEATURE_LIGHTING__TIME_CRITICAL_RECORDING
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+  // Latest completed service/show timings, in microseconds; counts since boot.
+  struct LightingDiagnostics {
+    uint32_t effects_us = 0;
+    uint32_t service_us = 0;
+    uint32_t compose_us = 0;
+    uint32_t bus_write_us = 0;
+    uint32_t bus_submit_us = 0;
+    uint32_t services = 0;
+    uint32_t shows = 0;
+    uint32_t service_overruns = 0;
+  } diagnostics;
+  #endif
 
 
   #ifdef ENABLE_FEATURE_LIGHTING__AUDIO__USERMOD_IMPLEMENTATION
@@ -3557,7 +3430,7 @@ class Segment
     // removing, as name is ambiguous now without neopixel animator
     uint16_t get_transition_rate_ms() // Effect that require call for every update, must be called at FRAMETIME_MS, otherwise, can manually be set
     {
-      // #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+      // #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE
       // if(effect_id >= WLED_GROUP_IDS_FIRST)
       // {
         return FRAMETIME;
@@ -3666,21 +3539,11 @@ class Segment
     }
 
 
-    #ifdef ENABLE_DEBUGFEATURE_LIGHTING__PERFORMANCE_METRICS_SAFE_IN_RELEASE_MODE
-    struct PERFORMANCE{
-
-      uint32_t effect_build_us = 0;
-      uint32_t bus_write_single_us = 0; // SetPixelColour to NPB (ignore decimate, includes initial write then times decimate amount)
-      uint32_t bus_read_single_us = 0;  // GetPixelColour from NPB (ignores decimate, includes full time)
-      uint32_t bus_write_total_us = 0; // SetPixelColour to NPB (ignore decimate, includes initial write then times decimate amount)
-      uint32_t bus_read_total_us = 0;  // GetPixelColour from NPB (ignores decimate, includes full time)
-
-      uint32_t millis_last_show = 0;
-      uint32_t elapsed_last_show = 0;
-      float fps = 0;
-
-    }performance;
-    #endif // ENABLE_DEBUGFEATURE_LIGHTING__PERFORMANCE_METRICS_SAFE_IN_RELEASE_MODE
+    #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+    // Current and outgoing effect dispatch times in the latest effects pass.
+    uint32_t diagnostic_effect_us = 0;
+    uint32_t diagnostic_outgoing_effect_us = 0;
+    #endif
 
     void setUp(uint16_t i1, uint16_t i2, uint8_t grp=1, uint8_t spc=0, uint16_t ofs=UINT16_MAX, uint16_t i1Y=0, uint16_t i2Y=1);
     
@@ -4961,7 +4824,7 @@ name = nullptr;
     uint32_t color_from_palette_wled(uint16_t i, bool mapping, bool moving, uint8_t mcol, uint8_t pbri = 255);
 
 
-    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
+    #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM
     class ParticleSystem1D;
     class ParticleSystem2D;
     #endif
@@ -5156,6 +5019,7 @@ inline uint32_t HueSatBrt(uint16_t hue, uint8_t sat, uint8_t brt, bool white_fro
     #endif
 
     int16_t GetEffectIndexByID(uint16_t effect_id) const;
+    uint16_t getEffectIdLimit() const; // highest registered ID + 1 for positional WebUI responses
 
     void waitForIt();                                // wait until frame is over (service() has finished or time for 1 frame has passed)
 
@@ -5272,8 +5136,8 @@ inline uint32_t HueSatBrt(uint16_t hue, uint8_t sat, uint8_t brt, bool white_fro
     inline uint32_t getLastShow(void) { return _lastShow; }
     inline uint32_t segColor(uint8_t i) { return _colors_t_PHASE_OUT[i]; }
 
-    const char* getModeData(uint16_t id = 0) { return (id && id<getEffectCount()) ? effects.config[id] : PSTR("Solid"); }
-    const char* getModeData_Config(uint16_t id = 0) { return (id<getEffectCount()) ? effects.config[id] : PSTR("Unknown"); }
+    const char* getModeData_Config(uint16_t id = 0) { const int16_t index = GetEffectIndexByID(id); return index >= 0 ? effects.config[index] : PSTR("RSVD"); }
+    const char* getModeData(uint16_t id = 0) { return getModeData_Config(id); }
 
     const char** getModeDataSrc(void) { return &(effects.config[0]); } // vectors use arrays for underlying data
 
@@ -5568,7 +5432,7 @@ bool serveLiveLeds(AsyncWebServerRequest* request, uint32_t wsClient = 0);
 void serveJson(AsyncWebServerRequest* request);
 
 void handleWs();
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 void handleVirtualViewWs();
 #endif
 
@@ -6244,7 +6108,7 @@ void EverySecond_Standby();
     #ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PALETTE_VECTOR
     uint8_t ConstructJSON_Debug_Palette_Vector(uint8_t json_level = 0, bool json_appending = true);
     #endif
-    #ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PERFORMANCE
+    #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
     uint8_t ConstructJSON_Debug_Performance(uint8_t json_level = 0, bool json_appending = true);
     #endif 
 
@@ -6293,7 +6157,7 @@ void EverySecond_Standby();
       #ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PALETTE_VECTOR
       struct telemetry_handler<mAnimatorLight> telemetry_debug_palette_vector;
       #endif
-      #ifdef ENABLE_DEBUG_FEATURE_MQTT_ANIMATOR__DEBUG_PERFORMANCE
+      #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
       struct telemetry_handler<mAnimatorLight> telemetry_debug__performance;
       #endif
       #ifdef USE_DEVFEATURE_ENABLE_ANIMATION_SPECIAL_DEBUG_FEEDBACK_OVER_MQTT_WITH_FUNCTION_CALLBACK

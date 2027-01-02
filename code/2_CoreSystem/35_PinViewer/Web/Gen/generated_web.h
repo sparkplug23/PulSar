@@ -1,6 +1,6 @@
 /*
  * AUTO-GENERATED FILE
- *   Generator: tools/cdata_submodules.js
+ *   Generator: build_scripts/webpages/cdata_submodules.js
  *
  * Source:
  *   code/2_CoreSystem/35_PinViewer/Web/Src

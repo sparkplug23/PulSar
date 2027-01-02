@@ -406,6 +406,17 @@ void mInterfaceLight::Save_Module()
         JBI->Add("Start", bus->getStart());
         JBI->Add("Length", bus->getLength());
         JBI->Add_P("BusType", bus->getTypeName());
+        JBI->Add("ColourOrder", GetColourOrderString(bus->getColorOrder()).c_str());
+#ifdef USE_MODULE_LIGHTS_HUB75
+        Hub75Geometry g;
+        if (bus->getHub75Geometry(g)) {
+          JBI->Add("PanelWidth", g.width);
+          JBI->Add("PanelHeight", g.height);
+          JBI->Add("ChainLength", g.chainLength);
+          JBI->Add("Rows", g.rows);
+          JBI->Add("Cols", g.cols);
+        }
+#endif
 
 
         // JBI->Add_P("ColourOrder", bus_manager->getColourOrderName(bus_manager->busses[bus_i]->getColorOrder(), buffer, sizeof(buffer)) );
@@ -1396,7 +1407,7 @@ void mInterfaceLight::parseJSONObject__BusConfig(JsonParserObject obj, int16_t b
 
   if (jtok = obj["BusType"])
   {
-    if (jtok.isInt()) bus_type = jtok.getInt();
+    if (jtok.isInt() || jtok.isUint()) bus_type = jtok.getInt();
     else if (jtok.isStr()) bus_type = Bus::getTypeIDbyName(jtok.getStr());
   }
 
@@ -1414,9 +1425,14 @@ void mInterfaceLight::parseJSONObject__BusConfig(JsonParserObject obj, int16_t b
 
   if (jtok2 = obj["Pin"])
   {
-    if (jtok2.isNum())
+    if (jtok2.isInt() || jtok2.isUint())
     {
-      pins[0] = jtok2.getInt();
+      const int pin = jtok2.getInt();
+      if (pin < 0 || pin > 255) {
+        ALOG_ERR(PSTR("BusConfig[%d] invalid Pin=%d"), bus_index, pin);
+        return;
+      }
+      pins[0] = pin;
       pin_count = 1;
     }
     else if (jtok2.isArray())
@@ -1427,28 +1443,25 @@ void mInterfaceLight::parseJSONObject__BusConfig(JsonParserObject obj, int16_t b
       {
         if (pin_count >= BUSCONFIG_MAX_PINS)
         {
-          ALOG_WRN(PSTR("BusConfig[%d] Pin array too long, maximum=%u"), bus_index, BUSCONFIG_MAX_PINS);
-          break;
+          ALOG_ERR(PSTR("BusConfig[%d] Pin array too long, maximum=%u"), bus_index, BUSCONFIG_MAX_PINS);
+          return;
         }
 
-        pins[pin_count++] = value.getInt();
+        const int pin = value.getInt();
+        if (!(value.isInt() || value.isUint()) || pin < 0 || pin > 255) {
+          ALOG_ERR(PSTR("BusConfig[%d] invalid Pin[%u]=%d (expected integer GPIO)"), bus_index, pin_count, pin);
+          return;
+        }
+        pins[pin_count++] = pin;
       }
     }
   }
 
 const size_t required_pin_count = Bus::getNumberOfPins(bus_type);
-
-#ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
-
-if (Bus::isHub75(bus_type))
-{
-  ALOG_INF(
-    PSTR("BusConfig[%d] HUB75 dev config: command pins ignored, constructor provides GPIO configuration"),
-    bus_index
-  );
+if (required_pin_count > BUSCONFIG_MAX_PINS) {
+  ALOG_ERR(PSTR("BusConfig[%d] bus type unsupported in this build"), bus_index);
+  return;
 }
-else
-#endif
 if (pin_count != required_pin_count)
 {
   ALOG_ERR(
@@ -1542,6 +1555,41 @@ AddLog_Array(LOG_LEVEL_INFO, PSTR("pins"), pins, pin_count);
     RGBW_MODE_MANUAL_ONLY
   );
 
+#endif
+
+#ifdef USE_MODULE_LIGHTS_HUB75
+  if (Bus::isHub75(bus_type)) {
+    auto readGeometry = [&](const char* name, uint8_t& field) -> bool {
+      JsonParserToken token = obj[name];
+      if (!token) return true;
+      if (!(token.isInt() || token.isUint()) || token.getInt() <= 0 || token.getInt() > 255) {
+        ALOG_ERR(PSTR("BusConfig[%d] invalid HUB75 geometry field %s"), bus_index, name);
+        return false;
+      }
+      field = token.getInt();
+      return true;
+    };
+    auto& g = new_config.hub75;
+    if (!readGeometry("PanelWidth", g.width) || !readGeometry("PanelHeight", g.height) ||
+        !readGeometry("ChainLength", g.chainLength) || !readGeometry("Rows", g.rows) ||
+        !readGeometry("Cols", g.cols) || !g.valid() ||
+        unsigned(g.width) * g.height * g.chainLength != count) {
+      ALOG_ERR(PSTR("BusConfig[%d] invalid HUB75 geometry or Length"), bus_index);
+      return;
+    }
+    for (uint8_t i = 0; i < required_pin_count; ++i) {
+      if (pins[i] >= MAX_GPIO_PIN) {
+        ALOG_ERR(PSTR("BusConfig[%d] invalid HUB75 GPIO %u"), bus_index, pins[i]);
+        return;
+      }
+      for (uint8_t j = 0; j < i; ++j) {
+        if (pins[i] == pins[j]) {
+          ALOG_ERR(PSTR("BusConfig[%d] duplicate HUB75 GPIO %u"), bus_index, pins[i]);
+          return;
+        }
+      }
+    }
+  }
 #endif
 
   if (static_cast<size_t>(bus_index) < busConfigs.size())
@@ -1647,6 +1695,9 @@ uint8_t mInterfaceLight::GetColourOrder_FromName(const char* c)
 
 void mInterfaceLight::parse_JSONCommand(JsonParserObject obj)
 {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  if (tkr_anim && tkr_anim->Installation_IsActive()) return;
+  #endif
 
   char buffer[50];
   JsonParserToken jtok = 0; 
@@ -1668,6 +1719,17 @@ void mInterfaceLight::parse_JSONCommand(JsonParserObject obj)
    */
   if (jtok = obj["BusConfig"])
   {
+    #ifdef USE_MODULE_LIGHTS_HUB75
+    // The current ESP32-S3 DMA driver requires a reboot for physical reconfiguration.
+    // Do not tear down a live HUB75 bus from a command.
+    for (uint8_t i = 0; i < BusManager::getNumBusses(); ++i) {
+      const Bus* bus = BusManager::getBus(i);
+      if (bus && Bus::isHub75(bus->getType()) && bus->isOk()) {
+        ALOG_ERR(PSTR("HUB75 BusConfig requires reboot with updated lighting template"));
+        return;
+      }
+    }
+    #endif
     if (jtok.isArray())
     {
       ALOG_INF(PSTR("BusConfig array detected, replacing existing bus config list"));
@@ -2072,7 +2134,7 @@ uint8_t mInterfaceLight::ConstructJSON_Debug__BusConfig(uint8_t json_level, bool
         JBI->Add("interfaceType", bus->getInterfaceType()); 
       }
 
-      uint8_t pins[5] = {0};
+      uint8_t pins[BUSCONFIG_MAX_PINS] = {0};
       uint8_t pin_count = 0;
       pin_count = bus->getPins(pins);
       JBI->Array_Start("p");
@@ -2082,6 +2144,16 @@ uint8_t mInterfaceLight::ConstructJSON_Debug__BusConfig(uint8_t json_level, bool
         JBI->Add(pins[ii]);
       }
       JBI->Array_End();
+#ifdef USE_MODULE_LIGHTS_HUB75
+      Hub75Geometry g;
+      if (bus->getHub75Geometry(g)) {
+        JBI->Add("PanelWidth", g.width);
+        JBI->Add("PanelHeight", g.height);
+        JBI->Add("ChainLength", g.chainLength);
+        JBI->Add("Rows", g.rows);
+        JBI->Add("Cols", g.cols);
+      }
+#endif
 
     JBI->Object_End();
   }

@@ -206,7 +206,7 @@ ESP32 remains alive while modem wedges
     #define USE_MODULE_NETWORK_CELLULAR
     #define JSON_VARIABLE_FLOAT_PRECISION_LENGTH 10
     #define ENABLE_DEVFEATURE_DDNS_MQTT_TEST
-    #define USE_MODULE_SENSORS_GPS_MODEM
+    // Modem GNSS is handled by USE_MODULE_NETWORK_CELLULAR_MODEM_GPS below.
     #define USE_MODULE_SENSORS_INTERFACE
     #define ENABLE_DEVFEATURE_MQTT_USING_CELLULAR
 
@@ -280,16 +280,13 @@ ESP32 remains alive while modem wedges
   DEFINE_PGM_CTR(FUNCTION_TEMPLATE)
   "{"
     "\"" D_DEVICENAME "\":{"
-      "\"" D_MODULE__NETWORK_CELLULAR__CTR "\":["
+      "\"" D_MODULE__NETWORK__CELLULAR__CTR "\":["
         "\"" D_DEVICE_SENSOR_GPS_MODEM_FRIENDLY_NAME_LONG "\""
       "],"
       "\"" D_MODULE__SENSORS__INTERFACE__CTR"\":["
         "\"" "System" "\""
       "],"
-      "\"" D_MODULE_SENSORS__GPS_MODEM__CTR "\":["
-        "\"" D_DEVICE_SENSOR_GPS_MODEM_FRIENDLY_NAME_LONG "\""
-      "],"
-      "\"" D_MODULE__SENSORS_BATTERY_MODEM__CTR "\":["
+      "\"" D_MODULE__DRIVERS__MODEM_7000G__CTR "\":["
         "\"" D_DEVICE_SENSOR_GPS_MODEM_FRIENDLY_NAME_LONG "\""
       "]"
     "},"    
@@ -1974,7 +1971,8 @@ The new smaller LTE board needs testing too, might need as window tester first.
   #define USE_MODULE_NETWORK_CELLULAR
   #define JSON_VARIABLE_FLOAT_PRECISION_LENGTH 10
   #define ENABLE_DEVFEATURE_DDNS_MQTT_TEST
-  #define USE_MODULE_SENSORS_GPS_MODEM
+  // Modem GNSS is handled by the SIM7000G driver, not the retired GPS sensor module.
+  #define USE_MODULE_NETWORK_CELLULAR_MODEM_GPS
   #define USE_MODULE_SENSORS_INTERFACE
   #define ENABLE_DEVFEATURE_MQTT_USING_CELLULAR
 
@@ -1983,7 +1981,7 @@ The new smaller LTE board needs testing too, might need as window tester first.
   // #define UART_CELLULAR_BAUD   115200
 #define UART_CELLULAR_BAUD   921600
 
-  #define USE_MODULE_SENSORS_BATTERY_MODEM
+  // Battery readings are maintained by the SIM7000G driver.
 
 
   #define USE_MODULE_DISPLAYS_INTERFACE
@@ -2014,10 +2012,10 @@ The new smaller LTE board needs testing too, might need as window tester first.
   DEFINE_PGM_CTR(FUNCTION_TEMPLATE)
   "{"
     "\"" D_DEVICENAME "\":{"
-      "\"" D_MODULE__NETWORK_CELLULAR__CTR "\":["
+      "\"" D_MODULE__NETWORK__CELLULAR__CTR "\":["
         "\"" D_DEVICE_SENSOR_GPS_MODEM_FRIENDLY_NAME_LONG "\""
       "],"
-      "\"" D_MODULE__SENSORS_BATTERY_MODEM__CTR "\":["
+      "\"" D_MODULE__DRIVERS__MODEM_7000G__CTR "\":["
         "\"" D_DEVICE_SENSOR_GPS_MODEM_FRIENDLY_NAME_LONG "\""
       "]"
     "},"   

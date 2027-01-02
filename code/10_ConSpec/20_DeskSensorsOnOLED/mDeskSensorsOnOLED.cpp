@@ -155,7 +155,7 @@ void mDeskSensorsOnOLED::SubTask_UpdateOLED()
 void mDeskSensorsOnOLED::SubTask_UpdateOLED_Page1()
 {
 
-  tkr_set->Settings.display.mode = EM_DISPLAY_MODE_LOG_STATIC_ID;
+  tkr_iDisp->SetDisplayMode(EM_DISPLAY_MODE_LOG_STATIC_ID);
   char buffer[100] = {0};
   char buffer_f[100] = {0};
   char buffer_n[100] = {0};
@@ -240,7 +240,7 @@ void mDeskSensorsOnOLED::SubTask_UpdateOLED_Page1()
    *****************************/
   #ifdef USE_MODULE_ENERGY_INA219
 
-  if( DLI->GetModuleAndSensorIDs(D_MODULE_SENSORS_INA219_CTR, D_DEVICE_SENSOR_CURRENT, &out_module_id, &out_sensor_id ) )
+  if( DLI->GetModuleAndSensorIDs(D_MODULE__ENERGY__INA219__CTR, D_DEVICE_SENSOR_CURRENT, &out_module_id, &out_sensor_id ) )
   {
     ALOG_DBM(PSTR("mod %d %d"), out_module_id, out_sensor_id );
     sensors_reading_t val;
@@ -273,7 +273,7 @@ void mDeskSensorsOnOLED::SubTask_UpdateOLED_Page1()
 void mDeskSensorsOnOLED::SubTask_UpdateOLED_Page2()
 {
 
-  tkr_set->Settings.display.mode = EM_DISPLAY_MODE_LOG_STATIC_ID;
+  tkr_iDisp->SetDisplayMode(EM_DISPLAY_MODE_LOG_STATIC_ID);
   char buffer[100] = {0};
   char buffer_f[100] = {0};
   char buffer_n[100] = {0};

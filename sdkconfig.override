@@ -1,3 +1,0 @@
-#pragma once
-#define CONFIG_SPIRAM_SUPPORT 1
-#define CONFIG_SPIRAM 1

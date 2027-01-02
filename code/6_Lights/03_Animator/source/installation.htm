@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulSar · Installation</title>
+<style>
+:root{color-scheme:dark;--bg:#101218;--panel:#1a1e27;--line:#303746;--text:#e8edf5;--muted:#a0afc3;--accent:#5dcaf4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:20px 14px 90px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}h1{font-size:25px;margin:0}h2{font-size:17px;margin:0 0 12px}p{margin:6px 0;color:var(--muted)}a{color:var(--accent);text-decoration:none}section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;color:var(--muted)}select,input[type=number]{background:#101218;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:9px;font:inherit;width:100%}.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.check{display:flex;align-items:center;gap:8px;background:#151922;border:1px solid var(--line);border-radius:7px;padding:9px}input{accent-color:var(--accent)}input[type=checkbox]{width:19px;height:19px;flex:none}.output{display:grid;grid-template-columns:auto minmax(90px,1fr) minmax(70px,1fr) 44px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.output:last-child{border:0}.sub{font-size:12px;color:var(--muted)}input[type=range]{width:100%;min-width:0}button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:11px 18px;background:#30394b;color:var(--text);cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--accent);color:#071b27}.stop{background:#a72d42;color:#fff}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.actions{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;display:flex;gap:8px;align-items:center}.actions button{flex:1}progress{width:100%;height:12px;accent-color:var(--accent)}.warn{color:#ffcb80}.status{display:flex;justify-content:space-between;gap:8px;align-items:center}.status strong{font-size:18px}.tag{font-size:12px;color:var(--muted)}@media(max-width:520px){header{align-items:flex-start}section{padding:13px}.checks{grid-template-columns:1fr 1fr}.output{gap:7px}}
+</style>
+</head>
+<body><main>
+<header><div><h1>Installation</h1><p>Physical output testing · PulSar</p></div><a href="/lights">Back to Lights</a></header>
+<section id="statusBox"><div class="status"><strong id="status">Connecting…</strong><span class="tag" id="step">—</span></div><progress id="progress" value="0" max="1"></progress><p id="detail">Waiting for controller status.</p></section>
+<form id="form">
+<section><h2>Sequence settings</h2><div class="grid">
+<label class="field">Test length per output<select id="length"><option value="0">Configured length</option><option value="200">200 pixels</option><option value="250">250 pixels</option><option value="300">300 pixels</option><option value="500">500 pixels</option><option value="1000">1000 pixels</option></select></label>
+<label class="field">Time per test<select id="seconds"><option value="10">Fast · 10 seconds</option><option value="60">Slow · 60 seconds</option></select></label>
+<label class="field">Brightness · max 25%<input id="brightness" type="number" min="1" max="25" value="5"></label>
+<label class="check"><input id="repeat" type="checkbox">Repeat sequence</label>
+</div><p id="limitNote" class="warn">Lengths are limited to allocated pixels. A shorter test blacks out the remaining pixels.</p></section>
+<section><div class="status"><h2>Outputs</h2><div class="toolbar"><button id="allOutputs" type="button">All</button><button id="noneOutputs" type="button">None</button><button id="applyOutputs" type="button" disabled>Apply outputs</button></div></div><div id="outputs">Waiting for bus inventory…</div></section>
+<section><div class="status"><h2>Tests</h2><div class="toolbar"><button id="allTests" type="button">All</button><button id="noneTests" type="button">None</button></div></div><div class="checks" id="tests"></div></section>
+<div class="actions"><button class="primary" id="start" type="submit" disabled>Start sequence</button><button class="stop" id="stop" type="button" disabled>Stop &amp; restore</button></div>
+</form>
+<p>Use Apply outputs to change bus selection and opacity during a test. The controller runs the sequence independently of this page. A repeating session stops after 30 minutes. No presets or bus configuration are saved.</p>
+</main>
+<script>
+const base='/lights/installation', $=id=>document.getElementById(id);
+const names=['Identify buses','Red','Green','Blue','White','Rainbow','Pixel sweep','Group 5','Group 10','Group 25','Group 50','Group 100','Group 250','Candles','First / last pixel','Alternating outputs'];
+let inventory=[],signature='',busy=false,active=false,pending=false,connected=false,submitting=false,errorMessage='';
+names.forEach((name,i)=>{const label=document.createElement('label');label.className='check';const input=document.createElement('input');input.type='checkbox';input.dataset.test=i;input.checked=[0,5,6,10].includes(i);label.append(input,document.createTextNode(name));$('tests').append(label)});
+const all=(selector,state)=>document.querySelectorAll(selector).forEach(x=>{if(!x.disabled)x.checked=state});
+$('allTests').onclick=()=>all('[data-test]',true);$('noneTests').onclick=()=>all('[data-test]',false);
+$('allOutputs').onclick=()=>{all('[data-output]',true);update()};$('noneOutputs').onclick=()=>{all('[data-output]',false);update()};
+function update(){
+ const selected=[...document.querySelectorAll('[data-output]:checked')].map(el=>inventory[Number(el.dataset.output)]).filter(Boolean);
+ const n=Number($('length').value),over=n&&selected.some(x=>n>x.length);
+ $('limitNote').textContent=over?'The requested length is larger than at least one selected output. Select a shorter length or an output with sufficient allocation.':'Lengths are limited to allocated pixels. A shorter test blacks out the remaining pixels.';
+ $('start').disabled=!connected||busy||submitting||!selected.length||!!over;
+ $('stop').disabled=!connected||(!busy&&!submitting);
+ $('applyOutputs').disabled=!connected||!active||pending||submitting||!!over;
+ document.querySelectorAll('#form select,#form input,#allOutputs,#noneOutputs,#allTests,#noneTests').forEach(el=>{
+  const outputControl=el.hasAttribute('data-output')||el.id.startsWith('opacity')||['allOutputs','noneOutputs'].includes(el.id);
+  el.disabled=submitting||el.dataset.unsupported==='1'||(busy&&(!outputControl||pending));
+ });
+}
+function renderOutputs(list){
+ const next=JSON.stringify(list);if(next===signature)return;signature=next;inventory=list;
+ const old={};document.querySelectorAll('[data-output]').forEach(el=>old[el.dataset.output]={checked:el.checked,opacity:$('opacity'+el.dataset.output).value});
+ $('outputs').replaceChildren();if(!list.length){$('outputs').textContent='No outputs reported.';return}
+ list.forEach((out,i)=>{
+  const row=document.createElement('div');row.className='output';
+  const input=document.createElement('input');input.type='checkbox';input.dataset.output=i;input.dataset.unsupported=out.supported?'0':'1';input.checked=old[i]?.checked??out.supported;input.setAttribute('aria-label','Select output '+(out.id+1));if(!out.supported)input.checked=false;
+  const label=document.createElement('div');label.textContent='Bus '+(out.id+1);
+  const sub=document.createElement('div');sub.className='sub';sub.textContent=(out.pin===255?'':('GPIO '+out.pin+' · '))+out.length+' px'+(out.supported?'':' · unsupported');label.append(sub);
+  const range=document.createElement('input');range.type='range';range.min=0;range.max=100;range.value=old[i]?.opacity??100;range.id='opacity'+i;range.dataset.unsupported=input.dataset.unsupported;range.setAttribute('aria-label','Opacity bus '+(out.id+1));
+  const value=document.createElement('span');value.textContent=range.value+'%';range.oninput=()=>value.textContent=range.value+'%';input.onchange=update;row.append(input,label,range,value);$('outputs').append(row);
+ });
+}
+async function poll(){
+ try{
+  const r=await fetch(base+'/status',{cache:'no-store'});if(!r.ok)throw Error('Status unavailable');
+  const s=await r.json(), newlyActive=s.active&&!active;connected=true;active=s.active;pending=s.pending;busy=active||pending;
+  renderOutputs(s.outputs);
+  if(newlyActive){
+   $('length').value=s.length;$('seconds').value=s.seconds;$('brightness').value=s.requestedBrightness;$('repeat').checked=s.repeat;
+   document.querySelectorAll('[data-test]').forEach(el=>el.checked=!!(s.tests&(1<<Number(el.dataset.test))));
+   document.querySelectorAll('[data-output]').forEach(el=>{
+    const i=Number(el.dataset.output);el.checked=!!(s.selected&(1<<i));const range=$('opacity'+i);range.value=s.outputs[i].opacity;range.oninput();
+   });
+  }
+  $('status').textContent=s.message;$('step').textContent=s.active?(names[s.test]||'Test'):'Idle';
+  $('progress').max=s.duration||1;$('progress').value=Math.min(s.elapsed,s.duration);
+  $('detail').textContent=errorMessage||(s.active?Math.ceil(Math.max(0,s.duration-s.elapsed)/1000)+' s remaining · Effective brightness '+(s.brightness*100/255).toFixed(1)+'%':'Select outputs and tests, then start.');
+ }catch(e){connected=false;$('status').textContent='Controller unavailable';$('detail').textContent='The controller may still be running a test. Reconnect to stop it.'}
+ update();
+}
+async function control(data){
+ submitting=true;errorMessage='';update();
+ try{const r=await fetch(base+'/control',{method:'POST',body:new URLSearchParams(data)});if(!r.ok)throw Error(await r.text());busy=true}
+ catch(e){errorMessage=e.message;$('detail').textContent=errorMessage}
+ finally{submitting=false;await poll()}
+}
+$('form').onsubmit=e=>{
+ e.preventDefault();let tests=0,outputs=0;const data={action:'start',length:$('length').value,seconds:$('seconds').value,brightness:$('brightness').value,repeat:$('repeat').checked?'1':'0'};
+ document.querySelectorAll('[data-test]:checked').forEach(x=>tests|=1<<Number(x.dataset.test));
+ document.querySelectorAll('[data-output]:checked').forEach(x=>{const i=Number(x.dataset.output);outputs|=1<<i;data['opacity'+i]=$('opacity'+i).value});
+ if(!tests||!outputs){$('detail').textContent='Select at least one test and output.';return}data.tests=tests;data.outputs=outputs;control(data)
+};
+$('applyOutputs').onclick=()=>{
+ let outputs=0;const data={action:'outputs'};
+ document.querySelectorAll('[data-output]:checked').forEach(x=>{const i=Number(x.dataset.output);outputs|=1<<i;data['opacity'+i]=$('opacity'+i).value});
+ data.outputs=outputs;control(data);
+};
+$('stop').onclick=()=>control({action:'stop'});$('length').onchange=update;
+async function tick(){await poll();setTimeout(tick,750)}tick();
+</script>
+</body></html>

@@ -119,7 +119,7 @@ void mMavlinkFlyingLEDS::EverySecond()
 
   // tkr_anim->SEGMENT_I(0).RgbwwColors[0] = color;
   // tkr_anim->SEGMENT_I(0).palette_id = 0;
-  // tkr_anim->SEGMENT_I(0).effect_id = mAnimatorLight::EFFECTS_FUNCTION__SOLID_COLOUR__ID;
+  // tkr_anim->SEGMENT_I(0).effect_id = EFFECTS_FUNCTION__SOLID_COLOUR__ID;
 
 }
 
@@ -137,7 +137,7 @@ void mMavlinkFlyingLEDS::Effect_LandingLights()
    **/
   tkr_anim->SEGMENT_I(0).RgbwwColors[0] = RgbwwColor(255,255,255,255,255); //white
   tkr_anim->SEGMENT_I(0).palette_id = 0;
-  tkr_anim->SEGMENT_I(0).effect_id = mAnimatorLight::EFFECTS_FUNCTION__SOLID_COLOUR__ID;
+  tkr_anim->SEGMENT_I(0).effect_id = EFFECTS_FUNCTION__SOLID_COLOUR__ID;
   tkr_anim->SEGMENT_I(0).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(0).speed = 255;
   tkr_anim->SEGMENT_I(0).setBrightnessRGB(0);
@@ -147,7 +147,7 @@ void mMavlinkFlyingLEDS::Effect_LandingLights()
    **/
   tkr_anim->SEGMENT_I(1).RgbwwColors[0] = RgbwwColor(255,255,255,255,255); //white
   tkr_anim->SEGMENT_I(1).palette_id = 0;
-  tkr_anim->SEGMENT_I(1).effect_id = mAnimatorLight::EFFECTS_FUNCTION__SOLID_COLOUR__ID;
+  tkr_anim->SEGMENT_I(1).effect_id = EFFECTS_FUNCTION__SOLID_COLOUR__ID;
   tkr_anim->SEGMENT_I(1).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(1).speed = 255;
   tkr_anim->SEGMENT_I(1).setBrightnessRGB(255);
@@ -210,7 +210,7 @@ void mMavlinkFlyingLEDS::Effect_LandingLights()
   tkr_anim->SEGMENT_I(2).RgbwwColors[0] = color_hatch_chase;
   tkr_anim->SEGMENT_I(2).RgbwwColors[1] = RgbwwColor(0,0,0,0,0); //black
   tkr_anim->SEGMENT_I(2).palette_id = mPalette::PALETTELIST_SEGMENT__SEGMENT_COLOUR_01__ID;
-  tkr_anim->SEGMENT_I(2).effect_id = mAnimatorLight::EFFECTS_FUNCTION__CHASE_THEATER__ID;
+  tkr_anim->SEGMENT_I(2).effect_id = EFFECTS_FUNCTION__CHASE_THEATER__ID;
   tkr_anim->SEGMENT_I(2).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(2).speed = 255;
   tkr_anim->SEGMENT_I(2).cycle_time__rate_ms = 25;
@@ -223,7 +223,7 @@ void mMavlinkFlyingLEDS::Effect_LandingLights()
   HsbColor color_rudder = color_hatch_chase;
   tkr_anim->SEGMENT_I(3).RgbwwColors[0] = color_rudder;
   tkr_anim->SEGMENT_I(3).palette_id = mPalette::PALETTELIST_SEGMENT__SEGMENT_COLOUR_01__ID;
-  tkr_anim->SEGMENT_I(3).effect_id = mAnimatorLight::EFFECTS_FUNCTION__SOLID_COLOUR__ID;
+  tkr_anim->SEGMENT_I(3).effect_id = EFFECTS_FUNCTION__SOLID_COLOUR__ID;
   tkr_anim->SEGMENT_I(3).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(3).speed = 255;
   tkr_anim->SEGMENT_I(3).cycle_time__rate_ms = 25;
@@ -234,7 +234,7 @@ void mMavlinkFlyingLEDS::Effect_LandingLights()
    **/
   tkr_anim->SEGMENT_I(4).RgbwwColors[0] = RgbwwColor(255,255,255,255,255); //white
   tkr_anim->SEGMENT_I(4).palette_id = 0;
-  tkr_anim->SEGMENT_I(4).effect_id = mAnimatorLight::EFFECTS_FUNCTION__SOLID_COLOUR__ID;
+  tkr_anim->SEGMENT_I(4).effect_id = EFFECTS_FUNCTION__SOLID_COLOUR__ID;
   tkr_anim->SEGMENT_I(4).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(4).speed = 255;
   tkr_anim->SEGMENT_I(4).setBrightnessRGB(255);
@@ -254,7 +254,7 @@ void mMavlinkFlyingLEDS::Effect_TakeoffLights()
    **/
   tkr_anim->SEGMENT_I(0).RgbwwColors[0] = RgbwwColor(0,255,0,0,0); //white
   tkr_anim->SEGMENT_I(0).palette_id = 0;
-  tkr_anim->SEGMENT_I(0).effect_id = mAnimatorLight::EFFECTS_FUNCTION__ANDROID__ID;
+  tkr_anim->SEGMENT_I(0).effect_id = EFFECTS_FUNCTION__ANDROID__ID;
   tkr_anim->SEGMENT_I(0).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(0).speed = 255;
   tkr_anim->SEGMENT_I(0).setBrightnessRGB(255);
@@ -267,7 +267,7 @@ void mMavlinkFlyingLEDS::Effect_TakeoffLights()
   // HsbColor color_rudder = color_hatch_chase;
   // tkr_anim->SEGMENT_I(3).RgbwwColors[0] = color_rudder;
   tkr_anim->SEGMENT_I(3).palette_id = mPalette::PALETTELIST_STATIC_CRGBPALETTE16_GRADIENT__YELLOWOUT__ID;
-  tkr_anim->SEGMENT_I(3).effect_id = mAnimatorLight::EFFECTS_FUNCTION__RAINBOW_CYCLE__ID;
+  tkr_anim->SEGMENT_I(3).effect_id = EFFECTS_FUNCTION__RAINBOW_CYCLE__ID;
   tkr_anim->SEGMENT_I(3).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(3).speed = 255;
   tkr_anim->SEGMENT_I(3).cycle_time__rate_ms = 25;
@@ -280,7 +280,7 @@ void mMavlinkFlyingLEDS::Effect_TakeoffLights()
    **/
   tkr_anim->SEGMENT_I(4).RgbwwColors[0] = RgbwwColor(0,255,0,0,0); //white
   tkr_anim->SEGMENT_I(4).palette_id = 0;
-  tkr_anim->SEGMENT_I(4).effect_id = mAnimatorLight::EFFECTS_FUNCTION__SOLID_COLOUR__ID;
+  tkr_anim->SEGMENT_I(4).effect_id = EFFECTS_FUNCTION__SOLID_COLOUR__ID;
   tkr_anim->SEGMENT_I(4).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(4).speed = 255;
   tkr_anim->SEGMENT_I(4).setBrightnessRGB(255);
@@ -303,8 +303,8 @@ void mMavlinkFlyingLEDS::Effect_Flight01_RandomSweep()
    **/
   tkr_anim->SEGMENT_I(0).RgbwwColors[0] = RgbwwColor(255,255,255,255,255); //white
   tkr_anim->SEGMENT_I(0).palette_id = 0;
-  // tkr_anim->SEGMENT_I(0).effect_id = mAnimatorLight::EFFECTS_FUNCTION__COLOR_WIPE_RANDOM__ID;// 71;//mAnimatorLight::EFFECTS_FUNCTION__CHASE_THEATER__ID;
-  tkr_anim->SEGMENT_I(0).effect_id = mAnimatorLight::EFFECTS_FUNCTION__COLOR_SWEEP_RANDOM__ID;// 71;//mAnimatorLight::EFFECTS_FUNCTION__CHASE_THEATER__ID;
+  // tkr_anim->SEGMENT_I(0).effect_id = EFFECTS_FUNCTION__COLOR_WIPE_RANDOM__ID;// 71;//EFFECTS_FUNCTION__CHASE_THEATER__ID;
+  tkr_anim->SEGMENT_I(0).effect_id = EFFECTS_FUNCTION__COLOR_SWEEP_RANDOM__ID;// 71;//EFFECTS_FUNCTION__CHASE_THEATER__ID;
   tkr_anim->SEGMENT_I(0).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(0).mirror = true; // so it comes from centre out
   tkr_anim->SEGMENT_I(0).reverse = true;
@@ -318,7 +318,7 @@ void mMavlinkFlyingLEDS::Effect_Flight01_RandomSweep()
   // tkr_anim->SEGMENT_I(1).RgbwwColors[1] = RgbwwColor(0,0,255,255,255); //white
   // tkr_anim->SEGMENT_I(1).RgbwwColors[2] = RgbwwColor(0,0,0,100,100); //white
   // tkr_anim->SEGMENT_I(1).palette_id = mPalette::PALETTELIST_LENGTH_OF_PALETTES_IN_FLASH_THAT_ARE_NOT_USER_DEFINED + 9;
-  // tkr_anim->SEGMENT_I(1).effect_id = mAnimatorLight::EFFECTS_FUNCTION__BANDS_PALETTE_SEGWIDTH__ID;
+  // tkr_anim->SEGMENT_I(1).effect_id = EFFECTS_FUNCTION__BANDS_PALETTE_SEGWIDTH__ID;
   // tkr_anim->SEGMENT_I(1).colour_width__used_in_effect_generate = mAnimatorLight::ColourType::COLOUR_TYPE__RGBWW__ID;
   // tkr_anim->SEGMENT_I(1).cycle_time__rate_ms = FRAMETIME_MS;
   // tkr_anim->SEGMENT_I(1).speed = 255;
@@ -351,7 +351,7 @@ void mMavlinkFlyingLEDS::Effect_Flight01_RandomSweep()
   // uint32_t col32 = tkr_anim->getPixelColor(41);
   // tkr_anim->SEGMENT_I(1).RgbwwColors[0] = RgbwwColor(R(col32), G(col32), B(col32), 0, 0); //white
   // tkr_anim->SEGMENT_I(1).palette_id = 0;
-  // tkr_anim->SEGMENT_I(1).effect_id = mAnimatorLight::EFFECTS_FUNCTION__SOLID_COLOUR__ID;
+  // tkr_anim->SEGMENT_I(1).effect_id = EFFECTS_FUNCTION__SOLID_COLOUR__ID;
   // tkr_anim->SEGMENT_I(1).colour_width__used_in_effect_generate = mAnimatorLight::ColourType::COLOUR_TYPE__RGBWW__ID;
   // tkr_anim->SEGMENT_I(1).cycle_time__rate_ms = FRAMETIME_MS;
   // tkr_anim->SEGMENT_I(1).speed = 255;
@@ -361,7 +361,7 @@ void mMavlinkFlyingLEDS::Effect_Flight01_RandomSweep()
    * @brief Segment1 [Fuselage] - Copy start of wings, with gradient to nose
    **/
   tkr_anim->SEGMENT_I(1).palette_id = mPalette::PALETTELIST_LENGTH_OF_PALETTES_IN_FLASH_THAT_ARE_NOT_USER_DEFINED + 9;
-  tkr_anim->SEGMENT_I(1).effect_id = mAnimatorLight::EFFECTS_FUNCTION__BANDS_PALETTE_SEGWIDTH__ID;
+  tkr_anim->SEGMENT_I(1).effect_id = EFFECTS_FUNCTION__BANDS_PALETTE_SEGWIDTH__ID;
   tkr_anim->SEGMENT_I(1).colour_width__used_in_effect_generate = mAnimatorLight::ColourType::COLOUR_TYPE__RGBCCT__ID;
   tkr_anim->SEGMENT_I(1).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(1).speed = 255;
@@ -440,7 +440,7 @@ void mMavlinkFlyingLEDS::Effect_Flight01_RandomSweep()
   tkr_anim->SEGMENT_I(2).RgbwwColors[0] = color_hatch_chase;
   tkr_anim->SEGMENT_I(2).RgbwwColors[1] = RgbwwColor(0,0,0,0,0); //black
   tkr_anim->SEGMENT_I(2).palette_id = mPalette::PALETTELIST_SEGMENT__SEGMENT_COLOUR_01__ID;
-  tkr_anim->SEGMENT_I(2).effect_id = mAnimatorLight::EFFECTS_FUNCTION__CHASE_THEATER__ID;
+  tkr_anim->SEGMENT_I(2).effect_id = EFFECTS_FUNCTION__CHASE_THEATER__ID;
   tkr_anim->SEGMENT_I(2).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(2).speed = 255;
   tkr_anim->SEGMENT_I(2).cycle_time__rate_ms = 25;
@@ -453,7 +453,7 @@ void mMavlinkFlyingLEDS::Effect_Flight01_RandomSweep()
   HsbColor color_rudder = color_hatch_chase;
   tkr_anim->SEGMENT_I(3).RgbwwColors[0] = color_rudder;
   tkr_anim->SEGMENT_I(3).palette_id = mPalette::PALETTELIST_SEGMENT__SEGMENT_COLOUR_01__ID;
-  tkr_anim->SEGMENT_I(3).effect_id = mAnimatorLight::EFFECTS_FUNCTION__SOLID_COLOUR__ID;
+  tkr_anim->SEGMENT_I(3).effect_id = EFFECTS_FUNCTION__SOLID_COLOUR__ID;
   tkr_anim->SEGMENT_I(3).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(3).speed = 255;
   tkr_anim->SEGMENT_I(3).cycle_time__rate_ms = 25;
@@ -464,7 +464,7 @@ void mMavlinkFlyingLEDS::Effect_Flight01_RandomSweep()
    **/
   tkr_anim->SEGMENT_I(4).RgbwwColors[0] = RgbwwColor(0,0,0,255,255); //white
   tkr_anim->SEGMENT_I(4).palette_id = 0;
-  tkr_anim->SEGMENT_I(4).effect_id = mAnimatorLight::EFFECTS_FUNCTION__SOLID_COLOUR__ID;
+  tkr_anim->SEGMENT_I(4).effect_id = EFFECTS_FUNCTION__SOLID_COLOUR__ID;
   tkr_anim->SEGMENT_I(4).cycle_time__rate_ms = FRAMETIME_MS;
   tkr_anim->SEGMENT_I(4).speed = 255;
   tkr_anim->SEGMENT_I(4).setBrightnessRGB(255);
@@ -594,7 +594,7 @@ void mMavlinkFlyingLEDS::EveryLoop()
         
         tkr_anim->SEGMENT_I(4).RgbwwColors[0] = RgbwwColor(255,0,0,0,0); //white
         tkr_anim->SEGMENT_I(4).palette_id = 0;
-        tkr_anim->SEGMENT_I(4).effect_id = mAnimatorLight::EFFECTS_FUNCTION__SOLID_COLOUR__ID;
+        tkr_anim->SEGMENT_I(4).effect_id = EFFECTS_FUNCTION__SOLID_COLOUR__ID;
         tkr_anim->SEGMENT_I(4).cycle_time__rate_ms = FRAMETIME_MS;
         tkr_anim->SEGMENT_I(4).speed = 200;
         tkr_anim->SEGMENT_I(4).setBrightnessRGB(255);
@@ -605,7 +605,7 @@ void mMavlinkFlyingLEDS::EveryLoop()
         
         tkr_anim->SEGMENT_I(4).RgbwwColors[0] = RgbwwColor(0,255,0,0,0); //white
         tkr_anim->SEGMENT_I(4).palette_id = 0;
-        tkr_anim->SEGMENT_I(4).effect_id = mAnimatorLight::EFFECTS_FUNCTION__SOLID_COLOUR__ID;
+        tkr_anim->SEGMENT_I(4).effect_id = EFFECTS_FUNCTION__SOLID_COLOUR__ID;
         tkr_anim->SEGMENT_I(4).cycle_time__rate_ms = FRAMETIME_MS;
         tkr_anim->SEGMENT_I(4).speed = 200;
         tkr_anim->SEGMENT_I(4).setBrightnessRGB(255);
@@ -616,7 +616,7 @@ void mMavlinkFlyingLEDS::EveryLoop()
         
         tkr_anim->SEGMENT_I(4).RgbwwColors[0] = RgbwwColor(0,0,255,0,0); //white
         tkr_anim->SEGMENT_I(4).palette_id = 0;
-        tkr_anim->SEGMENT_I(4).effect_id = mAnimatorLight::EFFECTS_FUNCTION__SOLID_COLOUR__ID;
+        tkr_anim->SEGMENT_I(4).effect_id = EFFECTS_FUNCTION__SOLID_COLOUR__ID;
         tkr_anim->SEGMENT_I(4).cycle_time__rate_ms = FRAMETIME_MS;
         tkr_anim->SEGMENT_I(4).speed = 200;
         tkr_anim->SEGMENT_I(4).setBrightnessRGB(255);
@@ -629,7 +629,7 @@ void mMavlinkFlyingLEDS::EveryLoop()
         // HsbColor color_rudder = color_hatch_chase;
         // tkr_anim->SEGMENT_I(3).RgbwwColors[0] = color_rudder;
         tkr_anim->SEGMENT_I(0).palette_id = mPalette::PALETTELIST_STATIC_CRGBPALETTE16_GRADIENT__YELLOWOUT__ID;
-        tkr_anim->SEGMENT_I(0).effect_id = mAnimatorLight::EFFECTS_FUNCTION__RAINBOW_CYCLE__ID;
+        tkr_anim->SEGMENT_I(0).effect_id = EFFECTS_FUNCTION__RAINBOW_CYCLE__ID;
         tkr_anim->SEGMENT_I(0).cycle_time__rate_ms = FRAMETIME_MS;
         tkr_anim->SEGMENT_I(0).speed = 255;
         tkr_anim->SEGMENT_I(0).cycle_time__rate_ms = 25;

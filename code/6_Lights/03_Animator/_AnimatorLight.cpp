@@ -38,14 +38,20 @@ int8_t mAnimatorLight::Tasker(uint8_t function, JsonParserObject obj)
      * PERIODIC SECTION * 
     *******************/
     case TASK_EVERY_SECOND:{
+      #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+      if (Installation_IsActive()) break;
+      #endif
       EverySecond_AutoOff(); 
 
       #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__CORE
       updateInterfaces(CALL_MODE_WS_SEND); //tmp fix sending here
       #endif 
 
-      #ifdef ENABLE_DEBUGFEATURE_LIGHTING__SPLASH_FPS
-      Serial.printf_P(PSTR("FPS: %f\n\r"), getFpsFloat());
+      #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+        Serial.printf_P(PSTR("Lighting FPS=%.1f Effects=%luus Service=%luus Compose=%luus BusWrite=%luus BusSubmit=%luus Overruns=%lu\n"),
+          getFpsFloat(), (unsigned long)diagnostics.effects_us, (unsigned long)diagnostics.service_us,
+          (unsigned long)diagnostics.compose_us, (unsigned long)diagnostics.bus_write_us,
+          (unsigned long)diagnostics.bus_submit_us, (unsigned long)diagnostics.service_overruns);
       #endif
 
       #ifdef ENABLE_FEATURE_LIGHTING__STANDBY_MODE
@@ -85,6 +91,9 @@ int8_t mAnimatorLight::Tasker(uint8_t function, JsonParserObject obj)
      * TRIGGERS SECTION * 
     *******************/
     case TASK_EVENT_INPUT_STATE_CHANGED_ID:
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+    if (Installation_IsActive()) break;
+    #endif
     #ifdef ENABLE_FEATURE_LIGHTING__INPUT__BUTTON_CONTROLS
     KeyInput__ControlLights();
     #endif
@@ -422,6 +431,11 @@ bool mAnimatorLight::LightingBusConfig_CheckPinsAvailable(
     return true;
   }
 
+  if (pin_count > BUSCONFIG_MAX_PINS) return false;
+  if (Bus::isHub75(bus_config.type) && lighting_digital_index + pin_count > 16) {
+    ALOG_ERR(PSTR("HUB75 exceeds lighting digital GPIO allocation capacity"));
+    return false;
+  }
   uint8_t digital_offset = 0;
   uint8_t clock_offset   = 0;
   uint8_t pwm_offset     = 0;
@@ -430,6 +444,11 @@ bool mAnimatorLight::LightingBusConfig_CheckPinsAvailable(
   for (uint8_t pin_i = 0; pin_i < pin_count; pin_i++)
   {
     const int16_t pin = bus_config.pins[pin_i];
+    if (Bus::isHub75(bus_config.type)) {
+      for (uint8_t j = 0; j < pin_i; ++j) {
+        if (bus_config.pins[j] == pin) return false;
+      }
+    }
 
     if (pin < 0)
     {
@@ -438,7 +457,7 @@ bool mAnimatorLight::LightingBusConfig_CheckPinsAvailable(
     }
 
     if (
-      (pin >= MAX_GPIO_PIN) && (!Bus::isHub75(bus_config.type))
+      (pin >= MAX_GPIO_PIN)
     ){
       ALOG_ERR(PSTR("LGT: CheckPins pin OOR bus=%u pin_i=%u pin=%d"), bus_i, pin_i, pin);
       return false;
@@ -449,7 +468,7 @@ bool mAnimatorLight::LightingBusConfig_CheckPinsAvailable(
     uint16_t gpio_base = GPIO_NONE;
     uint8_t gpio_index = 0;
 
-    if (Bus::isDigital(bus_config.type))
+    if (Bus::isDigital(bus_config.type) || Bus::isHub75(bus_config.type))
     {
       if (Bus::is2Pin(bus_config.type) && (pin_i == 1))
       {
@@ -532,14 +551,6 @@ void mAnimatorLight::LightingBusConfig_AllocatePins(
   bool override_existing
 )
 {
-  #ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
-if (Bus::isHub75(bus_config.type))
-{
-  ALOG_INF(PSTR("LGT: HUB75 dev config - physical GPIO allocation handled by BusHub75Matrix"));
-  return;
-}
-#endif
-
   uint8_t pin_count = Bus::getNumberOfPins(bus_config.type);
 
   if (pin_count == 0)
@@ -558,7 +569,7 @@ if (Bus::isHub75(bus_config.type))
     }
 
     if (
-      (pin >= MAX_GPIO_PIN) && (!Bus::isHub75(bus_config.type))
+      (pin >= MAX_GPIO_PIN)
     )
     {
       ALOG_ERR(PSTR("LGT: AllocatePins pin OOR bus=%u pin_i=%u pin=%d"), bus_i, pin_i, pin);
@@ -570,7 +581,7 @@ if (Bus::isHub75(bus_config.type))
     uint16_t gpio_base = GPIO_NONE;
     uint8_t* gpio_index_ptr = nullptr;
 
-    if (Bus::isDigital(bus_config.type))
+    if (Bus::isDigital(bus_config.type) || Bus::isHub75(bus_config.type))
     {
       if (Bus::is2Pin(bus_config.type) && (pin_i == 1))
       {
@@ -729,7 +740,7 @@ void mAnimatorLight::Init_Busses()
     else
     {
       bus.channel = 0;
-      bus.iType = BusManager::getI(bus.type, bus.pins, 0);
+      bus.iType = Bus::isHub75(bus.type) ? 0 : BusManager::getI(bus.type, bus.pins, 0);
     }
   }
 
@@ -773,6 +784,11 @@ uint8_t i = 0;
      {
        BusManager::add(bus);
 
+       // Do not claim physical pins for failed HUB75 initialization.
+       if (Bus::isHub75(bus.type)) {
+         const Bus* created = BusManager::getBus(BusManager::getNumBusses() - 1);
+         if (!created || !created->isOk() || created->isPlaceholder()) { ++i; continue; }
+       }
        LightingBusConfig_AllocatePins(
          bus,
          i,
@@ -809,6 +825,9 @@ uint8_t i = 0;
 
 void mAnimatorLight::EveryLoop()
 {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  if (Installation_Service()) { yield(); return; }
+  #endif
     
     
   if (doInitBusses) 
@@ -926,9 +945,9 @@ void mAnimatorLight::EveryLoop()
 
       // ALOG_INF(PSTR("Loop1b"));Serial.flush();
       #ifdef ENABLE_FEATURE_LIGHTING__CORE__EFFECT_ENGINE
-      DEBUG_LIGHTING__START_TIME_RECORDING(1)
+
       SubTask_Effects();
-      DEBUG_LIGHTING__SAVE_TIME_RECORDING(1, lighting_time_critical_logging.segment_effects); 
+
       #endif
       // ALOG_INF(PSTR("Loop1c"));Serial.flush();
 
@@ -1401,6 +1420,13 @@ int16_t mAnimatorLight::GetEffectIndexByID(uint16_t effect_id) const
   return -1;
 }
 
+uint16_t mAnimatorLight::getEffectIdLimit() const
+{
+  uint16_t limit = 0;
+  for (uint16_t id : effects.id) if (id >= limit) limit = id + 1;
+  return limit;
+}
+
 #ifdef ENABLE_EFFECT_DESCRIPTIONS
 void mAnimatorLight::addEffect(uint16_t id, EffectFunction function, const char* effect_config, const char* effect_description, uint8_t development_stage)
 #else
@@ -1567,11 +1593,19 @@ void mAnimatorLight::SubTask_Effects()
   // Do not write pixel buffers while asynchronous output is active
   if (isUpdating()) return;
 
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    const uint32_t service_started_us = micros();
+  #endif
+
   _isServicing = true;
   bool doShow = _triggered;    // true if ≥1 active segment was processed (and strip was not suspended mid-loop), or trigger received → triggers show()
   for (size_t i = 0; i < segments.size(); i++) {
     Segment &seg = segments[i];
     segment_index = i;
+    #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+      seg.diagnostic_effect_us = 0;
+      seg.diagnostic_outgoing_effect_us = 0;
+    #endif
 
     // seg.effect_id = 1;
 
@@ -1627,12 +1661,7 @@ void mAnimatorLight::SubTask_Effects()
         */
         seg.beginDraw(prog);
 
-        #ifdef ENABLE_DEBUGFEATURE_LIGHTING__PERFORMANCE_METRICS_SAFE_IN_RELEASE_MODE
-        seg.performance.effect_build_us = micros();
-        #endif
-        #ifdef ENABLE_EFFECTS_TIMING_DEBUG_GPIO
-        DEBUG_PIN1_SET(LOW);
-        #endif
+
 
         // seg.animation_has_anim_callback = false;
 
@@ -1647,7 +1676,9 @@ void mAnimatorLight::SubTask_Effects()
         // (this->*effects.function[seg.effect_id])();
 
         
-        #ifdef ENABLE_DEVFEATURE_LIGHTS__EFFECTS_IDS_FIXED
+        #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+          const uint32_t effect_started_us = micros();
+        #endif
         const int16_t effect_index = GetEffectIndexByID(seg.effect_id);
         if (effect_index >= 0)
         {
@@ -1656,12 +1687,14 @@ void mAnimatorLight::SubTask_Effects()
         else
         {
           ALOG_ERR(PSTR("Effect not registered: id=%u"), seg.effect_id);
+          const int16_t fallback = GetEffectIndexByID(EFFECTS_FUNCTION__SOLID_COLOUR__ID);
+          if (fallback >= 0) (this->*effects.function[fallback])();
         }
-        #else
-        (this->*effects.function[seg.effect_id])(); // Call Effect Function (passes and returns nothing)
+
+
+        #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+          seg.diagnostic_effect_us = micros() - effect_started_us;
         #endif
-
-
         seg.call++;
 
         seg.live_palette.updated = false;
@@ -1716,7 +1749,9 @@ void mAnimatorLight::SubTask_Effects()
           segO->beginDraw(seg.progress());
           _currentSegment = segO;
 
-          #ifdef ENABLE_DEVFEATURE_LIGHTS__EFFECTS_IDS_FIXED
+          #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+            const uint32_t outgoing_started_us = micros();
+          #endif
           const int16_t segO_effect_index = GetEffectIndexByID(segO->effect_id);
           if (segO_effect_index >= 0)
           {
@@ -1725,11 +1760,13 @@ void mAnimatorLight::SubTask_Effects()
           else
           {
             ALOG_ERR(PSTR("Effect not registered: id=%u"), segO->effect_id);
+            const int16_t fallback = GetEffectIndexByID(EFFECTS_FUNCTION__SOLID_COLOUR__ID);
+            if (fallback >= 0) (this->*effects.function[fallback])();
           }
-          #else
-          (this->*effects.function[segO->effect_id])();
-          #endif
 
+          #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_INSTRUMENTED
+            seg.diagnostic_outgoing_effect_us = micros() - outgoing_started_us;
+          #endif
           segO->call++;
           segO->live_palette.updated = false;
 
@@ -1747,10 +1784,8 @@ void mAnimatorLight::SubTask_Effects()
   segment_index = 0;
   _currentSegment = &segments[0]; // safe fallback to prevent stale pointer
 
-  #ifdef ENABLE_DEBUGFEATURE_LIGHTING__PERFORMANCE_METRICS_SAFE_IN_RELEASE_MODE
-  if ((_targetFps != FPS_UNLIMITED) && (millis() - nowUp > _frametime))  {
-    ALOG_DBG(PSTR("Slow effects %u/%d"), (unsigned)(millis() - nowUp), (int)_frametime);
-  }
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    diagnostics.effects_us = micros() - service_started_us;
   #endif
 
   /*
@@ -1763,6 +1798,14 @@ void mAnimatorLight::SubTask_Effects()
     show();
     _lastShow = nowUp;
   }
+
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    diagnostics.service_us = micros() - service_started_us;
+    ++diagnostics.services;
+    if (_targetFps != FPS_UNLIMITED && diagnostics.service_us > uint32_t(_frametime) * 1000UL) {
+      ++diagnostics.service_overruns;
+    }
+  #endif
 
   _triggered = false;
   _isServicing = false;
@@ -2922,6 +2965,9 @@ void mAnimatorLight::show(void)
     return;
   }
 
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    const uint32_t compose_started_us = micros();
+  #endif
   const unsigned long showNow = millis();
   const size_t diff = showNow - _lastShow;
   const size_t totalLen = getLengthTotal();
@@ -3125,6 +3171,11 @@ void mAnimatorLight::show(void)
 // #endif
 
 
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    const uint32_t bus_write_started_us = micros();
+    diagnostics.compose_us = bus_write_started_us - compose_started_us;
+  #endif
+
   // CCT is calculated from RGB when this mode is enabled.
   if (cctFromRgb) BusManager::setSegmentCCT(-1);
 
@@ -3167,8 +3218,16 @@ void mAnimatorLight::show(void)
    * Some NeoPixelBus implementations return before asynchronous transmission
    * has completed. The next effects pass is already protected by canAllShow().
    */
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    const uint32_t bus_submit_started_us = micros();
+    diagnostics.bus_write_us = bus_submit_started_us - bus_write_started_us;
+  #endif
   BusManager::show();
-  
+  #ifdef ENABLE_FEATURE_LIGHTING__DIAGNOSTICS_REALTIME
+    // Driver call duration, not asynchronous wire transmission duration.
+    diagnostics.bus_submit_us = micros() - bus_submit_started_us;
+    ++diagnostics.shows;
+  #endif
 
   portENTER_CRITICAL(&g_show_mux);
   g_show_inflight = false;
@@ -3183,11 +3242,7 @@ void mAnimatorLight::show(void)
     _lastShow = showNow;
   }
 
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__EFFECT_LOOP_TIME_SERIAL
-  const uint32_t elapsed = millis() - tSaved_LoopTime;
-  if (elapsed > 10) Serial.printf("LoopElapsed %u(fps%u)\n\r", elapsed, 1000 / elapsed);
-  tSaved_LoopTime = millis();
-#endif
+
 
 
   //   DEBUG_PRINT_LN("HERE6d");
@@ -3358,6 +3413,7 @@ void mAnimatorLight::CommandSet_Flasher_FunctionID(
   uint8_t segment_index
 )
 {
+  if (segment_index >= segments.size() || GetEffectIndexByID(value) < 0) return;
   Segment& seg = SEGMENT_I(segment_index);
 
   // Debug: always force a 10-second effect transition.
@@ -3403,7 +3459,7 @@ int16_t mAnimatorLight::GetFlasherFunctionIDbyName(const char* f)
 
   char lineBuffer[256];
   for (size_t i = 0; i < getEffectCount(); i++) {
-    strncpy_P(lineBuffer, getModeData_Config(i), sizeof(lineBuffer) - 1);
+    strncpy_P(lineBuffer, effects.config[i], sizeof(lineBuffer) - 1);
     lineBuffer[sizeof(lineBuffer) - 1] = '\0'; // terminate string
 
     // ALOG_INF(PSTR("lineBuffer i%d id%d %s"), i, effects.id[i], lineBuffer);
@@ -3413,9 +3469,8 @@ int16_t mAnimatorLight::GetFlasherFunctionIDbyName(const char* f)
 
     // Check for a match with the provided name
     if (strcmp(f, lineBuffer) == 0) {
-      ALOG_INF(PSTR("GetFlasherFunctionIDbyName %s->%d"), f, i);
-      // return effects.id[i]; 
-      return i; // maybe this is wrong, it should not be returning the index of the loop, but the ID of the effect?
+      ALOG_INF(PSTR("GetFlasherFunctionIDbyName %s->%d"), f, effects.id[i]);
+      return effects.id[i];
     }
   }
 
@@ -3433,8 +3488,11 @@ const char* mAnimatorLight::GetFlasherFunctionName(char* buffer, uint8_t buflen,
 const char* mAnimatorLight::GetFlasherFunctionNamebyID(uint16_t id, char* buffer, uint8_t buflen, bool return_first_option_only)
 {
 
-  if(id<getEffectsAmount()){
-    snprintf_P(buffer, buflen, effects.config[id]);  
+  if (!buffer || !buflen) return buffer;
+  const int16_t index = GetEffectIndexByID(id);
+  if(index >= 0){
+    strncpy_P(buffer, effects.config[index], buflen - 1);
+    buffer[buflen - 1] = '\0';  
     
     char* dataPtr = strchr(buffer,'@');
     if (dataPtr) *dataPtr = 0; // replace name dividor with null termination. Escape "name@data"
@@ -4519,6 +4577,7 @@ mAnimatorLight::Segment &mAnimatorLight::Segment::setOption(uint8_t n, bool val)
 
 mAnimatorLight::Segment &mAnimatorLight::Segment::setEffect(uint16_t fx, bool loadDefaults) 
 {
+  if (tkr_anim->GetEffectIndexByID(fx) < 0) return *this;
   char buffer[10];
   ALOG_INF(PSTR("setEffect %d %s"), fx, tkr_anim->GetFlasherFunctionNamebyID(fx, buffer, sizeof(buffer)));
   
@@ -4740,7 +4799,7 @@ bool mAnimatorLight::Segment::parseSegColorHex(const char* in,
 
 bool mAnimatorLight::extractModeDefaults(uint16_t mode, const char* segVar, char* outBuffer, size_t bufferSize)
 {
-  if (mode >= getEffectCount() || !segVar || !outBuffer || bufferSize == 0) return false;
+  if (GetEffectIndexByID(mode) < 0 || !segVar || !outBuffer || bufferSize == 0) return false;
 
   const char* config = getModeData_Config(mode);
   if (!config) return false;
@@ -4809,7 +4868,7 @@ bool mAnimatorLight::extractModeDefaults(uint16_t mode, const char* segVar, char
 
 int16_t mAnimatorLight::extractModeDefaults(uint16_t mode, const char* segVar)
 {
-  if (mode >= getEffectCount() || !segVar) return -1;
+  if (GetEffectIndexByID(mode) < 0 || !segVar) return -1;
 
   const char* config = getModeData_Config(mode);
   if (!config) return -1;
@@ -5220,7 +5279,7 @@ void mAnimatorLight::Segment::setPixelColor(float i, uint32_t col, bool aa)
 void mAnimatorLight::sortEffects(Effect_DevStage promote_first)
 {
   const size_t n = effects.id.size();
-  if (!n) { effects.count = 0; return; }
+  if (!n) return;
 
   // Sanity: all parallel vectors must match length
   if (effects.function.size() != n ||
@@ -5230,7 +5289,6 @@ void mAnimatorLight::sortEffects(Effect_DevStage promote_first)
       || effects.description.size() != n
   #endif
   ) {
-    effects.count = (uint16_t)effects.id.size();
     return;
   }
 
@@ -5280,7 +5338,6 @@ void mAnimatorLight::sortEffects(Effect_DevStage promote_first)
   effects.description.swap(desc_new);
 #endif
 
-  effects.count = (uint16_t)effects.id.size();
 }
 #endif
 
@@ -6142,7 +6199,7 @@ void mAnimatorLight::setEffect(uint8_t segid, uint16_t m) {
   if (segid >= segments.size()) return;
 
   if (!getEffectCount()) return;
-  if (m >= getEffectCount()) m = getEffectCount() - 1;
+  if (GetEffectIndexByID(m) < 0) return;
 
   if (segments[segid].animation_mode_id != m) {
     // segments[segid].startTransition(_transitionDur); // set effect transitions

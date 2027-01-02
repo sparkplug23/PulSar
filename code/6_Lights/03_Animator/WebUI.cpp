@@ -2,6 +2,14 @@
 
 #ifdef USE_MODULE_LIGHTS_ANIMATOR
 
+#if defined(ESP32) && defined(ENABLE_DEVFEATURE_LIGHTS__WEBUI_PALETTES_DETACHED_FREERTOS_TASK)
+#include <atomic>
+#include <memory>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#include <freertos/queue.h>
+#endif
+
 
 #define Network WiFi
 
@@ -289,7 +297,7 @@ void mAnimatorLight::serializeInfo(JsonObject root)
   root[F("ws")] = websocket_lights->count();
   #endif
 
-  root[F("fxcount")] = getEffectCount();
+  root[F("fxcount")] = getEffectIdLimit();
   root[F("palcount")] = getPaletteCount();
   root[F("cpalcount")] = customPalettes.size(); //number of custom palettes
 
@@ -391,9 +399,72 @@ void mAnimatorLight::serializeInfo(JsonObject root)
 // presetId is non-0 if called from handlePreset()
 bool  mAnimatorLight::deserializeState(JsonObject root, byte callMode, uint16_t presetId)
 {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  if (Installation_IsActive()) return false;
+  #endif
   ALOG_INF(PSTR("deserializeState"));
 
   bool stateResponse = root[F("v")] | false;
+
+  // Manual WebUI state changes must not inherit a long playlist/preset transition.
+  // Keep preset loads and effect-owned timing outside of this manual-control limit.
+  constexpr uint16_t webui_transition_max_ms = 2000;
+  const bool manual_state_change = presetId == PRESET_ID_NONE &&
+    !root.containsKey("ps") && !root.containsKey("pd") && !root.containsKey("playlist") &&
+    !root.containsKey("psave") && !root.containsKey("pdel") && !root.containsKey("win") &&
+    (root.containsKey("seg") || root.containsKey("bri") || root.containsKey("on"));
+
+  if (manual_state_change)
+  {
+    if (getTransition() > webui_transition_max_ms)
+    {
+      setTransition(webui_transition_max_ms);
+      jsonTransitionOnce = true;
+    }
+
+    // Compress an in-flight transition without jumping its current blend progress.
+    // Only touch segments addressed by this manual edit (or all for global on/bri).
+    auto limitManualTransition = [&](Segment& seg)
+    {
+      if (!seg.isInTransition() || seg._t->_dur <= webui_transition_max_ms) return;
+      const uint32_t now_ms = millis();
+      const uint32_t elapsed_ms = now_ms - seg._t->_start;
+      const uint16_t old_duration_ms = seg._t->_dur;
+      if (elapsed_ms >= old_duration_ms)
+      {
+        seg.stopTransition();
+        return;
+      }
+      seg._t->_start = now_ms - (elapsed_ms * webui_transition_max_ms / old_duration_ms);
+      seg._t->_dur = webui_transition_max_ms;
+      seg.oneshot_transition_time_ms = webui_transition_max_ms;
+    };
+
+    JsonVariant manual_segments = root["seg"];
+    if (root.containsKey("bri") || root.containsKey("on"))
+    {
+      for (Segment& seg : segments) limitManualTransition(seg);
+    }
+    else if (manual_segments.is<JsonObject>())
+    {
+      const int id = manual_segments["id"] | -1;
+      for (size_t s = 0; s < getSegmentsNum(); s++)
+      {
+        Segment& seg = getSegment(s);
+        if (id < 0 ? seg.isSelected() : static_cast<size_t>(id) == s) limitManualTransition(seg);
+      }
+    }
+    else if (manual_segments.is<JsonArray>())
+    {
+      size_t index = 0;
+      for (JsonObject elem : manual_segments.as<JsonArray>())
+      {
+        const int id = elem["id"] | static_cast<int>(index++);
+        if (id >= 0 && static_cast<size_t>(id) < getSegmentsNum()) limitManualTransition(getSegment(id));
+      }
+    }
+  }
+
 
   #if defined(WLED_DEBUG_HOST)
   netDebugEnabled = root[F("debug")] | netDebugEnabled;
@@ -999,6 +1070,9 @@ void mAnimatorLight::getStringFromJson(char* dest, const char* src, size_t len) 
 }
 
 bool mAnimatorLight::deserializeConfig(JsonObject doc, bool fromFS) {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  if (Installation_IsActive()) return false;
+  #endif
   bool needsSave = false;
 
   #ifdef WLED_USE_ETHERNET
@@ -1121,14 +1195,15 @@ bool mAnimatorLight::deserializeConfig(JsonObject doc, bool fromFS) {
     bool busesChanged = false;
     for (JsonObject elm : ins) {
       if (s >= WLED_MAX_BUSSES+WLED_MIN_VIRTUAL_BUSSES) break;
-      uint8_t pins[5] = {255, 255, 255, 255, 255};
+      uint8_t pins[BUSCONFIG_MAX_PINS];
+      memset(pins, 255, sizeof(pins));
       JsonArray pinArr = elm["pin"];
       if (pinArr.size() == 0) continue;
       pins[0] = pinArr[0];
       uint8_t i = 0;
       for (int p : pinArr) {
         pins[i++] = p;
-        if (i>4) break;
+        if (i >= BUSCONFIG_MAX_PINS) break;
       }
 
       // uint16_t length = elm["len"] | 1;
@@ -1444,9 +1519,19 @@ void mAnimatorLight::serializeConfig(JsonObject root) {
     ins["start"] = bus->getStart();
     ins["len"]   = bus->getLength();
     JsonArray ins_pin = ins.createNestedArray("pin");
-    uint8_t pins[5];
+    uint8_t pins[BUSCONFIG_MAX_PINS];
     uint8_t nPins = bus->getPins(pins);
     for (int i = 0; i < nPins; i++) ins_pin.add(pins[i]);
+#ifdef USE_MODULE_LIGHTS_HUB75
+    Hub75Geometry g;
+    if (bus->getHub75Geometry(g)) {
+      ins["PanelWidth"] = g.width;
+      ins["PanelHeight"] = g.height;
+      ins["ChainLength"] = g.chainLength;
+      ins["Rows"] = g.rows;
+      ins["Cols"] = g.cols;
+    }
+#endif
     ins[F("order")]  = bus->getColorOrder();
     ins["rev"]       = bus->isReversed();
     ins[F("skip")]   = bus->skippedLeds();
@@ -2106,7 +2191,7 @@ bool mAnimatorLight::deserializeSegment(JsonObject elem, byte it, uint16_t prese
   if (seg.is2D() && seg.map1D2D == M12_pArc && (reverse != seg.reverse || reverse_y != seg.reverse_y || mirror != seg.mirror || mirror_y != seg.mirror_y)) seg.fill(BLACK); // clear entire segment (in case of Arc 1D to 2D expansion)
   #endif
 
-  byte fx = seg.animation_mode_id;
+  uint16_t fx = seg.effect_id;
 
   /**
    * @brief Adding support for JSON to be specified by its name, not just ID. 
@@ -2130,7 +2215,7 @@ bool mAnimatorLight::deserializeSegment(JsonObject elem, byte it, uint16_t prese
   }else
   {
     // ALOG_INF(PSTR("elem[\"fx\"].is<const char*>() == NUMBER"));
-    if (getVal(elem["fx"], fx, 0, getEffectCount())) { //load effect ('r' random, '~' inc/dec, 0-255 exact value)
+    if (getVal(elem["fx"], fx, uint16_t(0), getEffectIdLimit()) && GetEffectIndexByID(fx) >= 0) { //load effect ('r' random, '~' inc/dec, 0-255 exact value)
       // ALOG_INF(PSTR("getVal(elem[\"fx\"], &fx, 0, getModeCount()) %d"), fx);      
       #ifdef ENABLE_FEATURE_LIGHTING__CORE__PLAYLISTS
       if (!presetId && currentPlaylist>=0) unloadPlaylist(); // applying a preset unloads the playlist, may be needed here too?
@@ -2312,7 +2397,7 @@ ALOG_INF(PSTR("CommandSet effect seg=%p stored=%p index=%u"), &seg, &segments[0]
 #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__CORE
 
 
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 
 constexpr uint8_t VIRTUALVIEW_PROTOCOL_MARKER  = 'P';
 constexpr uint8_t VIRTUALVIEW_PROTOCOL_VERSION = 1;
@@ -2351,7 +2436,7 @@ struct VirtualViewState
 static VirtualViewState virtual_view;
 
 #endif
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 
 static inline void VirtualView_WriteU16(uint8_t* output, uint16_t value)
 {
@@ -2368,7 +2453,7 @@ static inline void VirtualView_WriteU32(uint8_t* output, uint32_t value)
 }
 
 #endif
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 
 static bool sendVirtualViewPacket(
   AsyncWebSocketClient* client,
@@ -2458,7 +2543,7 @@ static bool sendVirtualViewPacket(
 }
 
 #endif
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 
 static bool sendNextVirtualViewSegmentPacket(AsyncWebSocketClient* client)
 {
@@ -2554,7 +2639,7 @@ static bool sendNextVirtualViewSegmentPacket(AsyncWebSocketClient* client)
 }
 
 #endif
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 
 static bool sendNextVirtualViewBusPacket(AsyncWebSocketClient* client)
 {
@@ -2638,7 +2723,7 @@ static bool sendNextVirtualViewBusPacket(AsyncWebSocketClient* client)
 }
 
 #endif
-#ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+#ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 
 void mAnimatorLight::handleVirtualViewWs()
 {
@@ -2770,7 +2855,7 @@ void wsEvent(AsyncWebSocket * server, AsyncWebSocketClient * client, AwsEventTyp
 
   if (type == WS_EVT_DISCONNECT) {
     if (client->id() == wsLiveClientId) wsLiveClientId = 0;
-    #ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
     if (client->id() == virtual_view.client_id) virtual_view = {};
     #endif
     DEBUG_PRINTLN(F("WS client disconnected."));
@@ -2835,7 +2920,7 @@ void wsEvent(AsyncWebSocket * server, AsyncWebSocketClient * client, AwsEventTyp
           ALOG_INF(PSTR("wsEvent::WS_EVT_DATA::Verbose response request"));
           verboseResponse = true;
         }
-        #ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+        #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
 else if (root.containsKey("vv"))
 {
   ALOG_INF(PSTR("wsEvent::WS_EVT_DATA::VirtualView request"));
@@ -3026,7 +3111,7 @@ void mAnimatorLight::handleWs()
     if (!success) wsLastLiveTime -= 20; //try again in 20ms if failed due to non-empty WS queue
   }
 
-  #ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
   handleVirtualViewWs();
   #endif
 }
@@ -4132,6 +4217,244 @@ void mAnimatorLight::serializePalettes(JsonObject root, int page)
 }
 
 
+
+#if defined(ESP32) && defined(ENABLE_DEVFEATURE_LIGHTS__WEBUI_PALETTES_DETACHED_FREERTOS_TASK)
+namespace {
+
+// One on-demand job, with backpressure from the HTTP response. No persistent preview cache.
+static std::atomic<bool> palettePreviewActive{false};
+
+struct PalettePreviewJob {
+  QueueHandle_t queue = xQueueCreate(4, sizeof(String*));
+  std::atomic<bool> cancelled{false};
+  std::atomic<bool> finished{false};
+  String* current = nullptr; // owned by the response consumer
+  size_t offset = 0;
+
+  ~PalettePreviewJob() {
+    delete current;
+    if (queue) {
+      String* record = nullptr;
+      while (xQueueReceive(queue, &record, 0) == pdTRUE) delete record;
+      vQueueDelete(queue);
+    }
+    palettePreviewActive.store(false);
+  }
+
+  bool enqueue(String* record) {
+    if (!record) return false;
+    const TickType_t started = xTaskGetTickCount();
+    while (!cancelled.load() && (xTaskGetTickCount() - started) < pdMS_TO_TICKS(15000)) {
+      if (xQueueSend(queue, &record, pdMS_TO_TICKS(20)) == pdTRUE) return true;
+    }
+    delete record;
+    return false;
+  }
+};
+
+static String* palettePreviewRecord(JsonDocument& doc) {
+  if (doc.overflowed()) return nullptr;
+  String* record = new(std::nothrow) String();
+  if (!record) return nullptr;
+  const size_t length = measureJson(doc);
+  if (!record->reserve(length + 1) || serializeJson(doc, *record) != length || !record->concat('\n')) {
+    delete record;
+    return nullptr;
+  }
+  return record;
+}
+
+static void palettePreviewAddRGB(JsonArray colours, uint8_t position, uint8_t r, uint8_t g, uint8_t b) {
+  JsonArray entry = colours.createNestedArray();
+  entry.add(position);
+  entry.add(r);
+  entry.add(g);
+  entry.add(b);
+}
+
+// Preview data only: never load or sample a live Segment, or use the global JSON document.
+static String* makeDetachedPalettePreview(uint16_t id, const std::vector<mPalette::PALETTE_DATA>& custom) {
+  const mPalette::PALETTE_DATA* packed = nullptr;
+  bool banded = false;
+  if (id >= mPalette::PALETTELIST_STATIC__COLOURFUL_DEFAULT__ID && id < mPalette::PALETTELIST_STATIC__LENGTH__ID) {
+    const size_t index = id - mPalette::PALETTELIST_STATIC__COLOURFUL_DEFAULT__ID;
+    if (index < mPaletteI->static_palettes.size()) packed = &mPaletteI->static_palettes[index];
+    banded = packed && !packed->encoding.index_gradient;
+  } else if (id >= mPalette::PALETTELIST_LENGTH_OF_PALETTES_IN_FLASH_THAT_ARE_NOT_USER_DEFINED) {
+    const size_t index = id - mPalette::PALETTELIST_LENGTH_OF_PALETTES_IN_FLASH_THAT_ARE_NOT_USER_DEFINED;
+    if (index < custom.size()) packed = &custom[index];
+    banded = packed && !packed->encoding.index_gradient;
+  } else if (id == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__SOLID_COLOUR_OF_SKY__ID ||
+             id == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__GRADIENT_COLOUR_OF_SKY__ID) {
+    const size_t index = id - mPalette::PALETTELIST_DYNAMIC__COLOUR__ID_START;
+    if (index < mPaletteI->dynamic_palettes.size()) packed = &mPaletteI->dynamic_palettes[index];
+  }
+
+  const uint8_t width = packed ? mPaletteI->GetEncodedColourWidth(packed->encoding) : 0;
+  const size_t packedCount = width ? packed->data.size() / width : 0;
+  const size_t capacityCount = packedCount > 20 ? packedCount : 20;
+  DynamicJsonDocument doc(JSON_OBJECT_SIZE(3) + JSON_ARRAY_SIZE(capacityCount) +
+                          capacityCount * JSON_ARRAY_SIZE(4) + 32);
+  doc["id"] = id;
+  JsonArray colours = doc.createNestedArray("c");
+  static const char* const slots[] = {"c1", "c2", "c3", "c4", "c5"};
+
+  if (id >= mPalette::PALETTELIST_SEGMENT__SEGMENT_COLOUR_01__ID &&
+      id < mPalette::PALETTELIST_SEGMENT__SEGMENT_COLOUR_LENGTH__ID) {
+    colours.add(slots[id - mPalette::PALETTELIST_SEGMENT__SEGMENT_COLOUR_01__ID]);
+  } else if (id >= mPalette::PALETTELIST_SEGMENT__RGBCCT_CRGBPALETTE16_PALETTES__PAIRED_TWO_12__ID &&
+             id < mPalette::PALETTELIST_SEGMENT__RGBCCT_CRGBPALETTE16_PALETTES__LENGTH__ID) {
+    if (id == mPalette::PALETTELIST_SEGMENT__RGBCCT_CRGBPALETTE16_PALETTES__PAIRED_REPEATED_ACTIVE__ID) {
+      for (uint8_t i = 0; i < 15; ++i) colours.add(slots[i % 5]);
+      colours.add(slots[4]);
+    } else {
+      const uint8_t count = id - mPalette::PALETTELIST_SEGMENT__RGBCCT_CRGBPALETTE16_PALETTES__PAIRED_TWO_12__ID + 2;
+      for (uint8_t i = 0; i < count; ++i) {
+        colours.add(slots[i]);
+        if (count == 2) colours.add(slots[i]);
+      }
+    }
+  } else if (id == mPalette::PALETTELIST_PROCEDURAL__COLOUR_WHEEL__ID) {
+    for (uint8_t i = 0; i < 16; ++i) {
+      const uint8_t position = i * 17;
+      uint8_t pos = 255 - position;
+      if (pos < 85) palettePreviewAddRGB(colours, position, 255 - pos * 3, 0, pos * 3);
+      else if (pos < 170) { pos -= 85; palettePreviewAddRGB(colours, position, 0, pos * 3, 255 - pos * 3); }
+      else { pos -= 170; palettePreviewAddRGB(colours, position, pos * 3, 255 - pos * 3, 0); }
+    }
+  } else if (id >= mPalette::PALETTELIST_STATIC_CRGBPALETTE16__RAINBOW_COLOUR__ID &&
+             id < mPalette::PALETTELIST_STATIC_CRGBPALETTE16__LENGTH__ID) {
+    const uint16_t index = id - mPalette::PALETTELIST_STATIC_CRGBPALETTE16__RAINBOW_COLOUR__ID;
+    const byte* gradient = (const byte*)pgm_read_dword(&gGradientPalettes[index]);
+    for (uint8_t i = 0; i < 18; ++i) {
+      const byte* entry = gradient + i * 4;
+      const uint8_t position = pgm_read_byte(entry);
+      palettePreviewAddRGB(colours, position, pgm_read_byte(entry+1), pgm_read_byte(entry+2), pgm_read_byte(entry+3));
+      if (position == 255) break;
+    }
+  } else if (id >= mPalette::PALETTELIST_STATIC_SINGLE_COLOUR__RED__ID &&
+             id < mPalette::PALETTELIST_STATIC_SINGLE_COLOUR__LENGTH__ID) {
+    const uint8_t* entry = PM_STATIC_SINGLE_COLOURS__DATA + 3 * (id - mPalette::PALETTELIST_STATIC_SINGLE_COLOUR__RED__ID);
+    palettePreviewAddRGB(colours, 0, pgm_read_byte(entry), pgm_read_byte(entry+1), pgm_read_byte(entry+2));
+  } else if (id >= mPalette::PALETTELIST_DYNAMIC__ELASPEDTIME__CRGBPALETTE16__RANDOMISE_COLOURS_01__ID &&
+             id < mPalette::PALETTELIST_DYNAMIC__ELASPEDTIME__CRGBPALETTE16__LENGTH__ID) {
+    for (uint8_t i = 0; i < 4; ++i) colours.add("r");
+  } else if (id == mPalette::PALETTELIST_DYNAMIC__ELAPSEDTIME_PALIX__SEGCOLOUR_CYCLE_IMMEDIATE_01__ID ||
+             id == mPalette::PALETTELIST_DYNAMIC__ELAPSEDTIME_PALIX__SEGCOLOUR_CYCLE_BLENDING_02__ID) {
+    for (uint8_t i = 0; i < 5; ++i) colours.add(slots[i]);
+    banded = id == mPalette::PALETTELIST_DYNAMIC__ELAPSEDTIME_PALIX__SEGCOLOUR_CYCLE_IMMEDIATE_01__ID;
+  } else if (id == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__WHITE_COLOUR_TEMPERATURE_01__ID) {
+    // Illustrative warm-to-cool gradient, independent of current solar position.
+    palettePreviewAddRGB(colours, 0, 255, 160, 80);
+    palettePreviewAddRGB(colours, 255, 220, 235, 255);
+  } else if (id == mPalette::PALETTELIST_DYNAMIC__TIMEREACTIVE__SEGMENT_COLOUR__MINUTE_BLEND__ID ||
+             id == mPalette::PALETTELIST_DYNAMIC__TIMEREACTIVE__SEGMENT_COLOUR__HOUR_BLEND__ID ||
+             id == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__SEGMENT_COLOUR_BLEND_DAYTIME_01__ID ||
+             id == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__SEGMENT_COLOUR_BLEND_DAWNDUSKTIME_01__ID ||
+             id == mPalette::PALETTELIST_DYNAMIC__SOLAR_ELEVATION__SEGMENT_COLOUR_BLEND_NIGHTTIME_01__ID) {
+    colours.add(slots[0]);
+    colours.add(slots[1]);
+  } else if (packed && packedCount) {
+    for (size_t i = 0; i < packedCount; ++i) {
+      uint8_t position = packedCount > 1 ? (i * 255) / (packedCount - 1) : 0;
+      // Read the encoded RGB controls directly; no animation lookup state.
+      const uint8_t* entry = packed->data.data() + i * width;
+      size_t offset = 0;
+      if (packed->encoding.index_gradient) position = entry[offset++];
+      const uint8_t r = packed->encoding.red_enabled && offset < width ? entry[offset++] : 0;
+      const uint8_t g = packed->encoding.green_enabled && offset < width ? entry[offset++] : 0;
+      const uint8_t b = packed->encoding.blue_enabled && offset < width ? entry[offset++] : 0;
+      palettePreviewAddRGB(colours, position, r, g, b);
+    }
+  }
+
+  // Missing/uninitialised definitions still occupy their own palette ID.
+  if (colours.size() == 0) palettePreviewAddRGB(colours, 0, 0, 0, 0);
+  doc["bg"] = banded ? "B" : "L";
+  return palettePreviewRecord(doc);
+}
+
+static void palettePreviewTask(void* argument) {
+  {
+    std::unique_ptr<std::shared_ptr<PalettePreviewJob>> owner(static_cast<std::shared_ptr<PalettePreviewJob>*>(argument));
+    const auto job = *owner;
+    owner.reset();
+
+    // Mutable custom definitions are copied once under their writer's lock.
+    // Built-in and solar source data are initialised at startup and remain read-only.
+    const auto custom = mPaletteI->CopyCustomPalettesForWebUI();
+    const uint16_t total = mPaletteI->GetPaletteListLength();
+    StaticJsonDocument<128> marker;
+    marker["total"] = total;
+    bool ok = job->enqueue(palettePreviewRecord(marker));
+    for (uint16_t id = 0; ok && id < total && !job->cancelled.load(); ++id) {
+      ok = job->enqueue(makeDetachedPalettePreview(id, custom));
+      if ((id & 15) == 15) vTaskDelay(1);
+    }
+    if (ok && !job->cancelled.load()) {
+      marker.clear();
+      marker["done"] = true;
+      marker["count"] = total;
+      job->enqueue(palettePreviewRecord(marker));
+    }
+    job->finished.store(true);
+  } // release the worker's ownership before deleting its FreeRTOS task
+  vTaskDelete(nullptr);
+}
+
+static void serveDetachedPalettePreviews(AsyncWebServerRequest* request) {
+  if (palettePreviewActive.exchange(true)) {
+    request->send(503, "application/json", "{\"error\":\"Palette preview busy\"}");
+    return;
+  }
+
+  auto* raw = new(std::nothrow) PalettePreviewJob();
+  if (!raw) {
+    palettePreviewActive.store(false);
+    request->send(503, "application/json", "{\"error\":\"Palette preview allocation failed\"}");
+    return;
+  }
+  const std::shared_ptr<PalettePreviewJob> job(raw);
+  auto* argument = new(std::nothrow) std::shared_ptr<PalettePreviewJob>(job);
+  if (!job->queue || !argument || xTaskCreate(palettePreviewTask, "PaletteWebUI", 6144, argument, 1, nullptr) != pdPASS) {
+    delete argument;
+    request->send(503, "application/json", "{\"error\":\"Palette preview task unavailable\"}");
+    return;
+  }
+
+  request->onDisconnect([job]() { job->cancelled.store(true); });
+  request->sendChunked("application/x-ndjson", [job](uint8_t* data, size_t len, size_t) -> size_t {
+    size_t written = 0;
+    while (len) {
+      if (!job->current) {
+        if (xQueueReceive(job->queue, &job->current, 0) != pdTRUE) {
+          // Recheck the queue after observing finished: the producer may have
+          // published its last record just after the first receive attempt.
+          if (!job->finished.load()) return written ? written : RESPONSE_TRY_AGAIN;
+          if (xQueueReceive(job->queue, &job->current, 0) != pdTRUE) return written;
+        }
+        job->offset = 0;
+      }
+      const size_t remaining = job->current->length() - job->offset;
+      const size_t count = len < remaining ? len : remaining;
+      memcpy(data, job->current->c_str() + job->offset, count);
+      data += count;
+      len -= count;
+      written += count;
+      job->offset += count;
+      if (job->offset == job->current->length()) {
+        delete job->current;
+        job->current = nullptr;
+      }
+    }
+    return written ? written : RESPONSE_TRY_AGAIN;
+  });
+}
+
+} // namespace
+#endif
+
+
 void mAnimatorLight::serializeNetworks(JsonObject root)
 {
   JsonArray networks = root.createNestedArray(F("networks"));
@@ -4341,8 +4664,11 @@ void  mAnimatorLight::serializePins(JsonObject root)
 void mAnimatorLight::serializeModeData(JsonArray fxdata)
 {
   char lineBuffer[256];
-  for (size_t i = 0; i < getEffectCount(); i++) {
-    strncpy_P(lineBuffer, getModeData_Config(i), sizeof(lineBuffer) - 1);
+  const uint16_t limit = getEffectIdLimit();
+  for (uint16_t id = 0; id < limit; id++) {
+    const int16_t i = GetEffectIndexByID(id);
+    if (i < 0) { fxdata.add(""); continue; }
+    strncpy_P(lineBuffer, effects.config[i], sizeof(lineBuffer) - 1);
     lineBuffer[sizeof(lineBuffer) - 1] = '\0'; // terminate string
 
     ALOG_DBM(PSTR("lineBuffer %d %s"), i, lineBuffer);
@@ -4393,46 +4719,58 @@ static size_t writeJSONString(uint8_t* dest, size_t maxLen, const char* src) {
   return pos;
 }
 
-// Writes ,"<escaped_src>" into dest[0..maxLen-1] (no null terminator).
-// Returns bytes written, or 0 if the buffer was too small.
-static size_t writeJSONStringElement(uint8_t* dest, size_t maxLen, const char* src) {
-  if (maxLen == 0) return 0;
-  dest[0] = ',';
-  size_t n = writeJSONString(dest + 1, maxLen - 1, src);
-  if (n == 0) return 0;
-  return 1 + n;
-}
-
-// Generate a streamed JSON response for the mode data
-// This uses sendChunked to send the reply in blocks based on how much fit in the outbound
-// packet buffer, minimizing the required state (ie. just the next index to send).  This
-// allows us to send an arbitrarily large response without using any significant amount of
-// memory (so no worries about buffer limits).
+// Stream positional effect metadata. A single entry may span multiple TCP chunks.
 void mAnimatorLight::respondModeData(AsyncWebServerRequest* request) {
   size_t fx_index = 0;
+  size_t entry_offset = 0;
+  bool opened = false;
+  bool closed = false;
+  const uint16_t limit = getEffectIdLimit();
+
   request->sendChunked(FPSTR(CONTENT_TYPE_JSON),
-    [fx_index](uint8_t* data, size_t len, size_t) mutable {
+    [fx_index, entry_offset, opened, closed, limit](uint8_t* data, size_t len, size_t) mutable {
       size_t bytes_written = 0;
-      char lineBuffer[256];
-      while (fx_index < tkr_anim->getEffectCount()) {
-        strncpy_P(lineBuffer, tkr_anim->getModeData(fx_index), sizeof(lineBuffer)-1); // Copy to stack buffer for strchr
-        if (lineBuffer[0] != 0) {
-          lineBuffer[sizeof(lineBuffer)-1] = '\0'; // terminate string (only needed if strncpy filled the buffer)
-          const char* dataPtr = strchr(lineBuffer,'@'); // Find '@', if there is one
-          size_t mode_bytes = writeJSONStringElement(data, len, dataPtr ? dataPtr + 1 : "");
-          if (mode_bytes == 0) break;  // didn't fit; break loop and try again next packet
-          if (fx_index == 0) *data = '[';
-          data += mode_bytes;
-          len -= mode_bytes;
-          bytes_written += mode_bytes;
-        }
-        ++fx_index;        
+      if (closed) return bytes_written;
+
+      if (!opened && len > 0) {
+        *data++ = '[';
+        --len;
+        ++bytes_written;
+        opened = true;
       }
 
-      if ((fx_index == tkr_anim->getEffectCount()) && (len >= 1)) {
+      char lineBuffer[256];
+      // Each source byte can escape to two bytes, plus quotes and comma.
+      uint8_t entry[2 * sizeof(lineBuffer) + 3];
+
+      while (fx_index < limit && len > 0) {
+        const char* config = tkr_anim->getModeData(fx_index);
+        lineBuffer[0] = '\0';
+        if (config) strncpy_P(lineBuffer, config, sizeof(lineBuffer)-1);
+        lineBuffer[sizeof(lineBuffer)-1] = '\0';
+        const char* dataPtr = strchr(lineBuffer, '@');
+
+        const size_t prefix = fx_index ? 1 : 0;
+        if (prefix) entry[0] = ',';
+        const size_t entry_len = prefix + writeJSONString(entry + prefix, sizeof(entry) - prefix, dataPtr ? dataPtr + 1 : "");
+        const size_t remaining = entry_len - entry_offset;
+        const size_t copied = len < remaining ? len : remaining;
+        memcpy(data, entry + entry_offset, copied);
+        data += copied;
+        len -= copied;
+        bytes_written += copied;
+        entry_offset += copied;
+
+        if (entry_offset == entry_len) {
+          entry_offset = 0;
+          ++fx_index;
+        }
+      }
+
+      if (opened && fx_index == limit && len > 0) {
         *data = ']';
         ++bytes_written;
-        ++fx_index; // we're really done
+        closed = true;
       }
 
       return bytes_written;
@@ -4440,15 +4778,17 @@ void mAnimatorLight::respondModeData(AsyncWebServerRequest* request) {
 }
 
 
-
 // deserializes mode names string into JsonArray also removes effect data extensions (@...) from deserialised names
 void mAnimatorLight::serializeModeNames(JsonArray arr, bool flag_get_first_name_only) 
 {
 
   char lineBuffer[128] = {0};
-  for(uint16_t i = 0; i < getEffectsAmount(); i++)
+  const uint16_t limit = getEffectIdLimit();
+  for(uint16_t id = 0; id < limit; id++)
   {
-    GetFlasherFunctionNamebyID(i, lineBuffer, sizeof(lineBuffer), true);
+    const int16_t i = GetEffectIndexByID(id);
+    if (i < 0) { arr.add("RSVD"); continue; }
+    GetFlasherFunctionNamebyID(id, lineBuffer, sizeof(lineBuffer), true);
     #ifdef ENABLE_DEVFEATURE_LIGHTING__ADD_DEVSTAGE_TO_EFFECT_NAME
     switch(effects.development_stage[i])
     {
@@ -4636,7 +4976,15 @@ void mAnimatorLight::serveJson(AsyncWebServerRequest* request)
   else if (url.indexOf("si")    > 0) subJson = json_target::state_info;
   else if (url.indexOf("nodes") > 0) subJson = json_target::nodes;
   else if (url.indexOf("eff")   > 0) subJson = json_target::effects;
-  else if (url.indexOf("palx")  > 0) subJson = json_target::palettes;
+  else if (url.indexOf("palx") > 0) {
+    #if defined(ESP32) && defined(ENABLE_DEVFEATURE_LIGHTS__WEBUI_PALETTES_DETACHED_FREERTOS_TASK)
+    if (request->hasParam("stream") && request->getParam("stream")->value() == "1") {
+      serveDetachedPalettePreviews(request);
+      return;
+    }
+    #endif
+    subJson = json_target::palettes;
+  }
   else if (url.indexOf("fxda")  > 0) { respondModeData(request); return; }
   else if (url.indexOf("net")   > 0) subJson = json_target::networks;
   else if (url.indexOf(F("cfg"))   > 0) subJson = json_target::config;
@@ -4801,6 +5149,9 @@ void mAnimatorLight::serveSettingsJS(AsyncWebServerRequest* request)
 
 void mAnimatorLight::serveSettings(AsyncWebServerRequest* request, bool post)
 {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  if (post && Installation_IsActive()) { request->send(409, "text/plain", "Installation mode active"); return; }
+  #endif
   byte subPage = 0, originalSubPage = 0;
   const String& url = request->url();
 
@@ -4954,6 +5305,9 @@ bool mAnimatorLight::isIp(String str) {
 
 void mAnimatorLight::WebPage_Root_AddHandlers()
 {
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+  Installation_AddHandlers();
+  #endif
   tkr_web->server->addHandler(websocket_lights);
   // AddURLtoList(PM_URL_WS_LIGHTS, HTTP_GET); // add manually here if websocket_lights path is known
 
@@ -4982,7 +5336,7 @@ void mAnimatorLight::WebPage_Root_AddHandlers()
   });
   AddURLtoList(PM_URL_LIVEVIEW, HTTP_GET);
   
-  #ifdef ENABLE_DEBUGFEATURE_LIGHTING__VIRTUALVIEW
+  #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__VIRTUAL_VIEW
   SPGM_CTR(PM_URL_VIRTUALVIEW) "/lights/virtualview";
   tkr_web->server->on(PM_URL_VIRTUALVIEW, HTTP_GET, [](AsyncWebServerRequest *request){
     tkr_web->handleStaticContent(request, "", 200, FPSTR(CONTENT_TYPE_HTML), PAGE_virtualview, PAGE_virtualview_length);
@@ -5045,6 +5399,9 @@ void mAnimatorLight::WebPage_Root_AddHandlers()
 
   AsyncCallbackJsonWebHandler* handler = new AsyncCallbackJsonWebHandler(PM_URL_JSON, [this](AsyncWebServerRequest *request)
   {
+    #ifdef ENABLE_FEATURE_LIGHTING__WEBUI__INSTALLATION
+    if (Installation_IsActive()) { request->send(409, "text/plain", "Installation mode active"); return; }
+    #endif
     bool verboseResponse = false;
     bool isConfig = false;
 
@@ -5333,7 +5690,7 @@ void mAnimatorLight::Init(void) // tmp thrown in this file for wsevent
   DEBUG_LINE_HERE4
 
   
-  uint8_t effects_count = getEffectCount();
+  uint16_t effects_count = getEffectCount();
   effects.function.reserve(effects_count);     // allocate memory to prevent initial fragmentation (does not increase size())
   effects.config.reserve(effects_count); // allocate memory to prevent initial fragmentation (does not increase size())
   

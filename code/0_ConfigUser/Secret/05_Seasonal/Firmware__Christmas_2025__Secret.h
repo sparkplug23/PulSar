@@ -139,7 +139,6 @@
   ************************************/   
 
 
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
   // #define ENABLE_DEBUGFEATURE_LIGHTING__SPLASH_FPS
@@ -545,7 +544,6 @@
   ************************************/   
 
 
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
   // #define ENABLE_DEBUGFEATURE_LIGHTING__SPLASH_FPS
@@ -1593,7 +1591,6 @@
   ************************************/   
 
 
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
   // #define ENABLE_DEBUGFEATURE_LIGHTING__SPLASH_FPS
@@ -1862,7 +1859,6 @@
   ************************************/   
 
 
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
   // #define ENABLE_DEBUGFEATURE_LIGHTING__SPLASH_FPS
@@ -2135,7 +2131,6 @@
   ************************************/   
 
 
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
   // #define ENABLE_DEBUGFEATURE_LIGHTING__SPLASH_FPS
@@ -2281,7 +2276,6 @@
   ************************************/   
 
 
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
   // #define ENABLE_DEBUGFEATURE_LIGHTING__SPLASH_FPS
@@ -2402,7 +2396,6 @@
   ************************************/   
 
 
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
   // #define ENABLE_DEBUGFEATURE_LIGHTING__SPLASH_FPS
@@ -2617,7 +2610,6 @@
    * SECTION: Lighting Configs
   ************************************/  
  
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
   
@@ -2870,7 +2862,6 @@
    * SECTION: Lighting Configs
   ************************************/  
  
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
 
@@ -3436,7 +3427,6 @@
   ************************************/   
 
 
-  #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__BETA
   #define FIRMWARE_DEFAULT__LIGHTING_CONFIG__DEFAULT
 
   // #define ENABLE_DEBUGFEATURE_LIGHTING__SPLASH_FPS

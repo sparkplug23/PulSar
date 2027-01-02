@@ -12,6 +12,13 @@
 
 #ifdef USE_MODULE_LIGHTS_ANIMATOR
 
+// Shared ripple state for the standard and audio-reactive effects (4 bytes).
+typedef struct Ripple {
+  uint8_t state;
+  uint8_t color;
+  uint16_t pos;
+} ripple;
+
 
 #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL1_MINIMAL_HOME
 
@@ -2746,7 +2753,6 @@ struct Twinkle
 };
 
 
-#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
 
 /**********************************************************************************************************************************************************************************
  * EFFECT ENGINE: Twinkle Particle Base
@@ -3248,7 +3254,6 @@ static const char PM_EFFECT_DESCRI__TWINKLE_GLOW[] PROGMEM =
 "C2: Complete pulse duration\n\r"
 "SEGCOLOR(1): Background";
 
-#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
 
 
 
@@ -4485,7 +4490,9 @@ static const char PM_EFFECT_DESCRI__SUNPOSITIONS__WHITE_COLOUR_TEMPERATURE_CCT_B
 
 
 #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
-#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
+
+// 2D solar paths require the daily table exposed only by FastEstimate.
+#if defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION) && defined(USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE) && defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX)
 
 /**********************************************************************************************************************************************************************************
  * EFFECT BASE: Sun 2D
@@ -4507,18 +4514,18 @@ static const char PM_EFFECT_DESCRI__SUNPOSITIONS__WHITE_COLOUR_TEMPERATURE_CCT_B
 void mAnimatorLight::EffectAnim__SunPositions__DrawSun_2D_Base(bool draw_path, bool draw_sky)
 {
   if (!isMatrix || !SEGMENT.is2D()) return EFFECT_DEFAULT();
-  if (!tkr_solar->Valid()) return;
+  if (!tkr_solar_fast->Valid()) return;
 
   const uint16_t cols = SEG_W;
   const uint16_t rows = SEG_H;
   if (cols < 2 || rows < 2) return;
 
-  const auto& solar_table = tkr_solar->GetDayTable();
+  const auto& solar_table = tkr_solar_fast->GetDayTable();
   if (!solar_table.valid) return;
 
   SEGMENT.fill(BLACK);
 
-  const float current_elevation = tkr_solar->Get_Elevation();
+  const float current_elevation = tkr_solar_fast->Get_Elevation();
 
   /*
    * C3:
@@ -4958,7 +4965,7 @@ static const char PM_EFFECT_DESCRI__SUNPOSITIONS__DRAWSUN_2D_SKY_PATH_01[] PROGM
 "O3: Keep complete sun/glow inside matrix";
 
 
-#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SOLAR_POSITION
+#endif // SPECIAL_SOLAR_POSITION && SUN_TRACKING_FAST_ESTIMATE
 
 #ifdef USE_MODULE_SENSORS_MOON_TRACKING
 
@@ -5815,7 +5822,7 @@ static const char PM_EFFECT_DESCRI__7SEGMENTDISPLAY__MANUALSTRING_01[] PROGMEM =
 #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_SEGMENT_CLOCK
 
 
-#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
 
 /******************************************************************************************************************************************************************************************************************
    @brief: Colour_Wipe_Base
@@ -6190,77 +6197,6 @@ static const char PM_EFFECT_DESCRI__COLOR_SWEEP_PALETTE[] PROGMEM =
 "Palette provides foreground; C0: background.";
 
 
-/********************************************************************************************************************************************************************************************************************
- * @function    : EffectAnim__Dynamic
- * @description : Lights every LED with a random color, updating in discrete steps.
- *
- * HOW IT WORKS
- *  - Each pixel holds a stored color index in SEGMENT.data[].
- *  - On first call, all indices are initialized randomly.
- *  - On each tick, after `cycleTime = 50 + (255 - Speed) * 15` ms:
- *       • With probability set by Intensity, a pixel’s color index is replaced with a new random one.
- *       • Otherwise, the pixel retains its previous color.
- *  - If CB1 (Smooth) is OFF → colors change instantly.
- *  - If CB1 is ON → pixels crossfade into the new random color by blending.
- *
- * CONTROLS
- *  - Speed (SX): update cadence. Higher Speed = faster updates.
- *  - Intensity (IX): per-pixel probability of changing color at each cycle.
- *  - CB1: Smooth transition toggle. ON = crossfade blend, OFF = hard cut.
- *
- * NOTES
- *  - Works on both strips and 2D segments. No dependency on audio.
- *  - Memory: requires SEGLEN bytes for color indices.
- * @note : Converted from WLED Effects "mode_dynamic"
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Dynamic()
-{
-  
-  if (!SEGMENT.allocateData(SEGLEN)) return EFFECT_DEFAULT(); //allocation failed
-
-  if(SEGMENT.call == 0) {
-    //SEGMENT.fill(BLACK);
-    for (unsigned i = 0; i < SEGLEN; i++) SEGMENT.data[i] = hw_random8();
-  }
-
-  uint32_t cycleTime = 50 + (255 - SEGMENT.speed)*15;
-  uint32_t it = effect_start_time / cycleTime;
-  if (it != SEGMENT.step && SEGMENT.speed != 0) //new color
-  {
-    for (unsigned i = 0; i < SEGLEN; i++) {
-      if (hw_random8() <= SEGMENT.intensity) SEGMENT.data[i] = hw_random8(); // random color index
-    }
-    SEGMENT.step = it;
-  }
-
-  if (SEGMENT.check1) {
-    for (unsigned i = 0; i < SEGLEN; i++) {
-      SEGMENT.blendPixelColor(i, SEGMENT.color_wheel(SEGMENT.data[i]), 16);
-    }
-  } else {
-    for (unsigned i = 0; i < SEGLEN; i++) {
-      SEGMENT.setPixelColor(i, SEGMENT.color_wheel(SEGMENT.data[i]));
-    }
-  }
-  
-}
-static const char PM_EFFECT_CONFIG__DYNAMIC[] PROGMEM =
-"Dynamic@"                          // Name
-"Change rate,Change probability,,,,Smooth,,,,"  // 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
-";"
-""                                   // Segment color names (none)
-";"
-"!"                                  // Palette picker (standard)
-";"
-"1"                                  // 1D icon
-";"
-"sx=128,ix=160,o1=0"                 // Defaults: mid rate, higher change prob, smoothing off
-;
-static const char PM_EFFECT_DESCRI__DYNAMIC[] PROGMEM =
-"Each LED picks a random color; all LEDs may update simultaneously.\n\r"
-"SX: update cadence (faster right)  |  IX: per-pixel change probability  |  CB1: smooth blend instead of hard cut.";
-
-
 /*******************************************************************************************************************************************************************************************************************
  * @description : Core chase renderer used by higher-level chase effects.
  *                Draws a moving pair of colored bands (color2, color3) over a background. The bands’ start
@@ -6450,122 +6386,6 @@ static const char PM_EFFECT_DESCRI__CHASE_RAINBOW[] PROGMEM =
 
 
 /*******************************************************************************************************************************************************************************************************************
- * @description : Chase Flash — flashing pair steps along the strip over a palette-painted background.
- *                Controls
- *                  • SX (Speed) : advance rate for the position; also sets flash cadence.
- *                  • Colors     : Color 1 = flash color; background from active palette.
- *                Implementation
- *                  • Every cycle: draw palette background, then short double-flash on indices [n, n+1], advance after flash window.
- * @note        : Converted from WLED Effects "mode_chase_flash".
- *******************************************************************************************************************************************************************************************************************/
-#define FLASH_COUNT 4
-void mAnimatorLight::EffectAnim__Chase_Flash(){
-
-  if (SEGLEN == 1) return EFFECT_DEFAULT();
-  unsigned flash_step = SEGMENT.call % ((FLASH_COUNT * 2) + 1);
-
-  for (unsigned i = 0; i < SEGLEN; i++) {
-    SEGMENT.setPixelColor(i, SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 0));
-  }
-
-  unsigned delay = 10 + ((30 * (uint16_t)(255 - SEGMENT.speed)) / SEGLEN);
-  if(flash_step < (FLASH_COUNT * 2)) {
-    if(flash_step % 2 == 0) {
-      unsigned n = SEGMENT.step;
-      unsigned m = (SEGMENT.step + 1) % SEGLEN;
-      SEGMENT.setPixelColor( n, SEGCOLOR(1));
-      SEGMENT.setPixelColor( m, SEGCOLOR(1));
-      delay = 20;
-    } else {
-      delay = 30;
-    }
-  } else {
-    SEGMENT.step = (SEGMENT.step + 1) % SEGLEN;
-  }
-
-  // return delay;
-  
-}
-static const char PM_EFFECT_CONFIG__CHASE_FLASH[] PROGMEM =
-"Chase Flash@"                                 // Name
-"!,,,,,,,,,,,"                              // 10 fields
-";"
-"Bg,Fx"                                         // Bg (palette bg label), Fx = Color 1 flash
-";"
-"!"                                             // palette picker
-";"
-"1"                                             // 1D
-";"
-"paln=Party 16,"
-"sx=128"
-;
-static const char PM_EFFECT_DESCRI__CHASE_FLASH[] PROGMEM =
-"Double-flash “step” walking over a palette background.\n\r"
-"SX: Step cadence\n\r"
-"Color 1 = flash color; background uses active palette.";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Chase Flash Random — like Chase Flash, but the background segment between flashes is a random wheel hue that changes each wrap.
- *                Controls
- *                  • SX (Speed) : step rate / flash cadence.
- *                  • Colors     : Color 0 = flash color; Color 1 used transiently in off-phase.
- *                Implementation
- *                  • On wrap (aux1→0) choose a new wheel hue (aux0). Between flash frames, repaint the two pixels with wheel hue.
- * @note        : Converted from WLED Effects "mode_chase_flash_random".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Chase_Flash_Random()
-{
-  if (SEGLEN == 1) return EFFECT_DEFAULT();
-  unsigned flash_step = SEGMENT.call % ((FLASH_COUNT * 2) + 1);
-
-  for (int i = 0; i < SEGMENT.aux1; i++) {
-    SEGMENT.setPixelColor(i, SEGMENT.color_wheel(SEGMENT.aux0));
-  }
-
-  unsigned delay = 1 + ((10 * (uint16_t)(255 - SEGMENT.speed)) / SEGLEN);
-  if(flash_step < (FLASH_COUNT * 2)) {
-    unsigned n = SEGMENT.aux1;
-    unsigned m = (SEGMENT.aux1 + 1) % SEGLEN;
-    if(flash_step % 2 == 0) {
-      SEGMENT.setPixelColor( n, SEGCOLOR(0));
-      SEGMENT.setPixelColor( m, SEGCOLOR(0));
-      delay = 20;
-    } else {
-      SEGMENT.setPixelColor( n, SEGMENT.color_wheel(SEGMENT.aux0));
-      SEGMENT.setPixelColor( m, SEGCOLOR(1));
-      delay = 30;
-    }
-  } else {
-    SEGMENT.aux1 = (SEGMENT.aux1 + 1) % SEGLEN;
-
-    if (SEGMENT.aux1 == 0) {
-      SEGMENT.aux0 = get_random_wheel_index(SEGMENT.aux0);
-    }
-  }
-  
-  // return delay;
-
-}
-static const char PM_EFFECT_CONFIG__CHASE_FLASH_RANDOM[] PROGMEM =
-"Chase Flash Rnd@"                             // Name
-"!,,,,,,,,,,,"                              // 10 fields
-";"
-"Fx,Alt"                                        // Color 0 = Fx (flash), Color 1 = Alt/off-phase
-";"
-"!"                                             // palette picker (not used; consistent UI)
-";"
-"1"                                             // 1D
-";"
-"sx=128"
-;
-static const char PM_EFFECT_DESCRI__CHASE_FLASH_RANDOM[] PROGMEM =
-"Double-flash step with a random wheel-colored background segment per wrap.\n\r"
-"SX: Step cadence\n\r"
-"Color 0 = flash color.";
-
-
-/*******************************************************************************************************************************************************************************************************************
  * @description : Rainbow Runner — background from Color 0; the two chase heads are dynamic rainbows.
  *                Controls
  *                  • SX (Speed) : motion rate of the chase.
@@ -6742,6 +6562,3002 @@ static const char PM_EFFECT_DESCRI__RUNNING_COLOR[] PROGMEM =
 ;
 
 
+/********************************************************************************************************************************************************************************************************************
+ * @description : Breath
+ * @note        : Soft “breathing” brightness pulse that blends the current palette over a background segment color.
+ *                - Background color: SEGCOLOR(1)
+ *                - Foreground: palette across the segment (spans SEGLEN, wraps)
+ *                SX (Speed) : breathing rate (higher = faster)
+ *                IX         : (not used)
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Breath()
+{
+
+  unsigned var = 0;
+  unsigned counter = (effect_start_time * ((SEGMENT.speed >> 3) +10)) & 0xFFFFU;
+  counter = (counter >> 2) + (counter >> 4); //0-16384 + 0-2048
+  if (counter < 16384) {
+    if (counter > 8192) counter = 8192 - (counter - 8192);
+    var = sin16_t(counter) / 103; //close to parabolic in range 0-8192, max val. 23170
+  }
+  
+  uint8_t lum = 30 + var;
+  for(unsigned i = 0; i < SEGLEN; i++) 
+  {
+    SEGMENT.setPixelColor(i, ColourBlend(SEGCOLOR(1), SEGMENT.GetPaletteColour(i, PALETTE_INDEX__IS_SEGLEN_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_SMOOTH), lum) );
+  }
+
+  
+  
+}
+static const char PM_EFFECT_CONFIG__BREATH[] PROGMEM =
+"Breath@"                                     // Name
+"!,,,,,,,,,"                              // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
+";"                                           // ----------------------------------------- Sliders/SegCols
+",,,,"                                      // Segment Colour names (SEGCOLOR slots; uses Bg = SEGCOLOR(1))
+";"                                           // ----------------------------------------- SegCols/PalPicker
+"!"                                           // palette picker (foreground uses palette)
+";"                                           // ----------------------------------------- PalPicker/is1D2D
+"01"                                          // flags: '1' -> 1D strip, 'p' -> supports Secondary Palette UI
+";"                                           // ----------------------------------------- is1D2D/Defaults
+"sx=127,"                                      // default breathing speed
+"s1=000"
+;                                             // end special key=value defaults
+static const char PM_EFFECT_DESCRI__BREATH[] PROGMEM =
+"Soft palette breath over background color.\n\r"
+"BG: SEGCOLOR(1)\n\r"
+"SX: Breathing speed";
+
+
+/************************************************************************************************************************************
+ * EFFECT: Fade
+ *
+ * SUMMARY
+ *   Triangle-wave blend between the per-pixel palette colour and SEGCOLOR(1).
+ *   For each frame, a luminance factor (0→255→0) is computed and used to lerp bg→palette at every pixel.
+ *
+ * CONTROLS
+ *   SX (Speed): fade rate (higher = faster).            // uses triwave16(effect_start_time * ((sx>>3)+10))
+ *   IX (Intensity): !                                   // unused (standard behaviour)
+ *   Palette: primary palette is sampled across SEGLEN.
+ *
+ * BEHAVIOUR
+ *   Stateless, no animator/buffers; writes colours directly each frame (returns FRAMETIME).
+ *
+ * RETURNS
+ *   FRAMETIME
+ ************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Fade()
+{
+  uint16_t counter = (effect_start_time * ((SEGMENT.speed >> 3) +10));
+  uint8_t lum = triwave16(counter) >> 8;
+
+  for(unsigned i = 0; i < SEGLEN; i++) {
+    SEGMENT.setPixelColor(i, ColourBlend(SEGCOLOR_U32(1), SEGMENT.GetPaletteColour(i, PALETTE_INDEX__IS_SEGLEN_RANGE, PALETTE_WRAP_SMOOTH), lum) );
+  }
+
+  
+  
+}
+static const char PM_EFFECT_CONFIG__FADE[] PROGMEM =
+"Fade@"                         // Name
+"!,Intensity,,,,,,,,"       // 1sx,2ix,3c1,4c2,5c3,6cbPal,7cbLay,8cbFav,9ep,10grp
+";"
+""                               // no segment colour names
+";"
+"!"                              // palette picker
+";"
+"1"                              // 1D strip icon
+";"
+"sx=180,ix=0";                   // defaults
+static const char PM_EFFECT_DESCRI__FADE[] PROGMEM =
+"Palette fade over SEGCOL(1).\n\r"
+"SX:Rate\n\r"
+"IX:!";
+
+
+/************************************************************************************************************************************
+ * EFFECT: Tetrix (stacking bricks)
+ *
+ * SUMMARY
+ *   Falling “bricks” stack from the bottom (per virtual column in 2D). Brick size from IX; drop cadence from SX.
+ *   Optional single-color mode; otherwise colors advance through the palette. Strip fades and restarts when full.
+ *   by Blaz Kristan (AKA blazoncek) (https://github.com/blazoncek, https://blaz.at/home)
+ * 
+ * CONTROLS
+ *   SX: drop speed (faster = quicker falls)
+ *   IX: brick width/size
+ *   O1: one-color (lock palette index progression)
+ *   EP/GP: default (!)
+ ************************************************************************************************************************************/
+//20 bytes
+typedef struct Tetris {
+  float    pos;
+  float    speed;
+  uint8_t  col;   // color index
+  uint16_t brick; // brick size in pixels
+  uint16_t stack; // stack size in pixels
+  uint32_t step;  // 2D-fication of SEGMENT.step (state)
+} tetris;
+
+void mAnimatorLight::EffectAnim__Tetrix(void) {
+
+  if (SEGLEN == 1) return EFFECT_DEFAULT();
+  unsigned strips = SEGMENT.nrOfVStrips(); // allow running on virtual strips (columns in 2D segment)
+  unsigned dataSize = sizeof(tetris);
+  if (!SEGMENT.allocateData(dataSize * strips)) return EFFECT_DEFAULT(); //allocation failed
+  Tetris* drops = reinterpret_cast<Tetris*>(SEGMENT.data);
+
+  //if (SEGMENT.call == 0) SEGMENT.fill(SEGCOLOR(1));  // will fill entire segment (1D or 2D), then use drop->step = 0 below
+
+  // virtualStrip idea by @ewowi (Ewoud Wijma)
+  // requires virtual strip # to be embedded into upper 16 bits of index in setPixelcolor()
+  // the following functions will not work on virtual strips: fill(), fade_out(), fadeToBlack(), blur()
+  struct virtualStrip {
+    static void runStrip(size_t stripNr, Tetris *drop) {
+      // initialize dropping on first call or segment full
+      if (pSEGMENT.call == 0) {
+        drop->stack = 0;                  // reset brick stack size
+        drop->step = tkr_anim->effect_start_time + 2000;     // start by fading out strip
+        if (pSEGMENT.check1) drop->col = 0;// use only one color from palette
+      }
+
+      if (drop->step == 0) {              // init brick
+        // speed calculation: a single brick should reach bottom of strip in X seconds
+        // if the speed is set to 1 this should take 5s and at 255 it should take 0.25s
+        // as this is dependant on SEGLEN it should be taken into account and the fact that effect runs every FRAMETIME s
+        int speed = pSEGMENT.speed ? pSEGMENT.speed : hw_random8(1,255);
+        speed = map(speed, 1, 255, 5000, 250); // time taken for full (SEGLEN) drop
+        drop->speed = float(pSEGLEN * FRAMETIME) / float(speed); // set speed
+        drop->pos   = pSEGLEN;             // start at end of segment (no need to subtract 1)
+        if (!pSEGMENT.check1) drop->col = hw_random8(0,15)<<4;   // limit color choices so there is enough HUE gap
+        drop->step  = 1;                  // drop state (0 init, 1 forming, 2 falling)
+        drop->brick = (pSEGMENT.intensity ? (pSEGMENT.intensity>>5)+1 : hw_random8(1,5)) * (1+(pSEGLEN>>6));  // size of brick
+      }
+
+      if (drop->step == 1) {              // forming
+        if (hw_random8()>>6) {               // random drop
+          drop->step = 2;                 // fall
+        }
+      }
+
+      if (drop->step == 2) {              // falling
+        if (drop->pos > drop->stack) {    // fall until top of stack
+          drop->pos -= drop->speed;       // may add gravity as: speed += gravity
+          if (int(drop->pos) < int(drop->stack)) drop->pos = drop->stack;
+          for (unsigned i = unsigned(drop->pos); i < pSEGLEN; i++) {
+            uint32_t col = i < unsigned(drop->pos)+drop->brick ? pSEGMENT.color_from_palette_wled(drop->col, false, false, 0) : pSEGCOLOR(1);
+            pSEGMENT.setPixelColor(indexToVStrip(i, stripNr), col);
+          }
+        } else {                          // we hit bottom
+          drop->step = 0;                 // proceed with next brick, go back to init
+          drop->stack += drop->brick;     // increase the stack size
+          if (drop->stack >= pSEGLEN) drop->step = tkr_anim->effect_start_time + 2000; // fade out stack
+        }
+      }
+
+      if (drop->step > 2) {               // fade strip
+        drop->brick = 0;                  // reset brick size (no more growing)
+        if (drop->step > tkr_anim->effect_start_time) {
+          // allow fading of virtual strip
+          for (unsigned i = 0; i < pSEGLEN; i++) pSEGMENT.blendPixelColor(indexToVStrip(i, stripNr), pSEGCOLOR(1), 25); // 10% blend
+        } else {
+          drop->stack = 0;                // reset brick stack size
+          drop->step = 0;                 // proceed with next brick
+          if (pSEGMENT.check1) drop->col += 8;   // gradually increase palette index
+        }
+      }
+    }
+  };
+
+  for (unsigned stripNr=0; stripNr<strips; stripNr++)
+    virtualStrip::runStrip(stripNr, &drops[stripNr]);
+
+  
+}
+static const char PM_EFFECT_CONFIG__TETRIX[] PROGMEM =
+"Tetrix@"
+"!,Brick width,,,,One color,,,,"
+";"
+""              // no segment color labels
+";"
+"!"             // palette picker
+";"
+"12"            // 1D/2D icon
+";"
+"sx=0,ix=0,pal=11,m12=1";
+static const char PM_EFFECT_DESCRI__TETRIX[] PROGMEM =
+"Stacking bricks per column.\n\r"
+"SX:DropSpeed\n\r"
+"IX:BrickWidth\n\r"
+"O1:OneColor\n\r"
+"EP:!\n\r"
+"GP:!";
+
+
+/************************************************************************************************************************************
+ * EFFECT: Fire Flicker
+ *
+ * SUMMARY
+ *   Simulates the random brightness jitter of a flame. Each pixel is attenuated by a random flicker value
+ *   on every update tick, producing the chaotic shimmer typical of firelight.
+ *
+ * BEHAVIOR
+ *   • If "Use Palette" (CB2) is OFF → flicker is applied to SEGCOLOR(0). Each channel (R,G,B,W) is darkened
+ *     independently using safe subtraction to avoid underflow.
+ *   • If "Use Palette" (CB2) is ON  → pixel colors are drawn from the active palette and attenuated
+ *     by the flicker depth (brighter palette colors fade randomly toward black).
+ *
+ * CONTROLS
+ *   SX (Speed)      : Flicker update rate (higher = faster jitter).
+ *   IX (Intensity)  : Flicker depth (higher = stronger darkening).
+ *   CB2 (UsePal)    : Palette enable. OFF = SEGCOLOR(0) only, ON = active palette per pixel.
+ *   EP / GP         : reserved, default (!).
+ *
+ * NOTES
+ *   • Cycle limiter: updates only when effect time crosses `cycleTime` (40 + (255-SX)).
+ *   • Flicker depth calculation: derived from SEGCOLOR(0) brightness or full 255 if using palette.
+ *   • Uses qsub8() to clamp subtraction and avoid uint8 underflow artifacts.
+ *
+ * @inspired by WLED FireFlicker, rewritten and decoupled by Michael
+ ************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Fire_Flicker(void) 
+{
+  const bool usePal = SEGMENT.check2;
+
+  // tick limiter
+  const uint32_t cycleTime = 40 + (255 - SEGMENT.speed);
+  const uint32_t it = effect_start_time / cycleTime;
+  if (SEGMENT.step == it) return;
+
+  // Base color when palette is OFF
+  const uint8_t w = W(SEGCOLOR(0));
+  const uint8_t r = R(SEGCOLOR(0));
+  const uint8_t g = G(SEGCOLOR(0));
+  const uint8_t b = B(SEGCOLOR(0));
+
+  // Flicker depth from IX (higher IX => deeper flicker)
+  uint8_t depth = MAX(w, MAX(r, MAX(g, b)));
+  if (usePal) depth = 255;
+  depth /= (((256 - SEGMENT.intensity) / 16) + 1);
+
+  for (unsigned i = 0; i < SEGLEN; i++) {
+    const uint8_t flicker = hw_random8(depth);
+
+    if (!usePal) {
+      const uint8_t nr = qsub8(r, flicker);
+      const uint8_t ng = qsub8(g, flicker);
+      const uint8_t nb = qsub8(b, flicker);
+      const uint8_t nw = qsub8(w, flicker);
+      SEGMENT.setPixelColor((int)i, nr, ng, nb, nw);
+    } else {
+      SEGMENT.setPixelColor((int)i,
+        SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 0, 255 - flicker));
+    }
+  }
+
+  SEGMENT.step = it;
+  
+}
+static const char PM_EFFECT_CONFIG__FIRE_FLICKER[] PROGMEM =
+"Fire Flicker@"                  // Effect name
+"!,!,,,,,Use Palette"             // CB2 toggle for palette enable
+";"
+""                               // No segment color labels
+";"
+"!"                              // Palette picker enabled
+";"
+"01"                             // 1D icon
+";"
+"sx=188,ix=228,o2=1,paln=Gradient Fire 01" // Defaults: mid SX/IX, palette preloaded, CB2=off
+;
+static const char PM_EFFECT_DESCRI__FIRE_FLICKER[] PROGMEM =
+"Simulated fire flicker.\n\r"
+"SX:Flicker rate (update speed)\n\r"
+"IX:Flicker depth (darkening strength)\n\r"
+"CB2:Toggle palette use\n\r"
+"EP:!\n\r"
+"GP:!";
+
+
+/****************************************************************************************************************************
+ **************************************************************************************************************************** 
+ * Sparkle/Twinkle
+ ****************************************************************************************************************************
+ ****************************************************************************************************************************/
+
+/***************************************************************************************************
+ * EFFECT: Sparkle
+ * Blink one random LED over a palette-derived background.
+ * - If CB2 (Overlay) is OFF, background repaints from palette each frame; ON keeps prior frame.
+ * - SX sets blink cadence (faster with higher SX). IX not used.
+ * 
+ * Inspired by www.tweaking4all.com/hardware/arduino/adruino-led-strip-effects/
+ * @note : Converted from WLED Effects "mode_sparkle"
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Sparkle()
+{
+  if (!SEGMENT.check2) for(unsigned i = 0; i < SEGLEN; i++) {
+    SEGMENT.setPixelColor(i, SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 1));
+  }
+  uint32_t cycleTime = 10 + (255 - SEGMENT.speed)*2;
+  uint32_t it = effect_start_time / cycleTime;
+  if (it != SEGMENT.step)
+  {
+    SEGMENT.aux0 = hw_random16(SEGLEN); // aux0 stores the random led index
+    SEGMENT.step = it;
+  }
+
+  SEGMENT.setPixelColor(SEGMENT.aux0, SEGCOLOR(0));
+
+  
+  
+}
+static const char PM_EFFECT_CONFIG__SPARKLE[] PROGMEM =
+"Sparkle@"
+"!,,,,,,Overlay"
+";"
+"!,!"   // seg color labels unused here
+";"
+"!"     // palette picker
+";"
+"1"     // 1D icon
+";"
+"m12=0";
+static const char PM_EFFECT_DESCRI__SPARKLE[] PROGMEM =
+"Blink one random LED.\n\r"
+"SX:BlinkRate\n\r"
+"CB2:Overlay\n\r"
+"EP:!\n\r"
+"GP:!";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Classic “rainbow cycle” over the entire strip. Hue index advances with time and by position; IX controls band size.
+ *                Controls
+ *                  • SX (speed)  : temporal advance rate of the rainbow
+ *                  • IX (size)   : spatial step; larger values = wider color bands (coarser gradient)
+ *                Implementation
+ *                  • counter = (millis() * ((SX>>2)+2)) >> 8
+ *                  • index(i) = counter + i * (16 << (IX/29)) / SEGLEN
+ *                  • Pixel color = wheel( index(i) )
+ * @note        : Converted from WLED Effect "mode_rainbow_cycle".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Rainbow_Cycle()
+{
+
+  uint16_t counter = (millis() * ((SEGMENT.speed >> 2) +2)) & 0xFFFF;
+  counter = counter >> 8;
+  
+  for(unsigned i = 0; i < SEGLEN; i++) {
+    //intensity/29 = 0 (1/16) 1 (1/8) 2 (1/4) 3 (1/2) 4 (1) 5 (2) 6 (4) 7 (8) 8 (16)
+    uint8_t index = (i * (16 << (SEGMENT.intensity /29)) / SEGLEN) + counter;
+    SEGMENT.setPixelColor(i, SEGMENT.color_wheel(index));
+  }
+
+  
+  
+}
+static const char PM_EFFECT_CONFIG__RAINBOW_CYCLE[] PROGMEM =
+"Rainbow Cycle@"                           // Name (fixed typo)
+"!,Size,,,,,,,,"                       // 10 fields
+";"
+""                                         // no segment color labels
+";"
+""                                         // no palette picker (uses wheel)
+";"
+"1"                                        // icon flags: 1D
+";"
+"sx=96,"                                   // defaults
+"ix=64"
+;
+static const char PM_EFFECT_DESCRI__RAINBOW_CYCLE[] PROGMEM =
+"Cycles a full rainbow across the strip.\n\r"
+"SX: Rainbow flow speed\n\r"
+"IX: Band size (higher = wider bands)";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Running-waves core. Draws a palette-colored wave blended over Color 1 (and optionally a mirrored second wave).
+ *                Modes
+ *                  • saw=false  → use smooth sin8_t() (classic running lights)
+ *                  • saw=true   → use a shaped saw/sine hybrid for snappier edges
+ *                  • dual=true  → render a second wave mirrored about the strip center; result is a 50/50 blend of both
+ *                Controls (via SEGMENT)
+ *                  • SX (speed)      : phase advance rate (counter = t * SX >> 9)
+ *                  • IX (wave width) : horizontal scale; larger IX shrinks wavelength (x_scale = IX >> 2)
+ *                  • Palette         : color_from_palette_wled(i, ... , slot=0) for wave A, slot=2 for wave B; Color 1 is the base
+ *                Rendering
+ *                  1) For each i, compute phase a = i*x_scale - counter (optionally shape if saw=true).
+ *                  2) s = sin8_t(a) or sin_gap(a); ca = blend(Color1, Palette(i, slot=0), s).
+ *                  3) If dual: compute mirrored phase at (SEGLEN-1-i), build cb from slot=2, then ca = blend(ca, cb, 127).
+ *                  4) Write ca to pixel i.
+ *                Notes
+ *                  • sin_gap() yields a gap around the minima/maxima, emphasizing contrast for the dual case.
+ *                  • To change base fill, adjust the Color 1 choice or prefill the strip before calling.
+ * @note        : Converted from WLED Effects "running".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Base_RunningWaves(bool saw, bool dual)
+{
+
+  unsigned x_scale = SEGMENT.intensity >> 2;
+  uint32_t counter = (effect_start_time * SEGMENT.speed) >> 9;
+
+  for (unsigned i = 0; i < SEGLEN; i++) {
+    unsigned a = i*x_scale - counter;
+    if (saw) {
+      a &= 0xFF;
+      if (a < 16)
+      {
+        a = 192 + a*8;
+      } else {
+        a = map(a,16,255,64,192);
+      }
+      a = 255 - a;
+    }
+    uint8_t s = dual ? sin_gap(a) : sin8_t(a);
+    uint32_t ca = color_blend(SEGCOLOR(1), SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 0), s);
+    if (dual) {
+      unsigned b = (SEGLEN-1-i)*x_scale - counter;
+      uint8_t t = sin_gap(b);
+      uint32_t cb = color_blend(SEGCOLOR(1), SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 2), t);
+      ca = color_blend(ca, cb, uint8_t(127));
+    }
+    SEGMENT.setPixelColor(i, ca);
+  }
+
+  
+  
+}
+
+
+/***************************************************************************************************
+ * EFFECT: Running Lights (sine)
+ * Smooth sine wave runs across the strip, blending palette over background.
+ *
+ * CONTROLS
+ *   SX: wave speed
+ *   IX: wave width (spacing)
+ *   EP/GP: !
+ **************************************************************************************************/
+void mAnimatorLight::EffectAnim__Running_Lights()
+{
+  return EffectAnim__Base_RunningWaves(false);
+}
+static const char PM_EFFECT_CONFIG__RUNNING_LIGHTS[] PROGMEM =
+"Running@"
+"!,Wave width,,,,,,,,"
+";"
+""      // no segment color labels
+";"
+"!"     // palette picker
+";"
+"1"     // 1D icon
+";"
+"s1=0";
+static const char PM_EFFECT_DESCRI__RUNNING_LIGHTS[] PROGMEM =
+"Sine running lights over bg.\n\r"
+"SX:WaveSpeed\n\r"
+"IX:WaveWidth\n\r"
+"EP:!\n\r"
+"GP:!";
+
+
+/***************************************************************************************************
+ * EFFECT: Saw
+ * Sawtooth wave variant of Running Lights (harder ramps), blended over background.
+ *
+ * CONTROLS
+ *   SX: wave speed
+ *   IX: width
+ *   EP/GP: !
+ **************************************************************************************************/
+void mAnimatorLight::EffectAnim__Saw()
+{
+  return EffectAnim__Base_RunningWaves(true);
+}
+static const char PM_EFFECT_CONFIG__SAW[] PROGMEM =
+"Saw@"
+"!,Width,,,,,,,,"
+";"
+""      // no segment color labels
+";"
+"!"     // palette picker
+";"
+"1"     // 1D icon
+";"
+"s1=0";
+static const char PM_EFFECT_DESCRI__SAW[] PROGMEM =
+"Sawtooth running lights.\n\r"
+"SX:WaveSpeed\n\r"
+"IX:Width\n\r"
+"EP:!\n\r"
+"GP:!";
+
+
+/***************************************************************************************************
+ * EFFECT: Running Dual
+ * Two sine waves run in opposite directions and are blended together over background.
+ *
+ * CONTROLS
+ *   SX: wave speed
+ *   IX: wave width
+ *   L/R: segment colors (labels)
+ *   EP/GP: !
+ **************************************************************************************************/
+void mAnimatorLight::EffectAnim__Running_Dual()
+{
+  return EffectAnim__Base_RunningWaves(false, true);
+}
+static const char PM_EFFECT_CONFIG__RUNNING_DUAL[] PROGMEM =
+"Running Dual@"
+"!,Wave width,,,,,,,,"
+";"
+"L, ,R"  // segment color labels (Left/Right)
+";"
+"!"      // palette picker
+";"
+"1"      // 1D icon
+";"
+"s1=0";
+static const char PM_EFFECT_DESCRI__RUNNING_DUAL[] PROGMEM =
+"Opposed sine waves, blended.\n\r"
+"SX:WaveSpeed\n\r"
+"IX:WaveWidth\n\r"
+"L/R:SegColors\n\r"
+"EP:!\n\r"
+"GP:!";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Twinkle — progressively lights up a random set of pixels, then resets and repeats.
+ *                Behavior
+ *                  • Each frame fades the whole segment (soft tails).
+ *                  • A PRNG selects distinct LED indices; the active set size grows from 1 → maxOn, where maxOn scales with IX.
+ *                  • When the active count reaches maxOn, a new PRNG seed is chosen and the cycle restarts.
+ *
+ *                Controls
+ *                  • SX (Speed)   : cadence of new picks (higher = faster updates).
+ *                  • IX (Density) : maximum number of simultaneously lit pixels (maps 0..255 → 1..SEGLEN).
+ *                  • Palette      : active palette provides the twinkle color at index=j.
+ *
+ *                Implementation
+ *                  • step holds the last “frame bucket” computed from effect_start_time / cycleTime.
+ *                  • aux0 = current active-pick count, aux1 = PRNG seed (16-bit LCG).
+ *                  • Fades via fade_out(224) for mellow trails; each chosen j is painted from the palette.
+ *
+ * @note        : Converted from WLED Effects "mode_twinkle".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Twinkle()
+{
+  
+  SEGMENT.fade_out(224);
+
+  uint32_t cycleTime = 20 + (255 - SEGMENT.speed)*5;
+  uint32_t it = effect_start_time / cycleTime;
+  if (it != SEGMENT.step)
+  {
+    unsigned maxOn = map(SEGMENT.intensity, 0, 255, 1, SEGLEN); // make sure at least one LED is on
+    if (SEGMENT.aux0 >= maxOn)
+    {
+      SEGMENT.aux0 = 0;
+      SEGMENT.aux1 = hw_random(); //new seed for our PRNG
+    }
+    SEGMENT.aux0++;
+    SEGMENT.step = it;
+  }
+
+  unsigned PRNG16 = SEGMENT.aux1;
+
+  for (unsigned i = 0; i < SEGMENT.aux0; i++)
+  {
+    PRNG16 = (uint16_t)(PRNG16 * 2053) + 13849; // next 'random' number
+    uint32_t p = (uint32_t)SEGLEN * (uint32_t)PRNG16;
+    unsigned j = p >> 16;
+    SEGMENT.setPixelColor(j, SEGMENT.color_from_palette_wled(j, true, PALETTE_SOLID_WRAP, 0));
+  }
+
+  
+  
+}
+static const char PM_EFFECT_CONFIG__TWINKLE[] PROGMEM =
+"Twinkle@"                                    // Name
+"!,Density,,,,,,,,,"                      // 10 fields
+";"
+""                                            // no segment colour labels
+";"
+"!"                                           // palette picker
+";"
+"1"                                           // 1D icon
+";"
+"paln=Fairy,"                                 // defaults
+"sx=120,"
+"ix=160"
+;
+static const char PM_EFFECT_DESCRI__TWINKLE[] PROGMEM =
+"Randomly lights a growing set of pixels, then reseeds and repeats.\n\r"
+"SX: Update cadence (faster = more picks per time)\n\r"
+"IX: Max simultaneous pixels (density)\n\r"
+"Uses the active palette for color.";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Gradient (base) — traveling blend window between a solid segment color and the active palette.
+ *                How it works
+ *                  • A phase “pp” (0..SEGLEN-1) advances with SX (speed). For each LED i, we compute a distance to the moving center.
+ *                  • The distance is mapped to a blend factor 0..255 using a “border” width (brd) derived from IX (intensity).
+ *                  • Pixels near the center blend more toward SEGCOLOR(0); farther pixels blend toward the palette color at i.
+ *                  • When loading==true, the window acts one-sided (hard front); otherwise it wraps symmetrically (soft gradient band).
+ *
+ *                Controls
+ *                  • SX (Speed) : motion speed of the gradient center.
+ *                  • IX (Spread): effective half-width of the gradient band (higher = wider/softer).
+ *                  • Palette    : provides the secondary color; primary is SEGCOLOR(0).
+ *
+ *                Notes
+ *                  • The base performs all math; “Gradient” uses the soft band, “Loading” uses the hard front.
+ *                  • Converted from WLED effect "gradient_base".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Base_Gradient(bool loading)
+{
+  if (SEGLEN == 1) return EFFECT_DEFAULT();
+  uint16_t counter = effect_start_time * ((SEGMENT.speed >> 2) + 1);
+  uint16_t pp = (counter * SEGLEN) >> 16;
+  if (SEGMENT.call == 0) pp = 0;
+  int val; //0 = sec 1 = pri
+  int brd = 1 + loading ? SEGMENT.intensity/2 : SEGMENT.intensity/4;
+  //if (brd < 1) brd = 1;
+  int p1 = pp-SEGLEN;
+  int p2 = pp+SEGLEN;
+
+  for (int i = 0; i < (int)SEGLEN; i++) {
+    if (loading) {
+      val = abs(((i>pp) ? p2:pp) - i);
+    } else {
+      val = min(abs(pp-i),min(abs(p1-i),abs(p2-i)));
+    }
+    val = (brd > val) ? (val * 255) / brd : 255;
+    SEGMENT.setPixelColor(i, color_blend(SEGCOLOR(0), SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 1), uint8_t(val)));
+  }
+
+  
+  
+}
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Gradient — soft, symmetric gradient band that travels along the strip, mixing SEGCOLOR(0) with the active palette.
+ *                • SX (Speed)  : travel speed of the band center.
+ *                • IX (Spread) : band half-width (higher = broader/softer).
+ *                • Palette     : supplies the “background” color field blended against SEGCOLOR(0).
+ * @note        : Converted from WLED effect "mode_gradient".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Gradient(void) {
+  return EffectAnim__Base_Gradient(false);
+}
+static const char PM_EFFECT_CONFIG__GRADIENT[] PROGMEM =
+"Gradient@"                                   // Name
+"!,Spread,,,,,,,,,"                       // 10 fields after '@'
+";"
+"Primary"                                     // Segment Colour Names (SEGCOLOR(0) = foreground)
+";"
+"!"                                           // palette picker (secondary/background field)
+";"
+"1"                                           // 1D icon
+";"
+"paln=Rainbow 16,"                            // defaults
+"sx=96,"                                      // default speed
+"ix=16"                                       // default spread
+;
+static const char PM_EFFECT_DESCRI__GRADIENT[] PROGMEM =
+"Soft traveling band blending Primary color with the active palette.\n\r"
+"SX: Band speed\n\r"
+"IX: Band spread (width)\n\r"
+"Primary = SEGCOLOR(0)";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Loading — hard-front “loading bar” that sweeps across the strip, fading into the palette field behind it.
+ *                • SX (Speed) : sweep rate of the front.
+ *                • IX (Fade)  : front thickness / fade-behind amount (higher = broader, softer falloff).
+ *                • Palette    : field color; the advancing front blends from SEGCOLOR(0) into the palette behind it.
+ * @note        : Converted from WLED effect "mode_loading".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Loading(void) {
+  return EffectAnim__Base_Gradient(true);
+}
+static const char PM_EFFECT_CONFIG__LOADING[] PROGMEM =
+"Loading@"                                    // Name
+"!,Fade,,,,,,,,,"                         // 10 fields
+";"
+"Primary"                                     // SEGCOLOR(0) = front color
+";"
+"!"                                           // palette picker
+";"
+"1"                                           // 1D
+";"
+"paln=Rainbow 16,"                            // defaults
+"sx=96,"                                      // default speed
+"ix=16"                                       // default fade thickness
+;
+static const char PM_EFFECT_DESCRI__LOADING[] PROGMEM =
+"Hard-front loading sweep that blends into the active palette.\n\r"
+"SX: Sweep speed\n\r"
+"IX: Front thickness / fade\n\r"
+"Primary = SEGCOLOR(0)";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Fairy — palette “field” with independent flasher pixels that flicker on/off at varied rates, plus global shimmer coupling.
+ *                • Base field: every pixel is assigned a stable pseudo-random palette color (seeded so it doesn’t change each frame).
+ *                • Flashers: a sparse subset of pixels independently toggles ON/OFF with randomized durations, easing the first 255 ms.
+ *                • Shimmer: when many flashers are bright in the same zone, non-flasher pixels dim slightly (simulates voltage sag).
+ *
+ * Controls
+ *   • SX (Speed)   : changes typical ON/OFF durations of flashers (faster = snappier flicker).
+ *   • IX (Density) : how many flashers exist (0 = none; 255 ≈ every pixel is eligible).
+ *   • Palette      : drives both base field and flasher color tones. SEGCOLOR(1) is used to warm/cool the flasher blend.
+ *
+ * Implementation
+ *   • Deterministic PRNG seeds a per-pixel base palette index (unchanged across frames).
+ *   • Flashers are distributed in zones; each flasher keeps (stateOn, stateStart, stateDur). First 255 ms of a state are used to compute
+ *     a fade ramp; zone-average brightness yields a globalPeakBri to create subtle “shimmer” across neighbors.
+ *
+ * Notes
+ *   • Memory: sizeof(Flasher) * numFlashers (dynamic per intensity).
+ *   • Time base: effect_start_time (ms), 16-bit local snapshot for state timers.
+ *   • Converted from WLED effect "mode_fairy".
+ *******************************************************************************************************************************************************************************************************************/
+//4 bytes
+typedef struct Flasher {
+  uint16_t stateStart;
+  uint8_t stateDur;
+  bool stateOn;
+} flasher;
+
+#define FLASHERS_PER_ZONE 6
+#define MAX_SHIMMER 92
+
+void mAnimatorLight::EffectAnim__Fairy(void) {
+
+  //set every pixel to a 'random' color from palette (using seed so it doesn't change between frames)
+  uint16_t PRNG16 = 5100 + getCurrSegmentId();
+  for (unsigned i = 0; i < SEGLEN; i++) {
+    PRNG16 = (uint16_t)(PRNG16 * 2053) + 1384; //next 'random' number
+    SEGMENT.setPixelColor(i, SEGMENT.color_from_palette_wled(PRNG16 >> 8, false, false, 0));
+  }
+
+  //amount of flasher pixels depending on intensity (0: none, 255: every LED)
+  if (SEGMENT.intensity == 0) return;
+  unsigned flasherDistance = ((255 - SEGMENT.intensity) / 28) +1; //1-10
+  unsigned numFlashers = (SEGLEN / flasherDistance) +1;
+
+  unsigned dataSize = sizeof(flasher) * numFlashers;
+  if (!SEGMENT.allocateData(dataSize)) return; //allocation failed
+  Flasher* flashers = reinterpret_cast<Flasher*>(SEGMENT.data);
+  unsigned now16 = effect_start_time & 0xFFFF;
+
+  //Up to 11 flashers in one brightness zone, afterwards a new zone for every 6 flashers
+  unsigned zones = numFlashers/FLASHERS_PER_ZONE;
+  if (!zones) zones = 1;
+  unsigned flashersInZone = numFlashers/zones;
+  uint8_t flasherBri[FLASHERS_PER_ZONE*2 -1];
+
+  for (unsigned z = 0; z < zones; z++) {
+    unsigned flasherBriSum = 0;
+    unsigned firstFlasher = z*flashersInZone;
+    if (z == zones-1) flashersInZone = numFlashers-(flashersInZone*(zones-1));
+
+    for (unsigned f = firstFlasher; f < firstFlasher + flashersInZone; f++) {
+      unsigned stateTime = uint16_t(now16 - flashers[f].stateStart);
+      //random on/off time reached, switch state
+      if (stateTime > flashers[f].stateDur * 10) {
+        flashers[f].stateOn = !flashers[f].stateOn;
+        if (flashers[f].stateOn) {
+          flashers[f].stateDur = 12 + hw_random8(12 + ((255 - SEGMENT.speed) >> 2)); //*10, 250ms to 1250ms
+        } else {
+          flashers[f].stateDur = 20 + hw_random8(6 + ((255 - SEGMENT.speed) >> 2)); //*10, 250ms to 1250ms
+        }
+        //flashers[f].stateDur = 51 + hw_random8(2 + ((255 - SEGMENT.speed) >> 1));
+        flashers[f].stateStart = now16;
+        if (stateTime < 255) {
+          flashers[f].stateStart -= 255 -stateTime; //start early to get correct bri
+          flashers[f].stateDur += 26 - stateTime/10;
+          stateTime = 255 - stateTime;
+        } else {
+          stateTime = 0;
+        }
+      }
+      if (stateTime > 255) stateTime = 255; //for flasher brightness calculation, fades in first 255 ms of state
+      //flasherBri[f - firstFlasher] = (flashers[f].stateOn) ? 255-SEGMENT.gamma8((510 - stateTime) >> 1) : SEGMENT.gamma8((510 - stateTime) >> 1);
+      flasherBri[f - firstFlasher] = (flashers[f].stateOn) ? stateTime : 255 - (stateTime >> 0);
+      flasherBriSum += flasherBri[f - firstFlasher];
+    }
+    //dim factor, to create "shimmer" as other pixels get less voltage if a lot of flashers are on
+    unsigned avgFlasherBri = flasherBriSum / flashersInZone;
+    unsigned globalPeakBri = 255 - ((avgFlasherBri * MAX_SHIMMER) >> 8); //183-255, suitable for 1/5th of LEDs flashers
+
+    for (unsigned f = firstFlasher; f < firstFlasher + flashersInZone; f++) {
+      uint8_t bri = (flasherBri[f - firstFlasher] * globalPeakBri) / 255;
+      PRNG16 = (uint16_t)(PRNG16 * 2053) + 1384; //next 'random' number
+      unsigned flasherPos = f*flasherDistance;
+      SEGMENT.setPixelColor(flasherPos, color_blend(SEGCOLOR(1), SEGMENT.color_from_palette_wled(PRNG16 >> 8, false, false, 0), bri));
+      for (unsigned i = flasherPos+1; i < flasherPos+flasherDistance && i < SEGLEN; i++) {
+        PRNG16 = (uint16_t)(PRNG16 * 2053) + 1384; //next 'random' number
+        SEGMENT.setPixelColor(i, SEGMENT.color_from_palette_wled(PRNG16 >> 8, false, false, 0, globalPeakBri));
+      }
+    }
+  }
+  
+}
+static const char PM_EFFECT_CONFIG__FAIRY[] PROGMEM =
+"Fairy@"                                      // Name
+"!,Flash density,,,,,,,Overlay,"          // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
+";"
+"Fx"                                          // Segment Colour Names (SEGCOLOR(1) = flasher blend tone)
+";"
+"!"                                           // palette picker (primary palette)
+";"
+"1"                                           // 1D strip icon
+";"
+"paln=Fairy,"                                 // defaults
+"sx=128,"                                     // medium flicker tempo
+"ix=160"                                      // moderate density
+;
+static const char PM_EFFECT_DESCRI__FAIRY[] PROGMEM =
+"Palette field with randomized flashers + subtle global shimmer.\n\r"
+"SX: Flicker tempo\n\r"
+"IX: Flasher density\n\r"
+"SEGCOL(1): Flasher blend tone";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Twinkle Fairy — per-pixel flasher model (all pixels have their own ON/OFF state), producing dense twinkling that rises/falls smoothly.
+ *
+ * Controls
+ *   • SX (Speed)   : sets rise/fall time and OFF cadence (faster = snappier twinkle).
+ *   • IX (Mood)    : biases maximum ON duration (lower = more “sparkly”, higher = longer glows).
+ *   • Palette      : per-pixel color tones. SEGCOLOR(1) blends in to warm/cool the output.
+ *
+ * Implementation
+ *   • Each pixel stores a Flasher (stateOn, stateStart, stateDur). A per-pixel 16-bit PRNG ensures adjacent pixels differ in hue.
+ *   • Brightness envelope uses gamma shaping over a configurable riseFallTime; state durations adapt to SX/IX in real-time.
+ *
+ * Notes
+ *   • Memory: 4 bytes per pixel (Flasher) — heavier than “Fairy” but enables dense, independent twinkles.
+ *   • Converted from WLED effect "mode_twinkle_fairy".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Twinkle_Fairy(void) {
+
+  unsigned dataSize = sizeof(flasher) * SEGLEN;
+  if (!SEGMENT.allocateData(dataSize)) return EFFECT_DEFAULT(); //allocation failed
+  Flasher* flashers = reinterpret_cast<Flasher*>(SEGMENT.data);
+  unsigned now16 = effect_start_time & 0xFFFF;
+  uint16_t PRNG16 = 5100 + getCurrSegmentId();
+
+  unsigned riseFallTime = 400 + (255-SEGMENT.speed)*3;
+  unsigned maxDur = riseFallTime/100 + ((255 - SEGMENT.intensity) >> 2) + 13 + ((255 - SEGMENT.intensity) >> 1);
+
+  for (unsigned f = 0; f < SEGLEN; f++) {
+    uint16_t stateTime = now16 - flashers[f].stateStart;
+    //random on/off time reached, switch state
+    if (stateTime > flashers[f].stateDur * 100) {
+      flashers[f].stateOn = !flashers[f].stateOn;
+      bool init = !flashers[f].stateDur;
+      if (flashers[f].stateOn) {
+        flashers[f].stateDur = riseFallTime/100 + ((255 - SEGMENT.intensity) >> 2) + hw_random8(12 + ((255 - SEGMENT.intensity) >> 1)) +1;
+      } else {
+        flashers[f].stateDur = riseFallTime/100 + hw_random8(3 + ((255 - SEGMENT.speed) >> 6)) +1;
+      }
+      flashers[f].stateStart = now16;
+      stateTime = 0;
+      if (init) {
+        flashers[f].stateStart -= riseFallTime; //start lit
+        flashers[f].stateDur = riseFallTime/100 + hw_random8(12 + ((255 - SEGMENT.intensity) >> 1)) +5; //fire up a little quicker
+        stateTime = riseFallTime;
+      }
+    }
+    if (flashers[f].stateOn && flashers[f].stateDur > maxDur) flashers[f].stateDur = maxDur; //react more quickly on intensity change
+    if (stateTime > riseFallTime) stateTime = riseFallTime; //for flasher brightness calculation, fades in first 255 ms of state
+    unsigned fadeprog = 255 - ((stateTime * 255) / riseFallTime);
+    uint8_t flasherBri = (flashers[f].stateOn) ? 255-gamma8(fadeprog) : gamma8(fadeprog);
+    unsigned lastR = PRNG16;
+    unsigned diff = 0;
+    while (diff < 0x4000) { //make sure colors of two adjacent LEDs differ enough
+      PRNG16 = (uint16_t)(PRNG16 * 2053) + 1384; //next 'random' number
+      diff = (PRNG16 > lastR) ? PRNG16 - lastR : lastR - PRNG16;
+    }
+    SEGMENT.setPixelColor(f, color_blend(SEGCOLOR(1), SEGMENT.color_from_palette_wled(PRNG16 >> 8, false, false, 0), flasherBri));
+  }
+  
+}
+static const char PM_EFFECT_CONFIG__TWINKLE_FAIRY[] PROGMEM =
+"Twinkle Fairy@"                              // Name
+"!,Intensity,,,,,,,,,"                    // 10 fields
+";"
+"Fx"                                          // SEGCOLOR(1) as blend tone
+";"
+"!"                                           // palette picker
+";"
+"1"                                           // 1D
+";"
+"paln=Fairy,"                                 // defaults
+"sx=128,"
+"ix=128"
+;
+static const char PM_EFFECT_DESCRI__TWINKLE_FAIRY[] PROGMEM =
+"Dense per-pixel twinkle with smooth rise/fall.\n\r"
+"SX: Twinkle tempo\n\r"
+"IX: Max ON bias (mood)\n\r"
+"SEGCOL(1): Blend tone";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Tri-Color Wipe — wipes three colors (C0→C1→C2) across the strip in sequence, over a palette-tinted background.
+ *
+ * Controls
+ *   • Colors       : SEGCOLOR(0), SEGCOLOR(1), SEGCOLOR(2) are the three wipe colors.
+ *   • SX (Speed)   : wipe rate (via frame time base). IX not used.
+ *   • Palette      : used to prefill the background; wipes draw solid SEGCOLORs over it.
+ *
+ * Implementation
+ *   • Computes a 0..(3*SEGLEN) position and selects which phase (0,1,2) to wipe; draws up to the offset each frame.
+ *
+ * Notes
+ *   • Converted from WLED effect "mode_tricolor_wipe".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__TriColour_Wipe()
+{
+  uint32_t cycleTime = 1000 + (255 - SEGMENT.speed)*200;
+  uint32_t perc = effect_start_time % cycleTime;
+  unsigned prog = (perc * 65535) / cycleTime;
+  unsigned ledIndex = (prog * SEGLEN * 3) >> 16;
+  unsigned ledOffset = ledIndex;
+
+  for (unsigned i = 0; i < SEGLEN; i++)
+  {
+    SEGMENT.setPixelColor(i, SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 2));
+  }
+
+  if(ledIndex < SEGLEN) { //wipe from 0 to 1
+    for (unsigned i = 0; i < SEGLEN; i++)
+    {
+      SEGMENT.setPixelColor(i, (i > ledOffset)? SEGCOLOR(0) : SEGCOLOR(1));
+    }
+  } else if (ledIndex < SEGLEN*2) { //wipe from 1 to 2
+    ledOffset = ledIndex - SEGLEN;
+    for (unsigned i = ledOffset +1; i < SEGLEN; i++)
+    {
+      SEGMENT.setPixelColor(i, SEGCOLOR(1));
+    }
+  } else //wipe from 2 to 0
+  {
+    ledOffset = ledIndex - SEGLEN*2;
+    for (unsigned i = 0; i <= ledOffset; i++)
+    {
+      SEGMENT.setPixelColor(i, SEGCOLOR(0));
+    }
+  }
+
+    
+}
+static const char PM_EFFECT_CONFIG__TRICOLOR_WIPE[] PROGMEM =
+"Tri Wipe@"                                   // Name
+"!,,,,,,,,,,"                             // 10 fields
+";"
+"1,2,3"                                       // Segment Colour Names (C0,C1,C2)
+";"
+"!"                                           // palette picker (background tint)
+";"
+"1"                                           // 1D
+";"
+"paln=Party,"                                 // defaults
+"sx=128"
+;
+static const char PM_EFFECT_DESCRI__TRICOLOR_WIPE[] PROGMEM =
+"Three-color wipe over a palette background.\n\r"
+"SX: Wipe speed\n\r"
+"Colors: C0,C1,C2";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Tri-Palette Wipe
+ *
+ * Wipes three colours across the segment in sequence, repeating continuously.
+ * Each complete wipe replaces the preceding colour across the segment.
+ *
+ * COLOUR SOURCES
+ *   - Slot 1 : Primary palette.
+ *   - Slot 2 : SEGCOLOR(0), or Palette2 when O2 is enabled.
+ *   - Slot 3 : SEGCOLOR(1), used as the third/background colour.
+ *
+ * O1 controls palette iteration:
+ *   - Disabled : Always use the first colour from each palette.
+ *   - Enabled  : Advance palette colour indices after each three-wipe cycle.
+ *
+ * O2 controls the secondary palette:
+ *   - Disabled : Slot 2 uses SEGCOLOR(0).
+ *   - Enabled  : Slot 2 uses Palette2.
+ *
+ * Discrete palettes iterate through their actual colour entries.
+ * CRGB16 palettes iterate through 16 evenly spaced palette positions.
+ * Primary and secondary palette indices wrap independently.
+ *
+ * SX controls the proportion of each effect period occupied by the wipe:
+ *   - 0   : Wipe occupies the complete period.
+ *   - 255 : Immediate replacement.
+ *   - 1..254 : Wipe followed by a static hold.
+ *
+ * EP defines the complete duration of one wipe. Three wipes form one
+ * complete colour cycle. PALIX remains independent for live palettes.
+ *
+ * STATE
+ *   - aux3 : Effect cycle start timestamp.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__TriPalette_Wipe()
+{
+  const uint16_t seglen = SEGLEN;
+  if (seglen == 0 || SEGMENT.palette_loaded == nullptr) return;
+
+  const bool cycle_palette_colours = SEGMENT.check1;
+  const bool use_palette2 = SEGMENT.check2;
+  if (use_palette2 && !SEGMENT.EnsurePalette2Loaded(SEGMENT.palette2_id)) return;
+
+  const uint32_t now_ms = effect_start_time;
+  const uint32_t period_ms = max<uint32_t>(1UL, SEGMENT.get_effect_period());
+  if (SEGMENT.call == 0) SEGMENT.aux3 = now_ms;
+
+  // Calculate the current wipe phase and the palette cycle index.
+  const uint32_t elapsed_ms = now_ms - SEGMENT.aux3;
+  const uint32_t wipe_number = elapsed_ms / period_ms;
+  const uint8_t wipe_phase = static_cast<uint8_t>(wipe_number % 3U);
+  const uint32_t palette_cycle = cycle_palette_colours ? wipe_number / 3U : 0U;
+  const uint32_t within_ms = elapsed_ms % period_ms;
+
+  // SX determines the moving-wipe duration and the remaining static hold.
+  const uint32_t wipe_duration_ms = (period_ms * static_cast<uint32_t>(255U - SEGMENT.speed)) / 255U;
+  const uint16_t wipe_pixels = wipe_duration_ms == 0 ? seglen : static_cast<uint16_t>((static_cast<uint64_t>(min<uint32_t>(within_ms, wipe_duration_ms)) * seglen) / wipe_duration_ms);
+
+  // Select a palette colour by index, using 16 samples for CRGB16 palettes.
+  const auto sample_primary = [&](uint32_t cycle) -> uint32_t
+  {
+    const bool crgb16 = SEGMENT.palette_loaded->runtime_type == mPaletteLoaded::PALETTE_RUNTIME__CRGB16;
+    const uint16_t count = crgb16 ? 16U : max<uint16_t>(1U, SEGMENT.palette_loaded->colours_in_palette);
+    const uint16_t index = static_cast<uint16_t>(cycle % count);
+    if (crgb16) return SEGMENT.GetPaletteColour(static_cast<uint16_t>((static_cast<uint32_t>(index) * 255U) / (count - 1U)), PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_SMOOTH);
+    return SEGMENT.GetPaletteColour(index, PALETTE_INDEX__IS_EXACT_COLOUR, PALETTE_MODE__FORCE_DISCRETE, PALETTE_WRAP_HARDEDGE);
+  };
+
+  const auto sample_secondary = [&](uint32_t cycle) -> uint32_t
+  {
+    if (!use_palette2) return SEGCOLOR(0);
+    const bool crgb16 = SEGMENT.palette2_loaded->runtime_type == mPaletteLoaded::PALETTE_RUNTIME__CRGB16;
+    const uint16_t count = crgb16 ? 16U : max<uint16_t>(1U, SEGMENT.palette2_loaded->colours_in_palette);
+    const uint16_t index = static_cast<uint16_t>(cycle % count);
+    if (crgb16) return SEGMENT.GetPalette2Colour(static_cast<uint16_t>((static_cast<uint32_t>(index) * 255U) / (count - 1U)), PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_SMOOTH);
+    return SEGMENT.GetPalette2Colour(index, PALETTE_INDEX__IS_EXACT_COLOUR, PALETTE_MODE__FORCE_DISCRETE, PALETTE_WRAP_HARDEDGE);
+  };
+
+  // Resolve the previous and incoming colours for this wipe.
+  uint32_t previous_colour;
+  uint32_t incoming_colour;
+
+  switch (wipe_phase)
+  {
+    case 0:
+      previous_colour = SEGCOLOR(1);
+      incoming_colour = sample_primary(palette_cycle);
+      break;
+
+    case 1:
+      previous_colour = sample_primary(palette_cycle);
+      incoming_colour = sample_secondary(palette_cycle);
+      break;
+
+    default:
+      previous_colour = sample_secondary(palette_cycle);
+      incoming_colour = SEGCOLOR(1);
+      break;
+  }
+
+  // Paint the incoming colour progressively from the start of the segment.
+  for (uint16_t pixel = 0; pixel < seglen; ++pixel) SEGMENT.setPixelColor(pixel, pixel < wipe_pixels ? incoming_colour : previous_colour);
+}
+
+static const char PM_EFFECT_CONFIG__TRIPALETTE_WIPE[] PROGMEM =
+"Tri-Palette Wipe@"                             // Name
+"Wipe Speed,!,,,,Cycle Colours,Use Palette2,,!," // 10 fields after '@': 1sx,2ix,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
+";"
+"Slot 2,Background"                             // Segment Colour Names
+";"
+"!"                                             // Primary palette picker
+";"
+"1p"                                            // 1D icon, dual palette
+";"
+"paln=IceCream Floats,"
+"pal2=Cold White,"
+"sx=0,"
+"o1=1,"
+"o2=0,"
+"ep=3000"
+;
+
+static const char PM_EFFECT_DESCRI__TRIPALETTE_WIPE[] PROGMEM =
+"Three sequential wipes using palette and segment colours.\n\r"
+"Slot 1: Primary palette\n\r"
+"Slot 2: SEGCOLOR(0), or Palette2 when enabled\n\r"
+"Slot 3: SEGCOLOR(1), background colour\n\r"
+"O1: Cycle palette colours after each three-wipe sequence\n\r"
+"O2: Enable Palette2 for slot 2\n\r"
+"SX: Proportion of EP spent wiping\n\r"
+"EP: Complete duration of each wipe";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Multi Comet — up to 8 short comet heads spawn and run the strip with fading trails; optional alternating accent color.
+ *
+ * Controls
+ *   • SX (Speed)   : update cadence for comet advancement.
+ *   • IX (Trail)   : trail persistence (higher = longer/brighter trails).
+ *   • Palette      : comet head color(s) from palette; SEGCOLOR(2) can override every other comet for contrast.
+ *
+ * Implementation
+ *   • Keeps an array of comet indices. Each frame, fade background (based on IX), advance active comets, randomly spawn new ones at index 0.
+ *   • Colors: if C2 set, alternate between palette and C2; otherwise all palette.
+ *
+ * Notes
+ *   • Up to MAX_COMETS (8) active. Lightweight: only 16 bytes of indices plus fade pass.
+ *   • Converted from WLED effect "mode_multi_comet".
+ *******************************************************************************************************************************************************************************************************************/
+#define MAX_COMETS 8
+void mAnimatorLight::EffectAnim__Multi_Comet()
+{
+  uint32_t cycleTime = 10 + (uint32_t)(255 - SEGMENT.speed);
+  uint32_t it = effect_start_time / cycleTime;
+  if (SEGMENT.step == it) 
+  if (!SEGMENT.allocateData(sizeof(uint16_t) * MAX_COMETS)) return EFFECT_DEFAULT(); //allocation failed
+
+  SEGMENT.fade_out(SEGMENT.intensity/2 + 128);
+
+  uint16_t* comets = reinterpret_cast<uint16_t*>(SEGMENT.data);
+
+  for (unsigned i=0; i < MAX_COMETS; i++) {
+    if(comets[i] < SEGLEN) {
+      unsigned index = comets[i];
+      if (SEGCOLOR(2) != 0)
+      {
+        SEGMENT.setPixelColor(index, i % 2 ? SEGMENT.color_from_palette_wled(index, true, PALETTE_SOLID_WRAP, 0) : SEGCOLOR(2));
+      } else
+      {
+        SEGMENT.setPixelColor(index, SEGMENT.color_from_palette_wled(index, true, PALETTE_SOLID_WRAP, 0));
+      }
+      comets[i]++;
+    } else {
+      if(!hw_random16(SEGLEN)) {
+        comets[i] = 0;
+      }
+    }
+  }
+
+  SEGMENT.step = it;
+    
+}
+static const char PM_EFFECT_CONFIG__MULTI_COMET[] PROGMEM =
+"Multi Comet@"                                // Name
+"!,Trail,,,,,,,,,"                        // 10 fields
+";"
+"Alt"                                         // Segment Colour Names (SEGCOLOR(2) = alternate comet color)
+";"
+"!"                                           // palette picker
+";"
+"1"                                           // 1D
+";"
+"paln=Party,"                                 // defaults
+"sx=96,"                                      // moderate pace
+"ix=160"                                      // medium-long trail
+;
+static const char PM_EFFECT_DESCRI__MULTI_COMET[] PROGMEM =
+"Multiple short comets with fading trails; C2 alternates as an accent.\n\r"
+"SX: Comet speed\n\r"
+"IX: Trail persistence\n\r"
+"C2: Alternate comet color (optional)";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Juggle — eight colored dots weaving in and out of sync.
+ * Behavior
+ *   • Eight points oscillate along the segment at varying beatsin88 frequencies.
+ *   • Each dot blends its palette color (or raw HSV hue if no palette).
+ *   • Fading trail is applied to create motion persistence.
+ * Controls
+ *   • SX (Speed) : oscillation frequency scaling.
+ *   • IX (Trail) : fade strength (higher = shorter trail).
+ *   • Palette    : colors for the dots (if defined).
+ * @note : Converted from WLED Effects "mode_juggle".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Juggle()
+{
+  if (SEGLEN == 1) return EFFECT_DEFAULT();
+
+  SEGMENT.fadeToBlackBy(192 - (3 * SEGMENT.intensity / 4));
+  CRGB fastled_col;
+  byte dothue = 0;
+
+  for (int i = 0; i < 8; i++) {
+    int index = beatsin88_t((16 + SEGMENT.speed) * (i + 7), 0, SEGLEN - 1);
+    fastled_col = CRGB(SEGMENT.getPixelColor(index));
+    fastled_col |= (SEGMENT.check1 == 0)
+      ? CHSV(dothue, 220, 255)
+      : CRGB(ColorFromPalette_wled(SEGPALETTE, dothue, 255));
+    SEGMENT.setPixelColor(index, fastled_col);
+    dothue += 32;
+  }
+  
+}
+static const char PM_EFFECT_CONFIG__JUGGLE[] PROGMEM =
+"Juggle@"                     // Name
+"!,Trail,,,,PaletteOrRandom,,,,,"        // 10 fields (SX, IX)
+";"
+""                            // no segment colors
+";"
+"!"                           // palette enabled
+";"
+"1"                           // 1D strip
+";"
+"sx=64,"                      // default speed
+"ix=128"                      // default trail
+;
+static const char PM_EFFECT_DESCRI__JUGGLE[] PROGMEM =
+"Eight colored dots weave in and out of sync.\n\r"
+"SX: Speed of oscillation\n\r"
+"IX: Trail fade length\n\r"
+"Palette used for colors (HSV fallback if none)";
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Palette-driven color waves that “flow” along the strip. Evenly spaced hues advance over time while per-pixel brightness is sine-modulated.
+ *                The result is smooth, layered color motion that blends 50/50 over existing pixels (additive look without hard overwrites).
+ *
+ * Controls
+ *   • SX (Speed/Tempo) : base tempo of the wave evolution (higher = faster).
+ *   • IX (Hue Spacing) : spacing between successive pixel hues (higher = wider color bands).
+ *   • Palette          : source of hues for the waves (primary palette).
+ *
+ * Behavior
+ *   • Uses a time-evolving hue accumulator (hue16) and a brightness oscillator (sin16) per pixel.
+ *   • Per-frame “pseudotime” drives both hue drift and brightness modulation; intensity scales hue increment.
+ *   • Each pixel blends the palette color at hue8 with its current buffer color at 128/255 (50%).
+ *
+ * Implementation
+ *   • sPseudotime (SEGMENT.step) and sHue16 (SEGMENT.aux0) persist across frames to keep motion continuous.
+ *   • beatsin88_t() shapes brightness depth, brightness phase increment, and the time multiplier for organic variation.
+ *   • Palette lookup uses PALETTE_SOLID_WRAP and a per-pixel brightness ‘bri8’ derived from squared sine for smoother peaks.
+ *
+ * Notes & Limits
+ *   • 1D effect (works on strips); for 2D segments it renders along the mapped 1D index order.
+ *   • Does not allocate extra RAM; cost is O(SEGLEN) math + 1 palette read per pixel.
+ *
+ * @note        : Converted from WLED effect "mode_colorwaves".
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__ColourWaves()
+{
+  unsigned duration = 10 + SEGMENT.speed;
+  unsigned sPseudotime = SEGMENT.step;
+  unsigned sHue16 = SEGMENT.aux0;
+
+  unsigned brightdepth = beatsin88_t(341, 96, 224);
+  unsigned brightnessthetainc16 = beatsin88_t( 203, (25 * 256), (40 * 256));
+  unsigned msmultiplier = beatsin88_t(147, 23, 60);
+
+  unsigned hue16 = sHue16;//gHue * 256;
+  unsigned hueinc16 = beatsin88_t(113, 60, 300)*SEGMENT.intensity*10/255;  // Use the Intensity Slider for the hues
+
+  sPseudotime += duration * msmultiplier;
+  sHue16 += duration * beatsin88_t(400, 5, 9);
+  unsigned brightnesstheta16 = sPseudotime;
+
+  for (unsigned i = 0 ; i < SEGLEN; i++) {
+    hue16 += hueinc16;
+    uint8_t hue8 = hue16 >> 8;
+    unsigned h16_128 = hue16 >> 7;
+    if ( h16_128 & 0x100) {
+      hue8 = 255 - (h16_128 >> 1);
+    } else {
+      hue8 = h16_128 >> 1;
+    }
+
+    brightnesstheta16  += brightnessthetainc16;
+    unsigned b16 = sin16_t(brightnesstheta16) + 32768;
+
+    unsigned bri16 = (uint32_t)((uint32_t)b16 * (uint32_t)b16) / 65536;
+    uint8_t bri8 = (uint32_t)(((uint32_t)bri16) * brightdepth) / 65536;
+    bri8 += (255 - brightdepth);
+
+    SEGMENT.blendPixelColor(i, SEGMENT.color_from_palette_wled(hue8, false, PALETTE_SOLID_WRAP, 0, bri8), 128); // 50/50 mix
+  }
+  SEGMENT.step = sPseudotime;
+  SEGMENT.aux0 = sHue16;
+
+  
+}
+static const char PM_EFFECT_CONFIG__COLORWAVES[] PROGMEM =
+"Colour Waves@"                               // Name
+"!,Intensity,,,,,,,!,"                    // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
+";"                                           // ----------------------------------------- Sliders/SegCols
+""                                            // Segment Colour Names (none)
+";"                                           // ----------------------------------------- SegCols/PalPicker
+"!"                                           // palette picker (primary palette)
+";"                                           // ----------------------------------------- PalPicker/is1D2D
+"1"                                           // icon flags: 1D/strip
+";"                                           // ----------------------------------------- is1D2D/Defaults
+"paln=Party 16,"                             // default palette name
+"sx=140,"                                     // default speed (tempo)
+"ix=160"                                     // default intensity (hue spacing)
+;                                             // end
+static const char PM_EFFECT_DESCRI__COLORWAVES[] PROGMEM =
+"Palette-driven color waves with sine-modulated brightness; blends 50/50 over current pixels.\n\r"
+"SX: Tempo (higher = faster flow)\n\r"
+"IX: Hue spacing per LED (higher = wider bands)\n\r"
+"Uses the active palette.";
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Single-pixel twinkles that fade up, then fade down. New twinkles spawn randomly on dark pixels; active ones brighten until any RGB channel clips, then decay.
+ *
+ * Controls
+ *   • SX (Fade Speed) : rate of both fade-up and fade-down (higher = faster changes).
+ *   • IX (Spawn Rate) : probability of spawning new twinkles per frame (higher = more twinkles).
+ *   • Palette         : twinkle color source (primary palette); per-spawn index is random, no blending.
+ *
+ * Behavior
+ *   • Each LED carries a 1-bit state (“fade up” vs “fade down”) stored in a packed bitfield (SEGMENT.data, 1 bit/LED).
+ *   • On “fade up”, the pixel is incrementally brightened; if any channel reaches 255, the state flips to “fade down”.
+ *   • On “fade down”, the pixel fades toward black; once near black it may be chosen for a new twinkle.
+ *   • Spawn attempts are limited each frame (≤1 per ~50 LEDs) and only occur on pixels currently black to avoid stomping.
+ *
+ * Implementation
+ *   • Allocates (SEGLEN+7)/8 bytes for the per-LED bitfield; returns fallback if allocation fails.
+ *   • Fade amounts use fract8 and scale with global brightness for consistent look at low brightness.
+ *   • Color selection uses ColorFromPalette_wled(SEGPALETTE, hw_random8(), 64, NOBLEND) at spawn time and then intensity is managed by fade math.
+ *
+ * Notes & Limits
+ *   • 1D effect; works on linearized order for 2D segments.
+ *   • The bitfield avoids per-pixel structs and keeps RAM bounded; computational cost is O(SEGLEN) per frame.
+ *
+ * @note        : Converted from WLED effect "mode_twinkle_colour".
+ ********************************************************************************************************************************************************************************************************************/
+// void mAnimatorLight::EffectAnim__Twinkle_Colour()
+// {
+//   unsigned dataSize = (SEGLEN+7) >> 3; //1 bit per LED
+//   if (!SEGMENT.allocateData(dataSize)) return EFFECT_DEFAULT(); //allocation failed
+
+//   CRGBW col, prev;
+//   fract8 fadeUpAmount = getBrightness()>28 ? 8 + (SEGMENT.speed>>2) : 68-getBrightness();
+//   fract8 fadeDownAmount = getBrightness()>28 ? 8 + (SEGMENT.speed>>3) : 68-getBrightness();
+//   for (unsigned i = 0; i < SEGLEN; i++) {
+//     CRGBW cur = SEGMENT.getPixelColor(i);
+//     prev = cur;
+//     unsigned index = i >> 3;
+//     unsigned  bitNum = i & 0x07;
+//     bool fadeUp = bitRead(SEGMENT.data[index], bitNum);
+
+//     if (fadeUp) {
+//       CRGBW incrementalColor = SEGMENT.color_fade(cur, fadeUpAmount, true);
+//       col = SEGMENT.color_add(cur, incrementalColor);
+
+//       if (col.r == 255 || col.g == 255 || col.b == 255) {
+//         bitWrite(SEGMENT.data[index], bitNum, false);
+//       }
+
+//       if (cur == prev) {  //fix "stuck" pixels
+//         SEGMENT.color_add(col, col);
+//         SEGMENT.setPixelColor(i, col);
+//       }
+//       else SEGMENT.setPixelColor(i, col);
+//     }
+//     else {
+//       col = SEGMENT.color_fade(cur, 255 - fadeDownAmount);
+//       SEGMENT.setPixelColor(i, col);
+//     }
+//   }
+
+//   for (unsigned j = 0; j <= SEGLEN / 50; j++) {
+//     if (hw_random8() <= SEGMENT.intensity) {
+//       for (unsigned times = 0; times < 5; times++) { //attempt to spawn a new pixel 5 times
+//         int i = hw_random16(SEGLEN);
+//         if (SEGMENT.getPixelColor(i) == 0) {
+//           unsigned index = i >> 3;
+//           unsigned  bitNum = i & 0x07;
+//           bitWrite(SEGMENT.data[index], bitNum, true);
+//           SEGMENT.setPixelColor(i, ColorFromPalette_wled(SEGPALETTE, hw_random8(), 64, NOBLEND));         
+//           break; //only spawn 1 new pixel per frame per 50 LEDs
+//         }
+//       }
+//     }
+//   }
+//   
+  
+// }
+// Modified 17Dec25: Added first-run behaviour to avoid draining previous effect's brightness (ie initial draw fading to black)
+void mAnimatorLight::EffectAnim__Twinkle_Colour()
+{
+  unsigned dataSize = (SEGLEN+7) >> 3; //1 bit per LED
+  if (!SEGMENT.allocateData(dataSize)) return EFFECT_DEFAULT(); //allocation failed
+
+  CRGBW col, prev;
+
+  uint8_t fadeUpAmount   = getBrightness()>28 ? 8 + (SEGMENT.speed>>2) : 68-getBrightness();
+  uint8_t fadeDownAmount = getBrightness()>28 ? 8 + (SEGMENT.speed>>3) : 68-getBrightness();
+
+  for (unsigned i = 0; i < SEGLEN; i++) {
+    CRGBW cur = SEGMENT.getPixelColor(i);
+    prev = cur;
+
+    unsigned index = i >> 3;
+    unsigned bitNum = i & 0x07;
+    bool fadeUp = bitRead(SEGMENT.data[index], bitNum);
+
+    if (fadeUp) {
+      CRGBW incrementalColor = SEGMENT.color_fade(cur, fadeUpAmount, true);
+      col = SEGMENT.color_add(cur, incrementalColor);
+
+      if (col.r == 255 || col.g == 255 || col.b == 255) {
+        bitWrite(SEGMENT.data[index], bitNum, false);
+      }
+
+      if (cur == prev) {  //fix "stuck" pixels (kept as-is per your original)
+        SEGMENT.color_add(col, col);
+        SEGMENT.setPixelColor(i, col);
+      }
+      else SEGMENT.setPixelColor(i, col);
+    }
+    else {
+      col = SEGMENT.color_fade(cur, 255 - fadeDownAmount);
+      SEGMENT.setPixelColor(i, col);
+    }
+  }
+
+  // -------------------- SPAWN LOGIC --------------------
+  // When check1 is enabled, for the first ~1s after effect init, relax the spawn condition.
+  // This avoids waiting for the whole previous frame to reach exactly 0 before twinkles begin.
+  const uint32_t now_ms = millis();
+  const bool preloadWindowActive =
+      (SEGMENT.check1) &&
+      (SEGMENT.effect_init_runtime != 0) &&
+      ((now_ms - SEGMENT.effect_init_runtime) < 1000UL);
+
+  // Near-black threshold during preload window:
+  // - tied to intensity (higher intensity => allow spawning onto brighter/dimmer remnants)
+  // - clamp to sane range
+  uint8_t nearBlackTh = 0;
+  if (preloadWindowActive) {
+    // 8..48 typical range
+    nearBlackTh = 8 + (SEGMENT.intensity >> 3);   // intensity/8
+    if (nearBlackTh > 48) nearBlackTh = 48;
+  }
+
+  for (unsigned j = 0; j <= SEGLEN / 50; j++) {
+    if (hw_random8() <= SEGMENT.intensity) {
+      for (unsigned times = 0; times < 5; times++) { //attempt to spawn a new pixel 5 times
+        int i = hw_random16(SEGLEN);
+
+        if (!preloadWindowActive) {
+          // Original behaviour: only spawn on fully black
+          if (SEGMENT.getPixelColor(i) == 0) {
+            unsigned index = i >> 3;
+            unsigned bitNum = i & 0x07;
+            bitWrite(SEGMENT.data[index], bitNum, true);
+            SEGMENT.setPixelColor(i, ColorFromPalette_wled(SEGPALETTE, hw_random8(), 64, NOBLEND));
+            break;
+          }
+        } else {
+          // Preload behaviour: allow spawn on "near black" pixels (breaks the 1+ sec dead zone)
+          CRGBW c = SEGMENT.getPixelColor(i);
+          uint8_t m = max(c.r, max(c.g, c.b)); // ignore W channel for gating (matches your clip logic)
+
+          if (m <= nearBlackTh) {
+            unsigned index = i >> 3;
+            unsigned bitNum = i & 0x07;
+            bitWrite(SEGMENT.data[index], bitNum, true);
+            SEGMENT.setPixelColor(i, ColorFromPalette_wled(SEGPALETTE, hw_random8(), 64, NOBLEND));
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  
+}
+static const char PM_EFFECT_CONFIG__TWINKLE_COLOUR[] PROGMEM =
+"Twinkle Colours@"                             // Name
+"Fade speed,Spawn rate,,,,PreSpawn,,,,"
+";"
+""                                             // no segment colour labels
+";"
+"!"                                            // palette picker (primary)
+";"
+"1"                                            // 1D icon
+";"
+"paln=Fairy,"
+"sx=128,"
+"ix=160,"
+"m12=0"
+;
+static const char PM_EFFECT_DESCRI__TWINKLE_COLOUR[] PROGMEM =
+"Single-pixel twinkles that fade up then down using the active palette.\n\r"
+"SX: Fade speed\n\r"
+"IX: Spawn rate";
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Meteor effect — a bright head travels along the strip with a fading trail. Trail intensity decays randomly for a natural look.
+ * Controls
+ *   • SX (Speed) : meteor speed
+ *   • IX (Trail) : trail decay strength
+ *   • CB1        : use gradient palette addressing (on/off)
+ *   • CB2        : smooth mode (on/off)
+ *   • Palette    : used for coloring
+ * Implementation
+ *   • Per-pixel trail buffer (byte) decays each frame (randomized), head re-energizes to max.
+ *   • “Smooth” mode uses continuous index/luma; otherwise discrete decay.
+ * @note        : Converted from WLED effect "mode_meteor".
+ ********************************************************************************************************************************************************************************************************************/
+// void mAnimatorLight::EffectAnim__Meteor()
+// {
+  
+//   if (SEGLEN == 1) return EFFECT_DEFAULT();
+//   if (!SEGMENT.allocateData(SEGLEN)) return EFFECT_DEFAULT(); //allocation failed
+//   const bool meteorSmooth = SEGMENT.check3;
+//   byte* trail = SEGMENT.data;
+
+//   bool hardedge_without_wrap = SEGMENT.check2;
+
+//   const unsigned meteorSize = 1 + SEGLEN / 20; // ~5%
+//   uint16_t meteorstart;
+//   if (meteorSmooth) {
+//     meteorstart = map((SEGMENT.step >> 6 & 0xFF), 0, 255, 0, SEGLEN - 1);
+//   } else {
+//     unsigned counter = effect_start_time * ((SEGMENT.speed >> 2) + 8);
+//     meteorstart = (counter * SEGLEN) >> 16;
+//   }
+
+//   const int max = SEGMENT.palette_id==5 || !SEGMENT.check1 ? 240 : 255;
+
+//   // fade / decay
+//   for (unsigned i = 0; i < SEGLEN; i++) {
+//     uint32_t col;
+//     if (hw_random8() <= 255 - SEGMENT.intensity) {
+//       if (meteorSmooth) {
+//         int change = trail[i] + 4 - hw_random8(24);     // -20..+4
+//         trail[i] = constrain(change, 0, max);
+//         col = SEGMENT.check1
+//           ? SEGMENT.color_from_palette_wled(i, true, false, 0,  trail[i])
+//           : SEGMENT.color_from_palette_wled(trail[i], false, true, 255);
+//       } else {
+//         trail[i] = scale8(trail[i], 128 + hw_random8(127));
+//         int index = trail[i];
+//         int idx = 255;
+//         int bri = (SEGMENT.palette_id==35 || SEGMENT.palette_id==36) ? 255 : trail[i];
+//         if (!SEGMENT.check1) { idx = 0; index = map(i,0,SEGLEN,0,max); bri = trail[i]; }
+//         col = SEGMENT.color_from_palette_wled(index, false, false, idx, bri);
+//       }
+//       SEGMENT.setPixelColor(i, col);
+//     }
+//   }
+
+//   // head
+//   for (unsigned j = 0; j < meteorSize; j++) {
+//     unsigned index = (meteorstart + j) % SEGLEN;
+//     if (meteorSmooth) {
+//       trail[index] = max;
+//       uint32_t col = SEGMENT.check1
+//         ? SEGMENT.color_from_palette_wled(index, true, false, 0, trail[index])
+//         : SEGMENT.color_from_palette_wled(trail[index], false, true, 255);
+//       SEGMENT.setPixelColor(index, col);
+//     } else {
+//       int idx = 255;
+//       int i = trail[index] = max;
+//       if (!SEGMENT.check1) { i = map(index,0,SEGLEN,0,max); idx = 0; }
+//       uint32_t col = SEGMENT.color_from_palette_wled(i, false, false, idx, 255);
+//       SEGMENT.setPixelColor(index, col);
+//     }
+//   }
+
+//   SEGMENT.step += SEGMENT.speed + 1;
+//   
+// }
+void mAnimatorLight::EffectAnim__Meteor()
+{
+  if (SEGLEN == 1) return EFFECT_DEFAULT();
+  if (!SEGMENT.allocateData(SEGLEN)) return EFFECT_DEFAULT(); // allocation failed
+
+  const bool meteorSmooth = SEGMENT.check3;   // CB3: Smooth
+  byte* trail = SEGMENT.data;
+
+  // CB2: Hard Edge
+  //   ON  -> gradient ends at seglen, no wrap (hard edge).
+  //   OFF -> gradient wraps smoothly (cyclic palette).
+  const bool wrap = SEGMENT.check2;
+
+  const unsigned meteorSize = 1 + SEGLEN / 20; // ~5%
+  uint16_t meteorstart;
+  if (meteorSmooth) {
+    meteorstart = map((SEGMENT.step >> 6 & 0xFF), 0, 255, 0, SEGLEN - 1);
+  } else {
+    unsigned counter = effect_start_time * ((SEGMENT.speed >> 2) + 8);
+    meteorstart = (counter * SEGLEN) >> 16;
+  }
+
+  const int max = (SEGMENT.palette_id == 5 || !SEGMENT.check1) ? 240 : 255;
+
+  // fade / decay
+  for (unsigned i = 0; i < SEGLEN; i++) {
+    uint32_t col;
+    if (hw_random8() <= 255 - SEGMENT.intensity) {
+      if (meteorSmooth) {
+        int change = trail[i] + 4 - hw_random8(24); // -20..+4
+        trail[i] = constrain(change, 0, max);
+
+        if (SEGMENT.check1) {
+          // Gradient mode: position → palette index, trail → brightness
+          col = SEGMENT.color_from_palette_wled(i, true, wrap, 0, trail[i]);
+        } else {
+          // Trail-driven colour mode (legacy WLED behaviour)
+          col = SEGMENT.color_from_palette_wled(trail[i], false, wrap, 255);
+        }
+
+      } else {
+        trail[i] = scale8(trail[i], 128 + hw_random8(127));
+        int index = trail[i];
+        int idx   = 255;
+        int bri   = (SEGMENT.palette_id == 35 || SEGMENT.palette_id == 36) ? 255 : trail[i];
+
+        if (!SEGMENT.check1) {
+          // Position-based gradient in discrete mode
+          idx   = 0;
+          index = map(i, 0, SEGLEN, 0, max);
+          bri   = trail[i];
+        }
+
+        col = SEGMENT.color_from_palette_wled(index, false, wrap, idx, bri);
+      }
+
+      SEGMENT.setPixelColor(i, col);
+    }
+  }
+
+  // head
+  for (unsigned j = 0; j < meteorSize; j++) {
+    unsigned index = (meteorstart + j) % SEGLEN;
+
+    if (meteorSmooth) {
+      trail[index] = max;
+
+      uint32_t col;
+      if (SEGMENT.check1) {
+        // Gradient mode: head colour from position, brightness from trail
+        col = SEGMENT.color_from_palette_wled(index, true, wrap, 0, trail[index]);
+      } else {
+        // Trail-driven colour for head
+        col = SEGMENT.color_from_palette_wled(trail[index], false, wrap, 255);
+      }
+
+      SEGMENT.setPixelColor(index, col);
+
+    } else {
+      int idx = 255;
+      int i   = trail[index] = max;
+
+      if (!SEGMENT.check1) {
+        i   = map(index, 0, SEGLEN, 0, max);
+        idx = 0;
+      }
+
+      uint32_t col = SEGMENT.color_from_palette_wled(i, false, wrap, idx, 255);
+      SEGMENT.setPixelColor(index, col);
+    }
+  }
+
+  SEGMENT.step += SEGMENT.speed + 1;
+  
+}
+static const char PM_EFFECT_CONFIG__METEOR[] PROGMEM =
+"Meteor@"                                     // Name
+"!,Trail,,,,Gradient,Hard Edge,Smooth,,,"          // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
+";"
+""                                            // Segment Colour Names (none)
+";"
+"!"                                           // palette picker
+";"
+"1"                                           // 1D strip
+";"
+"paln=Party,"                                 // defaults
+"sx=96,"                                      // speed
+"ix=128,"                                     // trail decay
+"c1=1,"                                       // gradient on
+"c3=1,"                                       // smooth off
+"ep=500"                                      // reserved
+;
+static const char PM_EFFECT_DESCRI__METEOR[] PROGMEM =
+"A bright head travels with a fading, randomly decaying trail.\n\r"
+"SX: Meteor speed\n\r"
+"IX: Trail decay\n\r"
+"CB1: Use gradient palette\n\r"
+"CB2: Smooth mode";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : TwinkleFOX by Mark Kriegsman: https://gist.github.com/kriegsman/756ea6dcae8e30845b5a
+ *         TwinkleFOX: Twinkling 'holiday' lights that fade in and out.
+ *         Colors are chosen from a palette. Read more about this effect using the link above!
+ * @note : Converted from WLED Effects "twinklefox_one_twinkle"
+ ********************************************************************************************************************************************************************************************************************/
+CRGB mAnimatorLight::EffectAnim__Base_Twinkle_Smooth_One_Twinkle(uint32_t ms, uint8_t salt, bool cat)
+{
+  // Overall twinkle speed (changed)
+  unsigned ticks = ms / SEGMENT.aux0;
+  unsigned fastcycle8 = uint8_t(ticks);
+  uint16_t slowcycle16 = (ticks >> 8) + salt;
+  slowcycle16 += sin8_t(slowcycle16);
+  slowcycle16 = (slowcycle16 * 2053) + 1384;
+  uint8_t slowcycle8 = (slowcycle16 & 0xFF) + (slowcycle16 >> 8);
+
+  // Overall twinkle density.
+  // 0 (NONE lit) to 8 (ALL lit at once).
+  // Default is 5.
+  unsigned twinkleDensity = (SEGMENT.intensity >> 5) +1;
+
+  unsigned bright = 0;
+  if (((slowcycle8 & 0x0E)/2) < twinkleDensity) {
+    unsigned ph = fastcycle8;
+    // This is like 'triwave8', which produces a
+    // symmetrical up-and-down triangle sawtooth waveform, except that this
+    // function produces a triangle wave with a faster attack and a slower decay
+    if (cat) //twinklecat, variant where the leds instantly turn on
+    {
+      bright = 255 - ph;
+    } else { //vanilla twinklefox
+      if (ph < 86) {
+      bright = ph * 3;
+      } else {
+        ph -= 86;
+        bright = 255 - (ph + (ph/2));
+      }
+    }
+  }
+
+  unsigned hue = slowcycle8 - salt;
+  CRGB c;
+  if (bright > 0) {
+    c = ColorFromPalette_wled(SEGPALETTE, hue, bright, NOBLEND);
+    if (!SEGMENT.check1) {
+      // This code takes a pixel, and if its in the 'fading down'
+      // part of the cycle, it adjusts the color a little bit like the
+      // way that incandescent bulbs fade toward 'red' as they dim.
+      if (fastcycle8 >= 128)
+      {
+        unsigned cooling = (fastcycle8 - 128) >> 4;
+        c.g = qsub8(c.g, cooling);
+        c.b = qsub8(c.b, cooling * 2);
+      }
+    }
+  } else {
+    c = CRGB::Black;
+  }
+  return c;  
+  
+}
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Base for Twinkle effects. Loops each pixel, computes a stable pseudo-randomized clock, and calls
+ *                "CalculateOneTwinkle" to generate per-pixel sparkle. Chooses either the twinkle color or a dimmed background color.
+ * @note        : Converted from WLED effect "twinklefox_base"
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Base_Twinkle_Smooth(bool cat)
+{
+  uint16_t PRNG16 = 11337;
+
+  // Calculate speed mapping
+  if (SEGMENT.speed > 100) SEGMENT.aux0 = 3 + ((255 - SEGMENT.speed) >> 3);
+  else SEGMENT.aux0 = 22 + ((100 - SEGMENT.speed) >> 1);
+
+  // Background color
+  CRGB bg = CRGB(SEGCOLOR(1));
+  unsigned bglight = bg.getAverageLight();
+  if (bglight > 64)      bg.nscale8_video(16);
+  else if (bglight > 16) bg.nscale8_video(64);
+  else                   bg.nscale8_video(86);
+
+  unsigned backgroundBrightness = bg.getAverageLight();
+
+  for (unsigned i = 0; i < SEGLEN; i++) {
+    // advance PRNG
+    PRNG16 = (uint16_t)(PRNG16 * 2053) + 1384;
+    unsigned myclockoffset16 = PRNG16;
+    PRNG16 = (uint16_t)(PRNG16 * 2053) + 1384;
+    unsigned myspeedmultiplierQ5_3 = ((((PRNG16 & 0xFF)>>4) + (PRNG16 & 0x0F)) & 0x0F) + 0x08;
+
+    uint32_t myclock30 = (uint32_t)((effect_start_time * myspeedmultiplierQ5_3) >> 3) + myclockoffset16;
+    unsigned myunique8 = PRNG16 >> 8;
+
+    CRGB c = EffectAnim__Base_Twinkle_Smooth_One_Twinkle(myclock30, myunique8, cat);
+
+    unsigned cbright = c.getAverageLight();
+    int deltabright = cbright - backgroundBrightness;
+    if (deltabright >= 32 || (!bg)) {
+      SEGMENT.setPixelColor((int)i, c);
+    } else if (deltabright > 0) {
+      SEGMENT.setPixelColor(i, color_blend(RGBW32(bg.r,bg.g,bg.b,0), RGBW32(c.r,c.g,c.b,0), uint8_t(deltabright * 8)));
+    } else {
+      SEGMENT.setPixelColor((int)i, bg);
+    }
+  }
+  
+}
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Twinkle Smooth
+ *                Classic “soft twinkle”. Each pixel fades in and out gently, resembling natural starlight.
+ *                SX = sparkle rate. IX = twinkle density. C1 = Cool (tint control).
+ * @note        : Converted from WLED effect "mode_twinklefox"
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Twinkle_Smooth()
+{
+  return EffectAnim__Base_Twinkle_Smooth(false);
+}
+static const char PM_EFFECT_CONFIG__TWINKLE_SMOOTH[] PROGMEM =
+"Twinkle Smooth@"                              // Name
+"!,Intensity,,,,Cool,,,,,"                 // 10 fields after '@': 1s,2i,3c1,... 
+";"                                            // -----------------------------------------
+""                                             // Segment Colour Names (none)
+";"                                            // -----------------------------------------
+"!"                                            // Palette picker
+";"                                            // -----------------------------------------
+"1"                                            // icon flags: 1D strip
+";"                                            // -----------------------------------------
+"paln=Fairy,"                                  // defaults
+"sx=120,"                                      // sparkle tempo
+"ix=128,"                                      // density
+"c1=0,"                                        // Cool off
+"s1=0"
+;
+static const char PM_EFFECT_DESCRI__TWINKLE_SMOOTH[] PROGMEM =
+"Soft fade-in and fade-out twinkles for a natural look."
+"\n\rSX: Sparkle rate (higher = faster twinkles)"
+"\n\rIX: Twinkle density (higher = more stars)"
+"\n\rC1: Cool tint adjustment (adds reddish warmth when dim)";
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Twinkle Spark
+ *                Sharp “sparkle” variant. Pixels flash on quickly then fade slowly, producing crisp glitter.
+ *                SX = sparkle rate. IX = density. C1 = Cool tint.
+ * @note        : Converted from WLED effect "mode_twinklecat"
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Twinkle_Spark()
+{
+  return EffectAnim__Base_Twinkle_Smooth(true);
+}
+static const char PM_EFFECT_CONFIG__TWINKLE_SPARK[] PROGMEM =
+"Twinkle Spark@"                               // Name
+"!,Intensity,,,,Cool,,,,,"                 // 10 fields
+";"
+""                                             // no seg colours
+";"
+"!"                                            // palette
+";"
+"1"                                            // 1D icon
+";"
+"paln=Fairy,"
+"sx=120,"
+"ix=128,"
+"c1=0,"
+"s1=0"
+;
+static const char PM_EFFECT_DESCRI__TWINKLE_SPARK[] PROGMEM =
+"Sharp twinkles with instant-on and smooth fade-out."
+"\n\rSX: Sparkle rate (higher = faster)"
+"\n\rIX: Density (more twinkles)"
+"\n\rC1: Cool tint adjustment (adds reddish warmth when dim)";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Glitter (base utility) — with probability ‘intensity/255’ lights a random pixel to ‘col’, leaving everything else untouched.
+ *                Typical use: sprinkle on top of a background (palette or solid).
+ * @note        : Converted from WLED Effects "mode_glitter".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Glitter_Base(uint8_t intensity, uint32_t col) {
+  if (intensity > hw_random8()) SEGMENT.setPixelColor(hw_random16(SEGLEN), col);
+}
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Glitter — palette background (unless Overlay) with random sparkles using Color 3 (or ultra-white fallback).
+ *                Controls
+ *                  • SX: (unused) background scroll if desired via speed path; kept for uniform UI.
+ *                  • IX: Glitter density (spawn chance).
+ *                  • Overlay: if off, repaint palette background each frame; if on, only add sparkles.
+ *                  • Color 3: glitter color override (else ultra-white).
+ * @note        : Converted from WLED Effects "mode_glitter".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Glitter()
+{
+  if (!SEGMENT.check2) { // use "* Color 1" palette for solid background (replacing "Solid glitter")
+    unsigned counter = 0;
+    if (SEGMENT.speed != 0) {
+      counter = (effect_start_time * ((SEGMENT.speed >> 3) +1)) & 0xFFFF;
+      counter = counter >> 8;
+    }
+
+    bool noWrap = (paletteBlend == 2 || (paletteBlend == 0 && SEGMENT.speed == 0));
+    for (unsigned i = 0; i < SEGLEN; i++) {
+      unsigned colorIndex = (i * 255 / SEGLEN) - counter;
+      if (noWrap) colorIndex = map(colorIndex, 0, 255, 0, 240); //cut off blend at palette "end"
+      SEGMENT.setPixelColor(i, SEGMENT.color_from_palette_wled(colorIndex, false, true, 255));
+    }
+  }
+  EffectAnim__Glitter_Base(SEGMENT.intensity, SEGCOLOR(2) ? SEGCOLOR(2) : ULTRAWHITE);
+    
+}
+static const char PM_EFFECT_CONFIG__GLITTER[] PROGMEM =
+"Glitter@"                                    // Name
+"!,Intensity,,,,,,,,Overlay"              // 10 fields
+";"
+",,Glitter color"                             // segment colour labels: (C3) glitter color
+";"
+"!"                                           // palette picker (background palette)
+";"
+"1"                                           // 1D
+";"
+"paln=Party 16,"
+"sx=64,"
+"ix=128,"
+"m12=0"
+;
+static const char PM_EFFECT_DESCRI__GLITTER[] PROGMEM =
+"Palette background with random sparkles.\n\r"
+"IX: Sparkle density\n\r"
+"Overlay on = add-only; off = repaint background each frame\n\r"
+"Color 3 selects sparkle color (else ultra-white).";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Solid Glitter — solid Color 1 background plus glitter in Color 3 (or ultra-white).
+ *                Controls
+ *                  • IX: Glitter density.
+ *                  • Bg (Color 1): background.
+ *                  • Glitter color (Color 3): sparkle color.
+ * @note        : Converted from WLED Effects "mode_solid_glitter".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Solid_Glitter()
+{
+  SEGMENT.fill(SEGCOLOR(0));
+  EffectAnim__Glitter_Base(SEGMENT.intensity, SEGCOLOR(2) ? SEGCOLOR(2) : ULTRAWHITE);
+    
+}
+static const char PM_EFFECT_CONFIG__SOLID_GLITTER[] PROGMEM =
+"Solid Glitter@"                               // Name
+"!,Intensity,,,,,,,,,"                     // 10 fields (speed unused; kept for UI consistency)
+";"
+"Bg,,Glitter color"                            // color labels
+";"
+""                                             // no palette picker (solid bg)
+";"
+"1"                                            // 1D
+";"
+"sx=64,"
+"ix=128,"
+"m12=0"
+;
+static const char PM_EFFECT_DESCRI__SOLID_GLITTER[] PROGMEM =
+"Solid background with random sparkles.\n\r"
+"IX: Sparkle density\n\r"
+"Bg = Color 1; Glitter color = Color 3 (or ultra-white).";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Flow — alternating zones flowing with palette gradients (“best of palette and spots”).
+ * Controls
+ *   • SX (Speed) : flow rate of the gradient sweep.
+ *   • IX (Zones) : number of alternating zones (even, >=2). Each zone renders a palette ramp, reversing every other zone.
+ *   • Palette    : gradient source for each zone.
+ * 2D Mapping
+ *   • Defaults to vertical bar expansion (m12=1), so 1D pattern fills columns in 2D segments.
+ * @note : Converted from WLED Effects "mode_flow".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Flow()
+{
+  
+  unsigned counter = 0;
+  if (SEGMENT.speed != 0)
+  {
+    counter = effect_start_time * ((SEGMENT.speed >> 2) +1);
+    counter = counter >> 8;
+  }
+
+  unsigned maxZones = SEGLEN / 6; //only looks good if each zone has at least 6 LEDs
+  unsigned zones = (SEGMENT.intensity * maxZones) >> 8;
+  if (zones & 0x01) zones++; //zones must be even
+  if (zones < 2) zones = 2;
+  unsigned zoneLen = SEGLEN / zones;
+  unsigned offset = (SEGLEN - zones * zoneLen) >> 1;
+
+  SEGMENT.fill(SEGMENT.color_from_palette_wled(-counter, false, true, 255));
+
+  for (unsigned z = 0; z < zones; z++)
+  {
+    unsigned pos = offset + z * zoneLen;
+    for (unsigned i = 0; i < zoneLen; i++)
+    {
+      unsigned colorIndex = (i * 255 / zoneLen) - counter;
+      unsigned led = (z & 0x01) ? i : (zoneLen -1) -i;
+      if (SEGMENT.reverse) led = (zoneLen -1) -led;
+      SEGMENT.setPixelColor(pos + led, SEGMENT.color_from_palette_wled(colorIndex, false, true, 255));
+    }
+  }
+
+  
+  
+}
+static const char PM_EFFECT_CONFIG__FLOW[] PROGMEM =
+"Flow@"                          // Name
+"!,Zones,,,,,,,,,"           // 10 fields
+";"
+""                                // no segment color labels
+";"
+"!"                               // palette picker ON
+";"
+"1"                               // 1D icon
+";"
+"m12=1,"                          // expand vertically on 2D by default
+"sx=127,"
+"ix=160"
+;
+static const char PM_EFFECT_DESCRI__FLOW[] PROGMEM =
+"Alternating palette zones in flow.\n\r"
+"SX: Flow speed\n\r"
+"IX: Zone count (even)\n\r"
+"M12: Vertical bars";
+
+
+/************************************************************************************************************************************
+ * @description : Alternating “lit/unlit” blocks. Foreground pulls from the active palette, background uses SegColor(1).
+ *                SX = number of lit LEDs per block (1..256), IX = number of unlit LEDs per block (1..256).
+ *                Repeats across the whole segment.
+ * @notes       : Foreground color is palette-indexed by pixel position (wrap). Background is SegColor(1).
+ * @note : Converted from WLED Effects "EFFECT_DEFAULT_pattern"
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Palette_Lit_Pattern()
+{
+  unsigned lit = 1 + SEGMENT.speed;
+  unsigned unlit = 1 + SEGMENT.intensity;
+  bool drawingLit = true;
+  unsigned cnt = 0;
+
+  for (unsigned i = 0; i < SEGLEN; i++) {
+    SEGMENT.setPixelColor(i, (drawingLit) ? SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 0) : SEGCOLOR(1));
+    cnt++;
+    if (cnt >= ((drawingLit) ? lit : unlit)) {
+      cnt = 0;
+      drawingLit = !drawingLit;
+    }
+  }
+
+    
+}
+static const char PM_EFFECT_CONFIG__PALETTE_LIT_PATTERN[] PROGMEM =
+"Palette Lit Pattern@"            // Name
+"Fg size,Bg size,,,,,,,,"         // 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
+";"
+"Fg,Bg"                           // Segment color names
+";"
+"!"                                // Palette picker
+";"
+"1"                                // 1D icon
+";"
+"sx=8,ix=8,pal=19"                 // Defaults
+;
+static const char PM_EFFECT_DESCRI__PALETTE_LIT_PATTERN[] PROGMEM =
+"Alternating palette ‘lit’ blocks and SegColor(1) ‘unlit’ blocks.\n\r"
+"SX: lit-run length  |  IX: unlit-run length  |  Palette drives foreground.";
+
+
+/************************************************************************************************************************************
+ * @description : Three-color banded pattern. Repeats SegColor(0), SegColor(1), SegColor(2) in equal-width runs.
+ *                IX controls run width (coarse): run = (IX >> 5) + 1 pixels.
+ * @notes       : Colors cycle 1→2→3→1… across the strip.
+ * @note : Converted from WLED Effects "mode_tri_static_pattern"
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__TriSegCol_Lit_Pattern()
+{
+  unsigned segSize = (SEGMENT.intensity >> 5) +1;
+  unsigned currSeg = 0;
+  unsigned currSegCount = 0;
+
+  for (unsigned i = 0; i < SEGLEN; i++) {
+    if ( currSeg % 3 == 0 ) {
+      SEGMENT.setPixelColor(i, SEGCOLOR(0));
+    } else if( currSeg % 3 == 1) {
+      SEGMENT.setPixelColor(i, SEGCOLOR(1));
+    } else {
+      SEGMENT.setPixelColor(i, SEGCOLOR(2));
+    }
+    currSegCount += 1;
+    if (currSegCount >= segSize) {
+      currSeg +=1;
+      currSegCount = 0;
+    }
+  }
+
+   
+
+}
+static const char PM_EFFECT_CONFIG__TRISEGCOL_LIT_PATTERN[] PROGMEM =
+"Pattern TriSegLit@"              // Name
+",Size,,,,,,,,"                   // 1s (unused), 2i used for size
+";"
+"1,2,3"                           // Segment color names
+";"
+""                                // No palette picker
+";"
+"1"                               // 1D icon
+";"
+"ix=64"                           // Defaults
+;
+static const char PM_EFFECT_DESCRI__TRISEGCOL_LIT_PATTERN[] PROGMEM =
+"Repeating bands of SegColor(1), SegColor(2), SegColor(3).\n\r"
+"IX: band width (coarse step).";
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Palettes Interleaved (Lit Pattern) — using *_ModeWrap APIs
+ *                SX/IX = pixels of pal1 / pal2 bands (lit/unlit runs).
+ *                C1/C2 = pal1_brt / pal2_brt (0–255) applied after palette lookup.
+ *                Check1 (Span per band):
+ *                  0 = palettes span the *whole segment* (0→255 across SEGLEN). Bands only choose which palette shows.
+ *                  1 = palettes span *each band* (0→255 within each lit/unlit run), so gradients/discretes repeat per band.
+ *                Primary palette via SEGMENT.GetPaletteColour; secondary via GetUnloadedPaletteColour_ModeWrap.
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Palettes_Interleaved_Lit_Pattern()
+{
+  if (SEGLEN == 0) return EFFECT_DEFAULT();
+  if (!SEGMENT.EnsurePalette2Loaded(SEGMENT.palette2_id)) return;
+
+  const uint16_t len1 = (uint16_t)max<int>(1, SEGMENT.speed);     // Pal1 band length (px)
+  const uint16_t len2 = (uint16_t)max<int>(1, SEGMENT.intensity); // Pal2 band length (px)
+
+  const uint8_t pal1_brt = (uint8_t)SEGMENT.custom1;              // C1: Pal1 brightness (0–255)
+  const uint8_t pal2_brt = (uint8_t)SEGMENT.custom2;              // C2: Pal2 brightness (0–255)
+
+  const bool span_per_band = SEGMENT.check1;                      // Check1: 0=span whole segment, 1=span per band
+
+  auto scale8_u8 = [](uint8_t v, uint8_t s) -> uint8_t {
+    // exact 0..255 scale (no float)
+    return (uint8_t)(((uint16_t)v * (uint16_t)s) / 255u);
+  };
+
+  auto apply_brt_u32_rgbw = [&](uint32_t c, uint8_t brt) -> uint32_t {
+    if (brt == 255) return c;
+    uint8_t r = scale8_u8(R(c), brt);
+    uint8_t g = scale8_u8(G(c), brt);
+    uint8_t b = scale8_u8(B(c), brt);
+    uint8_t w = scale8_u8(W(c), brt);
+    return RGBW32(r, g, b, w);
+  };
+
+  const uint16_t cycle_len = len1 + len2;
+  uint16_t pos_in_cycle = 0;
+
+  // State for per-band spanning
+  bool     use_pal1      = true;
+  uint16_t run_left      = len1;
+  uint16_t offset_in_run = 0;
+
+  for (uint16_t i = 0; i < SEGLEN; ++i)
+  {
+    // Decide which palette this pixel uses (always based on SX/IX bands)
+    if (pos_in_cycle < len1) {
+      use_pal1 = true;
+    } else {
+      use_pal1 = false;
+    }
+
+    // Choose the index scaling domain
+    uint8_t idx8;
+    if (!span_per_band)
+    {
+      // Default: palette spans whole segment (0..255 over SEGLEN)
+      idx8 = (SEGLEN <= 1) ? 0 : (uint8_t)((i * 256u) / SEGLEN);
+    }
+    else
+    {
+      // Span within each band (0..255 over run_len)
+      const uint16_t run_len = use_pal1 ? len1 : len2;
+      idx8 = (run_len <= 1) ? 0 : (uint8_t)((offset_in_run * 256u) / run_len);
+    }
+
+    uint32_t col;
+    if (use_pal1)
+    {
+      col = SEGMENT.GetPaletteColour(
+        idx8,
+        PALETTE_INDEX__IS_255_RANGE,
+        PALETTE_MODE__DEFAULT,
+        PALETTE_WRAP_HARDEDGE,
+        NO_ENCODED_VALUE
+      );
+
+      col = apply_brt_u32_rgbw(col, pal1_brt);
+    }
+    else
+    {
+      col = SEGMENT.GetPalette2Colour(
+        idx8,
+        PALETTE_INDEX__IS_255_RANGE,
+        PALETTE_MODE__DEFAULT,
+        PALETTE_WRAP_HARDEDGE,
+        NO_ENCODED_VALUE
+      );
+
+      col = apply_brt_u32_rgbw(col, pal2_brt);
+    }
+
+    SEGMENT.setPixelColor(i, col);
+
+    // Advance band position
+    if (!span_per_band)
+    {
+      // only cycle chooser matters
+      if (++pos_in_cycle >= cycle_len) pos_in_cycle = 0;
+    }
+    else
+    {
+      // per-band spanning needs run-local counters too
+      ++offset_in_run;
+      if (--run_left == 0) {
+        // move to next band
+        use_pal1 = !use_pal1;
+        run_left = use_pal1 ? len1 : len2;
+        offset_in_run = 0;
+      }
+
+      if (++pos_in_cycle >= cycle_len) pos_in_cycle = 0; // keep consistent palette switching
+    }
+  }
+
+  
+}
+
+static const char PM_EFFECT_CONFIG__PALETTES_INTERLEAVED_LIT_PATTERN[] PROGMEM =
+"Palettes InterLit@"
+"Pal1 px,Pal2 px,Pal1 brt,Pal2 brt,,Span per band,,,,"
+";"
+""
+";"
+"!"
+";"
+"1p"
+";"
+"paln=Rainbow 16,"
+"pal2n=Cold White,"
+"sx=20,"
+"ix=8,"
+"c1=255,"
+"c2=255,"
+"c3=0,"
+"o1=0,"    // if your config uses ch1 for check1; else keep your existing c1=0 mapping and remove this
+"ep=500"
+;
+
+static const char PM_EFFECT_DESCRI__PALETTES_INTERLEAVED_LIT_PATTERN[] PROGMEM =
+"Interleave two palettes along the strip."
+"\n\rSX/IX: Pal1/Pal2 band length (pixels)."
+"\n\rC1/C2: Pal1/Pal2 brightness (0–255)."
+"\n\rCheck1=0: palettes span the whole segment; bands only switch palette."
+"\n\rCheck1=1: palettes span each band; gradients/discretes repeat per band."
+"\n\rPrimary palette via picker; secondary = palette2_id.";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Interleaves two palettes across the strip: even pixels from Palette 1, odd pixels from Palette 2.
+ *                Example
+ *                  P1 = A B C D
+ *                  P2 = a b c d e
+ *                  Output sequence (by LED index): A a B b C c D d A e B a ...
+ *                Details
+ *                  • Palette 1 source: SEGMENT.palette_id (selected via the normal palette picker)
+ *                  • Palette 2 source: SEGMENT.intensity (interpreted as a palette index, not a brightness)
+ *                  • Each palette index counter wraps independently to its own palette length.
+ *                Rendering
+ *                  • i % 2 == 0 → take next color from P1
+ *                  • i % 2 == 1 → take next color from P2
+ * @note        : New effect “Static Palette Mix”.
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Palettes_Interleaved()
+{
+  // Get lengths of both palettes
+  uint16_t palette1Length = SEGMENT.palette_loaded->colours_in_palette; // Palette 1
+
+  // Palette 2 is selected using intensity
+  if (!SEGMENT.EnsurePalette2Loaded(SEGMENT.intensity)) return;
+
+  uint16_t palette2Length = SEGMENT.palette2_loaded->colours_in_palette; // Palette 2
+
+  // Track indices for palettes
+  uint16_t index1 = 0; // Palette 1 index
+  uint16_t index2 = 0; // Palette 2 index
+
+  for (uint16_t i = 0; i < SEGLEN; i++) {
+    uint32_t colour;
+
+    // Alternate between Palette 1 and Palette 2
+    if ((i & 1) == 0) {
+      // Use Palette 1 for even indices
+      colour = SEGMENT.GetPaletteColour(index1, PALETTE_INDEX__IS_EXACT_COLOUR, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE, NO_ENCODED_VALUE);
+      index1++;
+      if (index1 >= palette1Length) index1 = 0; // Wrap Palette 1
+    } else {
+      // Use Palette 2 for odd indices
+      colour = SEGMENT.GetPalette2Colour(index2, PALETTE_INDEX__IS_EXACT_COLOUR, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE, NO_ENCODED_VALUE);
+      index2++;
+      if (index2 >= palette2Length) index2 = 0; // Wrap Palette 2
+    }
+
+    // Set pixel colour
+    SEGMENT.setPixelColor(i, colour);
+  }
+
+}
+static const char PM_EFFECT_CONFIG__PALETTES_INTERLEAVED[] PROGMEM =
+"Palettes Interleaved@"                      // Name
+"!,Palette 2 ID,,,,,,,,,"                // 10 fields (IX is used as Palette 2 id by your code)
+";"
+""                                           // no segment color names
+";"
+"!"                                          // primary palette picker (Palette 1)
+";"
+"1"                                          // icon flags: 1D
+";"
+"paln=Warm White Stripe,"                    // default Palette 1 (adjust to your naming)
+"sx=0,"                                      // Speed unused by logic, keep at 0
+"ix=19"                                      // Palette 2 default id (e.g., 19)
+;
+static const char PM_EFFECT_DESCRI__PALETTES_INTERLEAVED[] PROGMEM =
+"Interleave two palettes: even LEDs from Palette 1, odd LEDs from Palette 2.\n\r"
+"IX: Palette 2 (numeric id)\n\r"
+"Palette picker selects Palette 1.";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Scan (base)
+ *                A bright “scanner” bar sweeps back and forth with optional mirrored head.
+ *                Core steps:
+ *                  • cycleTime = 750 + (255−SX)*150 → faster with higher SX.
+ *                  • Progress (0..65535) maps to a linear “ping-pong” position; width = 1 + (IX * SEGLEN)/512.
+ *                  • If Overlay is OFF, fill background with Color 1; otherwise leave prior pixels (trail).
+ *                  • If dual==true, mirror a second head from the opposite end (uses palette slot 2 if Color 2 is set).
+ *                Controls:
+ *                  • SX (Speed)   → cycle time of the sweep.
+ *                  • IX (Width)   → number of lit pixels in the head.
+ *                  • Overlay (cb) → keep prior frame content instead of repainting background.
+ * @note        : Converted from WLED Effects "scan".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Base_Scan(bool dual)
+{
+
+  if (SEGLEN == 1) return EFFECT_DEFAULT();
+  uint32_t cycleTime = 750 + (255 - SEGMENT.speed)*150;
+  uint32_t perc = effect_start_time% cycleTime;
+  int prog = (perc * 65535) / cycleTime;
+  int size = 1 + ((SEGMENT.intensity * SEGLEN) >> 9);
+  int ledIndex = (prog * ((SEGLEN *2) - size *2)) >> 16;
+
+  if (!SEGMENT.check2) SEGMENT.fill(SEGCOLOR(1));
+
+  int led_offset = ledIndex - (SEGLEN - size);
+  led_offset = abs(led_offset);
+
+  if (dual) {
+    for (int j = led_offset; j < led_offset + size; j++) {
+      unsigned i2 = SEGLEN -1 -j;
+      SEGMENT.setPixelColor(i2, SEGMENT.color_from_palette_wled(i2, true, PALETTE_SOLID_WRAP, (SEGCOLOR(2))? 2:0));
+    }
+  }
+
+  for (int j = led_offset; j < led_offset + size; j++) {
+    SEGMENT.setPixelColor(j, SEGMENT.color_from_palette_wled(j, true, PALETTE_SOLID_WRAP, 0));
+  }
+
+    
+}
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Runs a single pixel back and forth.
+ * @note : Converted from WLED Effects "mode_scan"
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Scan()
+{
+  return EffectAnim__Base_Scan(false);
+}
+static const char PM_EFFECT_CONFIG__SCAN[] PROGMEM =
+"Scan@"                                        // Name
+"!,# of dots,,,,,,,Overlay,"               // 10 fields (cb3 used for 'Overlay')
+";"
+""                                             // no segment color labels
+";"
+"!"                                            // palette picker
+";"
+"1"                                            // 1D icon
+";"
+"paln=Party,"                                  // defaults
+"sx=128,"
+"ix=64"
+;
+static const char PM_EFFECT_DESCRI__SCAN[] PROGMEM =
+"Single scanner head with adjustable width.\n\r"
+"SX: Sweep speed\n\r"
+"IX: Head size\n\r"
+"Overlay: keep previous pixels (trail).";
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Runs two pixel back and forth in opposite directions.
+ * @note : Converted from WLED Effects "mode_dual_scan"
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Scan_Dual()
+{
+  return EffectAnim__Base_Scan(true);
+}
+static const char PM_EFFECT_CONFIG__DUAL_SCAN[] PROGMEM =
+"Scan Dual@"                                   // Name
+"!,# of dots,,,,,,,Overlay,"               // 10 fields
+";"
+""                                             // no segment color labels
+";"
+"!"                                            // palette picker
+";"
+"1"                                            // 1D icon
+";"
+"paln=Party,"
+"sx=128,"
+"ix=64"
+;
+static const char PM_EFFECT_DESCRI__DUAL_SCAN[] PROGMEM =
+"Two scanner heads mirrored end-to-end.\n\r"
+"SX: Sweep speed\n\r"
+"IX: Head size\n\r"
+"Overlay: keep previous pixels (trail).";
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Larson Scanner (K.I.T.T.)
+ *                A single “comet” scans the strip back and forth:
+ *                  • SX (Speed) sets how fast the head advances. Internally we derive a per-frame pixel step from SX and FRAMETIME.
+ *                  • IX (Trail) controls fade strength each frame (higher = shorter trail).
+ *                  • C1 (Delay) adds a pause at the turnarounds (ms ≈ C1*25). If “Bi-delay” is off, only one end pauses.
+ *                  • Dual (o1) mirrors a second head; if Color 2 is set it’s used for the mirrored head, else palette color is reused.
+ *                  • Bi-delay (o2) enables the turnaround pause on both ends.
+ *                Implementation notes:
+ *                  • We fade the whole segment each frame, then paint the head over the faded background.
+ *                  • Position bookkeeping uses aux0 (direction), aux1 (progress within the current sweep), and step (frame timer / pause gate).
+ * @note        : Converted from WLED Effects "mode_larson_scanner".
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Larson_Scanner()
+{
+
+  if (SEGLEN == 1) return EFFECT_DEFAULT();
+
+  const unsigned speed  = FRAMETIME * map(SEGMENT.speed, 0, 255, 96, 2); // map into useful range
+  const unsigned pixels = SEGLEN / speed; // how many pixels to advance per frame
+
+  SEGMENT.fade_out(255-SEGMENT.intensity);
+
+  if (SEGMENT.step > effect_start_time) return;  // we have a pause
+
+  unsigned index = SEGMENT.aux1 + pixels;
+  // are we slow enough to use frames per pixel?
+  if (pixels == 0) {
+    const unsigned frames = speed / SEGLEN; // how many frames per 1 pixel
+    if (SEGMENT.step++ < frames) return;
+    SEGMENT.step = 0;
+    index++;
+  }
+
+  if (index > SEGLEN) {
+
+    SEGMENT.aux0 = !SEGMENT.aux0; // change direction
+    SEGMENT.aux1 = 0;            // reset position
+    // set delay
+    if (SEGMENT.aux0 || SEGMENT.check2) SEGMENT.step = effect_start_time + SEGMENT.custom1 * 25; // multiply by 25ms
+    else SEGMENT.step = 0;
+
+  } else {
+
+    // paint as many pixels as needed
+    for (unsigned i = SEGMENT.aux1; i < index; i++) {
+      unsigned j = (SEGMENT.aux0) ? i : SEGLEN - 1 - i;
+      uint32_t c = SEGMENT.color_from_palette_wled(j, true, PALETTE_SOLID_WRAP, 0);
+      SEGMENT.setPixelColor(j, c);
+      if (SEGMENT.check1) {
+        SEGMENT.setPixelColor(SEGLEN - 1 - j, SEGCOLOR(2) ? SEGCOLOR(2) : c);
+      }
+    }
+    SEGMENT.aux1 = index;
+  }
+    
+}
+static const char PM_EFFECT_CONFIG__LARSON_SCANNER[] PROGMEM =
+"Scanner@"                                    // Name
+"!,Trail,Delay,,,,Dual,Bi-delay,,"        // 10 fields after '@' (1=sx,2=ix,3=c1,7=o1,8=o2)
+";"
+"Bg,Fx,Alt"                                   // Segment color labels (C1=Bg, C2=Fx, C3=Alt/mirror)
+";"
+"!"                                           // Palette picker
+";"
+"1"                                           // 1D icon
+";"
+"paln=Party,"                                 // defaults
+"sx=128,"                                     // speed
+"ix=160,"                                     // trail fade
+"c1=10,"                                      // turnaround delay unit (25ms * c1)
+"o1=0,"                                       // Dual off
+"o2=0,"                                       // Bi-delay off
+"m12=0"                                       // no 2D expansion
+;
+static const char PM_EFFECT_DESCRI__LARSON_SCANNER[] PROGMEM =
+"KITT-style scanner with optional mirrored head and per-end pauses.\n\r"
+"SX: Scan speed\n\r"
+"IX: Trail length (higher = shorter trail)\n\r"
+"C1: Turnaround delay (≈25ms * value)\n\r"
+"Dual / Bi-delay: mirror head / pause at both ends.";
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Dual Larson Scanner
+ *                Convenience wrapper that enables the “Dual” flag and runs the Larson Scanner base logic.
+ *                Color 2 (if set) is used for the mirrored head; otherwise it mirrors the palette-derived head color.
+ * @note        : Converted from WLED Effects "mode_dual_larson_scanner".
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Larson_Scanner_Dual(void){
+  SEGMENT.check1 = true;
+  return EffectAnim__Larson_Scanner();
+}
+static const char PM_EFFECT_CONFIG__DUAL_LARSON_SCANNER[] PROGMEM =
+"Scanner Dual@"                               // Name
+"!,Trail,Delay,,,,Dual,Bi-delay,,"        // same UI as single
+";"
+"Bg,Fx,Alt"
+";"
+"!"
+";"
+"1"
+";"
+"paln=Party,"
+"sx=128,"
+"ix=160,"
+"c1=10,"
+"o1=1,"                                       // Dual ON by default here
+"o2=0,"
+"m12=0"
+;
+static const char PM_EFFECT_DESCRI__DUAL_LARSON_SCANNER[] PROGMEM =
+"Two KITT-style scanner heads mirrored end-to-end.\n\r"
+"SX: Scan speed\n\r"
+"IX: Trail length (higher = shorter trail)\n\r"
+"C1: Turnaround delay (≈25ms * value)\n\r"
+"Bi-delay: pause at both ends.";
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Comet (Lighthouse)
+ *                A single bright head travels the strip while the trail fades out each frame.
+ *                • Head position advances with SX (Speed). The trail length is set by IX via fade strength.
+ *                • Palette lookup is by LED index, creating gentle color variation along the path.
+ *                Implementation: use fade_out(IX) then paint head; on wrap, optionally backfill a short gap to avoid a visible jump.
+ *                Controls
+ *                  SX (Speed) → head advance rate
+ *                  IX (Fade)  → trail decay per frame (higher IX = shorter trail)
+ * @note        : Converted from WLED Effects "mode_comet".
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Comet()
+{
+  if (SEGLEN == 1) return EFFECT_DEFAULT();
+  unsigned counter = (effect_start_time * ((SEGMENT.speed >>2) +1)) & 0xFFFF;
+  unsigned index = (counter * SEGLEN) >> 16;
+  if (SEGMENT.call == 0) SEGMENT.aux0 = index;
+
+  SEGMENT.fade_out(SEGMENT.intensity);
+
+  SEGMENT.setPixelColor( index, SEGMENT.color_from_palette_wled(index, true, PALETTE_SOLID_WRAP, 0));
+  if (index > SEGMENT.aux0) {
+    for (unsigned i = SEGMENT.aux0; i < index ; i++) {
+       SEGMENT.setPixelColor( i, SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 0));
+    }
+  } else if (index < SEGMENT.aux0 && index < 10) {
+    for (unsigned i = 0; i < index ; i++) {
+       SEGMENT.setPixelColor( i, SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 0));
+    }
+  }
+  SEGMENT.aux0 = index++;
+
+  
+}
+static const char PM_EFFECT_CONFIG__COMET[] PROGMEM =
+"Comet@"                                      // Name
+"!,Fade rate,,,,,,,,,"                    // 10 fields (1=sx,2=ix)
+";"
+"Bg,Fx"                                       // colors (Bg unused at runtime, Fx = head color if palette is off)
+";"
+"!"                                           // palette picker
+";"
+"1"                                           // 1D
+";"
+"paln=Party,"
+"sx=128,"
+"ix=96"
+;
+static const char PM_EFFECT_DESCRI__COMET[] PROGMEM =
+"Single bright head with a fading trail.\n\r"
+"SX: Head speed\n\r"
+"IX: Trail decay (higher = shorter).";
+
+
+/********************************************************************************************************************************************************************************************************************
+ * EFFECT: Base_Sinelon (core helper for Sinelon variants)
+ *
+ * VISUAL
+ *   A single “comet” (bright head + fading trail) oscillates along the segment with a beatsine motion.
+ *   - `dual=false`  → one comet.
+ *   - `dual=true`   → mirrored second comet (drawn at SEGLEN-1-pos).
+ *   - `rainbow=true`→ the head color cycles a rainbow (palette ignored for head); trail still fades the
+ *                     existing pixels (so background/palette can remain visible underneath).
+ *
+ * CONTROLS
+ *   - IX (Trail) : Per-frame fade strength passed to `fade_out(IX)`. Higher IX = stronger fade = shorter trail.
+ *   - SX (Speed) : Motion rate for `beatsin16_t(SX/10, 0, SEGLEN-1)`. Higher SX = faster sweep.
+ *   - SEGCOLOR(2): Secondary head color for the mirrored comet when `dual==true` (falls back to palette if 0).
+ *   - Palette    : Used for the head color when `rainbow==false`. Ignored for head if `rainbow==true`.
+ *
+ * BEHAVIOR
+ *   - Fades the whole segment each frame using `SEGMENT.fade_out(SEGMENT.intensity)`.
+ *   - Computes current head position with a beatsine; fills in any skipped pixels between last and current
+ *     positions to avoid gaps at high speeds.
+ *   - Stores last position in `SEGMENT.aux0`.
+ *
+ * RETURNS
+ *   FRAMETIME – runs in direct mode at the frame cadence.
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Base_Sinelon(bool dual, bool rainbow)
+{
+  if (SEGLEN == 1) return EFFECT_DEFAULT();
+
+  // Fade trail: higher IX => stronger fade => shorter trail
+  SEGMENT.fade_out(SEGMENT.intensity);
+
+  // Beatsine position along 0..SEGLEN-1
+  unsigned pos = beatsin16_t(SEGMENT.speed/10, 0, SEGLEN-1);
+
+  // On first call, seed last position
+  if (SEGMENT.call == 0) SEGMENT.aux0 = pos;
+
+  // Head colors
+  uint32_t color1 = SEGMENT.color_from_palette_wled(pos, true, false, 0);
+  uint32_t color2 = SEGCOLOR(2);
+
+  if (rainbow) {
+    // Rainbow head (palette ignored for head)
+    color1 = SEGMENT.color_wheel((pos & 0x07) * 32);
+  }
+
+  SEGMENT.setPixelColor(pos, color1);
+
+  if (dual) {
+    if (!color2) color2 = SEGMENT.color_from_palette_wled(pos, true, false, 0);
+    if (rainbow) color2 = color1; // keep both heads in lockstep rainbow
+    SEGMENT.setPixelColor(SEGLEN-1-pos, color2);
+  }
+
+  // Fill skipped pixels between previous and current positions (avoids dotted gaps at higher speeds)
+  if (SEGMENT.aux0 != pos) {
+    if (SEGMENT.aux0 < pos) {
+      for (unsigned i = SEGMENT.aux0; i < pos; i++) {
+        SEGMENT.setPixelColor(i, color1);
+        if (dual) SEGMENT.setPixelColor(SEGLEN-1-i, color2);
+      }
+    } else {
+      for (unsigned i = SEGMENT.aux0; i > pos; i--) {
+        SEGMENT.setPixelColor(i, color1);
+        if (dual) SEGMENT.setPixelColor(SEGLEN-1-i, color2);
+      }
+    }
+    SEGMENT.aux0 = pos;
+  }
+
+  
+}
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Sinelon — single bouncing comet with fading trail
+ * @note        : Color from current palette.
+ *                IX (Trail) : fade strength per frame (higher = shorter trail)
+ *                SX (Speed) : comet speed
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Sinelon(void) {
+  return EffectAnim__Base_Sinelon(false);
+}
+static const char PM_EFFECT_CONFIG__SINELON[] PROGMEM =
+"Sinelon@"                          // Name
+"!,Trail,,,,,,,,"
+";"
+""                                   // Segment Colour Names (none)
+";"
+"!"                                  // palette picker
+";"
+"1"                                  // icon flags: 1D strip
+";"
+"paln=Colourful,"
+"sx=140,"
+"ix=96"
+;
+static const char PM_EFFECT_DESCRI__SINELON[] PROGMEM =
+"Single comet with fading trail.\n\r"
+"IX:Trail fade (higher=shorter)\n\r"
+"SX:Speed";
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Sinelon Dual — two mirrored comets with fading trails
+ * @note        : Secondary head uses SEGCOLOR(2) (falls back to palette if zero).
+ *                IX (Trail) : fade strength per frame (higher = shorter trail)
+ *                SX (Speed) : comet speed
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Sinelon_Dual(void) {
+  return EffectAnim__Base_Sinelon(true);
+}
+static const char PM_EFFECT_CONFIG__SINELON_DUAL[] PROGMEM =
+"Sinelon Dual@"                      // Name
+"!,Trail,,,,,,,,"
+";"
+""                                   // Segment Colour Names (none)
+";"
+"!"                                  // palette picker
+";"
+"1"                                  // icon flags: 1D strip
+";"
+"paln=Colourful,"
+"sx=140,"
+"ix=96"
+;
+static const char PM_EFFECT_DESCRI__SINELON_DUAL[] PROGMEM =
+"Two mirrored comets with fading trails.\n\r"
+"IX:Trail fade (higher=shorter)\n\r"
+"SX:Speed";
+
+
+/********************************************************************************************************************************************************************************************************************
+ * @description : Sinelon Rainbow — single comet; head cycles rainbow; fading trail
+ * @note        : Head ignores palette (rainbow wheel). Trail still fades over background/palette content.
+ *                IX (Trail) : fade strength per frame (higher = shorter trail)
+ *                SX (Speed) : comet speed
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Sinelon_Rainbow(void) {
+  return EffectAnim__Base_Sinelon(false, true);
+}
+static const char PM_EFFECT_CONFIG__SINELON_RAINBOW[] PROGMEM =
+"Sinelon Rainbow@"                   // Name
+"!,Trail,,,,,,,,"
+";"
+""                                   // Segment Colour Names (none)
+";"
+"!"                                  // palette picker (still useful for background/other content)
+";"
+"1"                                  // icon flags: 1D strip
+";"
+"paln=Colourful,"
+"sx=140,"
+"ix=96"
+;
+static const char PM_EFFECT_DESCRI__SINELON_RAINBOW[] PROGMEM =
+"Rainbow comet with fading trail (head ignores palette).\n\r"
+"IX:Trail fade (higher=shorter)\n\r"
+"SX:Speed";
+
+
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
+
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE
+
+/********************************************************************************************************************************************************************************************************************
+ * @function    : EffectAnim__Dynamic
+ * @description : Lights every LED with a random color, updating in discrete steps.
+ *
+ * HOW IT WORKS
+ *  - Each pixel holds a stored color index in SEGMENT.data[].
+ *  - On first call, all indices are initialized randomly.
+ *  - On each tick, after `cycleTime = 50 + (255 - Speed) * 15` ms:
+ *       • With probability set by Intensity, a pixel’s color index is replaced with a new random one.
+ *       • Otherwise, the pixel retains its previous color.
+ *  - If CB1 (Smooth) is OFF → colors change instantly.
+ *  - If CB1 is ON → pixels crossfade into the new random color by blending.
+ *
+ * CONTROLS
+ *  - Speed (SX): update cadence. Higher Speed = faster updates.
+ *  - Intensity (IX): per-pixel probability of changing color at each cycle.
+ *  - CB1: Smooth transition toggle. ON = crossfade blend, OFF = hard cut.
+ *
+ * NOTES
+ *  - Works on both strips and 2D segments. No dependency on audio.
+ *  - Memory: requires SEGLEN bytes for color indices.
+ * @note : Converted from WLED Effects "mode_dynamic"
+ ********************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Dynamic()
+{
+  
+  if (!SEGMENT.allocateData(SEGLEN)) return EFFECT_DEFAULT(); //allocation failed
+
+  if(SEGMENT.call == 0) {
+    //SEGMENT.fill(BLACK);
+    for (unsigned i = 0; i < SEGLEN; i++) SEGMENT.data[i] = hw_random8();
+  }
+
+  uint32_t cycleTime = 50 + (255 - SEGMENT.speed)*15;
+  uint32_t it = effect_start_time / cycleTime;
+  if (it != SEGMENT.step && SEGMENT.speed != 0) //new color
+  {
+    for (unsigned i = 0; i < SEGLEN; i++) {
+      if (hw_random8() <= SEGMENT.intensity) SEGMENT.data[i] = hw_random8(); // random color index
+    }
+    SEGMENT.step = it;
+  }
+
+  if (SEGMENT.check1) {
+    for (unsigned i = 0; i < SEGLEN; i++) {
+      SEGMENT.blendPixelColor(i, SEGMENT.color_wheel(SEGMENT.data[i]), 16);
+    }
+  } else {
+    for (unsigned i = 0; i < SEGLEN; i++) {
+      SEGMENT.setPixelColor(i, SEGMENT.color_wheel(SEGMENT.data[i]));
+    }
+  }
+  
+}
+static const char PM_EFFECT_CONFIG__DYNAMIC[] PROGMEM =
+"Dynamic@"                          // Name
+"Change rate,Change probability,,,,Smooth,,,,"  // 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
+";"
+""                                   // Segment color names (none)
+";"
+"!"                                  // Palette picker (standard)
+";"
+"1"                                  // 1D icon
+";"
+"sx=128,ix=160,o1=0"                 // Defaults: mid rate, higher change prob, smoothing off
+;
+static const char PM_EFFECT_DESCRI__DYNAMIC[] PROGMEM =
+"Each LED picks a random color; all LEDs may update simultaneously.\n\r"
+"SX: update cadence (faster right)  |  IX: per-pixel change probability  |  CB1: smooth blend instead of hard cut.";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Chase Flash — flashing pair steps along the strip over a palette-painted background.
+ *                Controls
+ *                  • SX (Speed) : advance rate for the position; also sets flash cadence.
+ *                  • Colors     : Color 1 = flash color; background from active palette.
+ *                Implementation
+ *                  • Every cycle: draw palette background, then short double-flash on indices [n, n+1], advance after flash window.
+ * @note        : Converted from WLED Effects "mode_chase_flash".
+ *******************************************************************************************************************************************************************************************************************/
+#define FLASH_COUNT 4
+void mAnimatorLight::EffectAnim__Chase_Flash(){
+
+  if (SEGLEN == 1) return EFFECT_DEFAULT();
+  unsigned flash_step = SEGMENT.call % ((FLASH_COUNT * 2) + 1);
+
+  for (unsigned i = 0; i < SEGLEN; i++) {
+    SEGMENT.setPixelColor(i, SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 0));
+  }
+
+  unsigned delay = 10 + ((30 * (uint16_t)(255 - SEGMENT.speed)) / SEGLEN);
+  if(flash_step < (FLASH_COUNT * 2)) {
+    if(flash_step % 2 == 0) {
+      unsigned n = SEGMENT.step;
+      unsigned m = (SEGMENT.step + 1) % SEGLEN;
+      SEGMENT.setPixelColor( n, SEGCOLOR(1));
+      SEGMENT.setPixelColor( m, SEGCOLOR(1));
+      delay = 20;
+    } else {
+      delay = 30;
+    }
+  } else {
+    SEGMENT.step = (SEGMENT.step + 1) % SEGLEN;
+  }
+
+  // return delay;
+  
+}
+static const char PM_EFFECT_CONFIG__CHASE_FLASH[] PROGMEM =
+"Chase Flash@"                                 // Name
+"!,,,,,,,,,,,"                              // 10 fields
+";"
+"Bg,Fx"                                         // Bg (palette bg label), Fx = Color 1 flash
+";"
+"!"                                             // palette picker
+";"
+"1"                                             // 1D
+";"
+"paln=Party 16,"
+"sx=128"
+;
+static const char PM_EFFECT_DESCRI__CHASE_FLASH[] PROGMEM =
+"Double-flash “step” walking over a palette background.\n\r"
+"SX: Step cadence\n\r"
+"Color 1 = flash color; background uses active palette.";
+
+
+/*******************************************************************************************************************************************************************************************************************
+ * @description : Chase Flash Random — like Chase Flash, but the background segment between flashes is a random wheel hue that changes each wrap.
+ *                Controls
+ *                  • SX (Speed) : step rate / flash cadence.
+ *                  • Colors     : Color 0 = flash color; Color 1 used transiently in off-phase.
+ *                Implementation
+ *                  • On wrap (aux1→0) choose a new wheel hue (aux0). Between flash frames, repaint the two pixels with wheel hue.
+ * @note        : Converted from WLED Effects "mode_chase_flash_random".
+ *******************************************************************************************************************************************************************************************************************/
+void mAnimatorLight::EffectAnim__Chase_Flash_Random()
+{
+  if (SEGLEN == 1) return EFFECT_DEFAULT();
+  unsigned flash_step = SEGMENT.call % ((FLASH_COUNT * 2) + 1);
+
+  for (int i = 0; i < SEGMENT.aux1; i++) {
+    SEGMENT.setPixelColor(i, SEGMENT.color_wheel(SEGMENT.aux0));
+  }
+
+  unsigned delay = 1 + ((10 * (uint16_t)(255 - SEGMENT.speed)) / SEGLEN);
+  if(flash_step < (FLASH_COUNT * 2)) {
+    unsigned n = SEGMENT.aux1;
+    unsigned m = (SEGMENT.aux1 + 1) % SEGLEN;
+    if(flash_step % 2 == 0) {
+      SEGMENT.setPixelColor( n, SEGCOLOR(0));
+      SEGMENT.setPixelColor( m, SEGCOLOR(0));
+      delay = 20;
+    } else {
+      SEGMENT.setPixelColor( n, SEGMENT.color_wheel(SEGMENT.aux0));
+      SEGMENT.setPixelColor( m, SEGCOLOR(1));
+      delay = 30;
+    }
+  } else {
+    SEGMENT.aux1 = (SEGMENT.aux1 + 1) % SEGLEN;
+
+    if (SEGMENT.aux1 == 0) {
+      SEGMENT.aux0 = get_random_wheel_index(SEGMENT.aux0);
+    }
+  }
+  
+  // return delay;
+
+}
+static const char PM_EFFECT_CONFIG__CHASE_FLASH_RANDOM[] PROGMEM =
+"Chase Flash Rnd@"                             // Name
+"!,,,,,,,,,,,"                              // 10 fields
+";"
+"Fx,Alt"                                        // Color 0 = Fx (flash), Color 1 = Alt/off-phase
+";"
+"!"                                             // palette picker (not used; consistent UI)
+";"
+"1"                                             // 1D
+";"
+"sx=128"
+;
+static const char PM_EFFECT_DESCRI__CHASE_FLASH_RANDOM[] PROGMEM =
+"Double-flash step with a random wheel-colored background segment per wrap.\n\r"
+"SX: Step cadence\n\r"
+"Color 0 = flash color.";
+
+
 /*******************************************************************************************************************************************************************************************************************
  * @description : Tricolor Chase (base)
  * @note        : Three repeating windows advance along the strip: [color1] → [color2] → [palette].
@@ -6861,100 +9677,6 @@ static const char PM_EFFECT_CONFIG__CHASE_RANDOM[] PROGMEM =
 static const char PM_EFFECT_DESCRI__CHASE_RANDOM[] PROGMEM =
 "RandomColorChase\n\r"
 "SX:StepRate\n\r"
-"IX:!";
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Breath
- * @note        : Soft “breathing” brightness pulse that blends the current palette over a background segment color.
- *                - Background color: SEGCOLOR(1)
- *                - Foreground: palette across the segment (spans SEGLEN, wraps)
- *                SX (Speed) : breathing rate (higher = faster)
- *                IX         : (not used)
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Breath()
-{
-
-  unsigned var = 0;
-  unsigned counter = (effect_start_time * ((SEGMENT.speed >> 3) +10)) & 0xFFFFU;
-  counter = (counter >> 2) + (counter >> 4); //0-16384 + 0-2048
-  if (counter < 16384) {
-    if (counter > 8192) counter = 8192 - (counter - 8192);
-    var = sin16_t(counter) / 103; //close to parabolic in range 0-8192, max val. 23170
-  }
-  
-  uint8_t lum = 30 + var;
-  for(unsigned i = 0; i < SEGLEN; i++) 
-  {
-    SEGMENT.setPixelColor(i, ColourBlend(SEGCOLOR(1), SEGMENT.GetPaletteColour(i, PALETTE_INDEX__IS_SEGLEN_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_SMOOTH), lum) );
-  }
-
-  
-  
-}
-static const char PM_EFFECT_CONFIG__BREATH[] PROGMEM =
-"Breath@"                                     // Name
-"!,,,,,,,,,"                              // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
-";"                                           // ----------------------------------------- Sliders/SegCols
-",,,,"                                      // Segment Colour names (SEGCOLOR slots; uses Bg = SEGCOLOR(1))
-";"                                           // ----------------------------------------- SegCols/PalPicker
-"!"                                           // palette picker (foreground uses palette)
-";"                                           // ----------------------------------------- PalPicker/is1D2D
-"01"                                          // flags: '1' -> 1D strip, 'p' -> supports Secondary Palette UI
-";"                                           // ----------------------------------------- is1D2D/Defaults
-"sx=127,"                                      // default breathing speed
-"s1=000"
-;                                             // end special key=value defaults
-static const char PM_EFFECT_DESCRI__BREATH[] PROGMEM =
-"Soft palette breath over background color.\n\r"
-"BG: SEGCOLOR(1)\n\r"
-"SX: Breathing speed";
-
-
-/************************************************************************************************************************************
- * EFFECT: Fade
- *
- * SUMMARY
- *   Triangle-wave blend between the per-pixel palette colour and SEGCOLOR(1).
- *   For each frame, a luminance factor (0→255→0) is computed and used to lerp bg→palette at every pixel.
- *
- * CONTROLS
- *   SX (Speed): fade rate (higher = faster).            // uses triwave16(effect_start_time * ((sx>>3)+10))
- *   IX (Intensity): !                                   // unused (standard behaviour)
- *   Palette: primary palette is sampled across SEGLEN.
- *
- * BEHAVIOUR
- *   Stateless, no animator/buffers; writes colours directly each frame (returns FRAMETIME).
- *
- * RETURNS
- *   FRAMETIME
- ************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Fade()
-{
-  uint16_t counter = (effect_start_time * ((SEGMENT.speed >> 3) +10));
-  uint8_t lum = triwave16(counter) >> 8;
-
-  for(unsigned i = 0; i < SEGLEN; i++) {
-    SEGMENT.setPixelColor(i, ColourBlend(SEGCOLOR_U32(1), SEGMENT.GetPaletteColour(i, PALETTE_INDEX__IS_SEGLEN_RANGE, PALETTE_WRAP_SMOOTH), lum) );
-  }
-
-  
-  
-}
-static const char PM_EFFECT_CONFIG__FADE[] PROGMEM =
-"Fade@"                         // Name
-"!,Intensity,,,,,,,,"       // 1sx,2ix,3c1,4c2,5c3,6cbPal,7cbLay,8cbFav,9ep,10grp
-";"
-""                               // no segment colour names
-";"
-"!"                              // palette picker
-";"
-"1"                              // 1D strip icon
-";"
-"sx=180,ix=0";                   // defaults
-static const char PM_EFFECT_DESCRI__FADE[] PROGMEM =
-"Palette fade over SEGCOL(1).\n\r"
-"SX:Rate\n\r"
 "IX:!";
 
 
@@ -7666,262 +10388,6 @@ static const char PM_EFFECT_DESCRI__RAIN[] PROGMEM =
 "GP:!";
 
 
-/************************************************************************************************************************************
- * EFFECT: Tetrix (stacking bricks)
- *
- * SUMMARY
- *   Falling “bricks” stack from the bottom (per virtual column in 2D). Brick size from IX; drop cadence from SX.
- *   Optional single-color mode; otherwise colors advance through the palette. Strip fades and restarts when full.
- *   by Blaz Kristan (AKA blazoncek) (https://github.com/blazoncek, https://blaz.at/home)
- * 
- * CONTROLS
- *   SX: drop speed (faster = quicker falls)
- *   IX: brick width/size
- *   O1: one-color (lock palette index progression)
- *   EP/GP: default (!)
- ************************************************************************************************************************************/
-//20 bytes
-typedef struct Tetris {
-  float    pos;
-  float    speed;
-  uint8_t  col;   // color index
-  uint16_t brick; // brick size in pixels
-  uint16_t stack; // stack size in pixels
-  uint32_t step;  // 2D-fication of SEGMENT.step (state)
-} tetris;
-
-void mAnimatorLight::EffectAnim__Tetrix(void) {
-
-  if (SEGLEN == 1) return EFFECT_DEFAULT();
-  unsigned strips = SEGMENT.nrOfVStrips(); // allow running on virtual strips (columns in 2D segment)
-  unsigned dataSize = sizeof(tetris);
-  if (!SEGMENT.allocateData(dataSize * strips)) return EFFECT_DEFAULT(); //allocation failed
-  Tetris* drops = reinterpret_cast<Tetris*>(SEGMENT.data);
-
-  //if (SEGMENT.call == 0) SEGMENT.fill(SEGCOLOR(1));  // will fill entire segment (1D or 2D), then use drop->step = 0 below
-
-  // virtualStrip idea by @ewowi (Ewoud Wijma)
-  // requires virtual strip # to be embedded into upper 16 bits of index in setPixelcolor()
-  // the following functions will not work on virtual strips: fill(), fade_out(), fadeToBlack(), blur()
-  struct virtualStrip {
-    static void runStrip(size_t stripNr, Tetris *drop) {
-      // initialize dropping on first call or segment full
-      if (pSEGMENT.call == 0) {
-        drop->stack = 0;                  // reset brick stack size
-        drop->step = tkr_anim->effect_start_time + 2000;     // start by fading out strip
-        if (pSEGMENT.check1) drop->col = 0;// use only one color from palette
-      }
-
-      if (drop->step == 0) {              // init brick
-        // speed calculation: a single brick should reach bottom of strip in X seconds
-        // if the speed is set to 1 this should take 5s and at 255 it should take 0.25s
-        // as this is dependant on SEGLEN it should be taken into account and the fact that effect runs every FRAMETIME s
-        int speed = pSEGMENT.speed ? pSEGMENT.speed : hw_random8(1,255);
-        speed = map(speed, 1, 255, 5000, 250); // time taken for full (SEGLEN) drop
-        drop->speed = float(pSEGLEN * FRAMETIME) / float(speed); // set speed
-        drop->pos   = pSEGLEN;             // start at end of segment (no need to subtract 1)
-        if (!pSEGMENT.check1) drop->col = hw_random8(0,15)<<4;   // limit color choices so there is enough HUE gap
-        drop->step  = 1;                  // drop state (0 init, 1 forming, 2 falling)
-        drop->brick = (pSEGMENT.intensity ? (pSEGMENT.intensity>>5)+1 : hw_random8(1,5)) * (1+(pSEGLEN>>6));  // size of brick
-      }
-
-      if (drop->step == 1) {              // forming
-        if (hw_random8()>>6) {               // random drop
-          drop->step = 2;                 // fall
-        }
-      }
-
-      if (drop->step == 2) {              // falling
-        if (drop->pos > drop->stack) {    // fall until top of stack
-          drop->pos -= drop->speed;       // may add gravity as: speed += gravity
-          if (int(drop->pos) < int(drop->stack)) drop->pos = drop->stack;
-          for (unsigned i = unsigned(drop->pos); i < pSEGLEN; i++) {
-            uint32_t col = i < unsigned(drop->pos)+drop->brick ? pSEGMENT.color_from_palette_wled(drop->col, false, false, 0) : pSEGCOLOR(1);
-            pSEGMENT.setPixelColor(indexToVStrip(i, stripNr), col);
-          }
-        } else {                          // we hit bottom
-          drop->step = 0;                 // proceed with next brick, go back to init
-          drop->stack += drop->brick;     // increase the stack size
-          if (drop->stack >= pSEGLEN) drop->step = tkr_anim->effect_start_time + 2000; // fade out stack
-        }
-      }
-
-      if (drop->step > 2) {               // fade strip
-        drop->brick = 0;                  // reset brick size (no more growing)
-        if (drop->step > tkr_anim->effect_start_time) {
-          // allow fading of virtual strip
-          for (unsigned i = 0; i < pSEGLEN; i++) pSEGMENT.blendPixelColor(indexToVStrip(i, stripNr), pSEGCOLOR(1), 25); // 10% blend
-        } else {
-          drop->stack = 0;                // reset brick stack size
-          drop->step = 0;                 // proceed with next brick
-          if (pSEGMENT.check1) drop->col += 8;   // gradually increase palette index
-        }
-      }
-    }
-  };
-
-  for (unsigned stripNr=0; stripNr<strips; stripNr++)
-    virtualStrip::runStrip(stripNr, &drops[stripNr]);
-
-  
-}
-static const char PM_EFFECT_CONFIG__TETRIX[] PROGMEM =
-"Tetrix@"
-"!,Brick width,,,,One color,,,,"
-";"
-""              // no segment color labels
-";"
-"!"             // palette picker
-";"
-"12"            // 1D/2D icon
-";"
-"sx=0,ix=0,pal=11,m12=1";
-static const char PM_EFFECT_DESCRI__TETRIX[] PROGMEM =
-"Stacking bricks per column.\n\r"
-"SX:DropSpeed\n\r"
-"IX:BrickWidth\n\r"
-"O1:OneColor\n\r"
-"EP:!\n\r"
-"GP:!";
-
-
-/************************************************************************************************************************************
- * EFFECT: Fire Flicker
- *
- * SUMMARY
- *   Simulates the random brightness jitter of a flame. Each pixel is attenuated by a random flicker value
- *   on every update tick, producing the chaotic shimmer typical of firelight.
- *
- * BEHAVIOR
- *   • If "Use Palette" (CB2) is OFF → flicker is applied to SEGCOLOR(0). Each channel (R,G,B,W) is darkened
- *     independently using safe subtraction to avoid underflow.
- *   • If "Use Palette" (CB2) is ON  → pixel colors are drawn from the active palette and attenuated
- *     by the flicker depth (brighter palette colors fade randomly toward black).
- *
- * CONTROLS
- *   SX (Speed)      : Flicker update rate (higher = faster jitter).
- *   IX (Intensity)  : Flicker depth (higher = stronger darkening).
- *   CB2 (UsePal)    : Palette enable. OFF = SEGCOLOR(0) only, ON = active palette per pixel.
- *   EP / GP         : reserved, default (!).
- *
- * NOTES
- *   • Cycle limiter: updates only when effect time crosses `cycleTime` (40 + (255-SX)).
- *   • Flicker depth calculation: derived from SEGCOLOR(0) brightness or full 255 if using palette.
- *   • Uses qsub8() to clamp subtraction and avoid uint8 underflow artifacts.
- *
- * @inspired by WLED FireFlicker, rewritten and decoupled by Michael
- ************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Fire_Flicker(void) 
-{
-  const bool usePal = SEGMENT.check2;
-
-  // tick limiter
-  const uint32_t cycleTime = 40 + (255 - SEGMENT.speed);
-  const uint32_t it = effect_start_time / cycleTime;
-  if (SEGMENT.step == it) return;
-
-  // Base color when palette is OFF
-  const uint8_t w = W(SEGCOLOR(0));
-  const uint8_t r = R(SEGCOLOR(0));
-  const uint8_t g = G(SEGCOLOR(0));
-  const uint8_t b = B(SEGCOLOR(0));
-
-  // Flicker depth from IX (higher IX => deeper flicker)
-  uint8_t depth = MAX(w, MAX(r, MAX(g, b)));
-  if (usePal) depth = 255;
-  depth /= (((256 - SEGMENT.intensity) / 16) + 1);
-
-  for (unsigned i = 0; i < SEGLEN; i++) {
-    const uint8_t flicker = hw_random8(depth);
-
-    if (!usePal) {
-      const uint8_t nr = qsub8(r, flicker);
-      const uint8_t ng = qsub8(g, flicker);
-      const uint8_t nb = qsub8(b, flicker);
-      const uint8_t nw = qsub8(w, flicker);
-      SEGMENT.setPixelColor((int)i, nr, ng, nb, nw);
-    } else {
-      SEGMENT.setPixelColor((int)i,
-        SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 0, 255 - flicker));
-    }
-  }
-
-  SEGMENT.step = it;
-  
-}
-static const char PM_EFFECT_CONFIG__FIRE_FLICKER[] PROGMEM =
-"Fire Flicker@"                  // Effect name
-"!,!,,,,,Use Palette"             // CB2 toggle for palette enable
-";"
-""                               // No segment color labels
-";"
-"!"                              // Palette picker enabled
-";"
-"01"                             // 1D icon
-";"
-"sx=188,ix=228,o2=1,paln=Gradient Fire 01" // Defaults: mid SX/IX, palette preloaded, CB2=off
-;
-static const char PM_EFFECT_DESCRI__FIRE_FLICKER[] PROGMEM =
-"Simulated fire flicker.\n\r"
-"SX:Flicker rate (update speed)\n\r"
-"IX:Flicker depth (darkening strength)\n\r"
-"CB2:Toggle palette use\n\r"
-"EP:!\n\r"
-"GP:!";
-
-
-/****************************************************************************************************************************
- **************************************************************************************************************************** 
- * Sparkle/Twinkle
- ****************************************************************************************************************************
- ****************************************************************************************************************************/
-
-/***************************************************************************************************
- * EFFECT: Sparkle
- * Blink one random LED over a palette-derived background.
- * - If CB2 (Overlay) is OFF, background repaints from palette each frame; ON keeps prior frame.
- * - SX sets blink cadence (faster with higher SX). IX not used.
- * 
- * Inspired by www.tweaking4all.com/hardware/arduino/adruino-led-strip-effects/
- * @note : Converted from WLED Effects "mode_sparkle"
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Sparkle()
-{
-  if (!SEGMENT.check2) for(unsigned i = 0; i < SEGLEN; i++) {
-    SEGMENT.setPixelColor(i, SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 1));
-  }
-  uint32_t cycleTime = 10 + (255 - SEGMENT.speed)*2;
-  uint32_t it = effect_start_time / cycleTime;
-  if (it != SEGMENT.step)
-  {
-    SEGMENT.aux0 = hw_random16(SEGLEN); // aux0 stores the random led index
-    SEGMENT.step = it;
-  }
-
-  SEGMENT.setPixelColor(SEGMENT.aux0, SEGCOLOR(0));
-
-  
-  
-}
-static const char PM_EFFECT_CONFIG__SPARKLE[] PROGMEM =
-"Sparkle@"
-"!,,,,,,Overlay"
-";"
-"!,!"   // seg color labels unused here
-";"
-"!"     // palette picker
-";"
-"1"     // 1D icon
-";"
-"m12=0";
-static const char PM_EFFECT_DESCRI__SPARKLE[] PROGMEM =
-"Blink one random LED.\n\r"
-"SX:BlinkRate\n\r"
-"CB2:Overlay\n\r"
-"EP:!\n\r"
-"GP:!";
-
-
 /***************************************************************************************************
  * EFFECT: Sparkle Dark
  * Fill with base (Bg), flash single pixels in Fx color at random.
@@ -8071,275 +10537,6 @@ static const char PM_EFFECT_DESCRI__RANDOM_COLOR[] PROGMEM =
 "Whole strip shows one random color, then fades to the next.\n\r"
 "SX: Hold time per color (lower = longer)\n\r"
 "IX: Fade duration (higher = longer)";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Classic “rainbow cycle” over the entire strip. Hue index advances with time and by position; IX controls band size.
- *                Controls
- *                  • SX (speed)  : temporal advance rate of the rainbow
- *                  • IX (size)   : spatial step; larger values = wider color bands (coarser gradient)
- *                Implementation
- *                  • counter = (millis() * ((SX>>2)+2)) >> 8
- *                  • index(i) = counter + i * (16 << (IX/29)) / SEGLEN
- *                  • Pixel color = wheel( index(i) )
- * @note        : Converted from WLED Effect "mode_rainbow_cycle".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Rainbow_Cycle()
-{
-
-  uint16_t counter = (millis() * ((SEGMENT.speed >> 2) +2)) & 0xFFFF;
-  counter = counter >> 8;
-  
-  for(unsigned i = 0; i < SEGLEN; i++) {
-    //intensity/29 = 0 (1/16) 1 (1/8) 2 (1/4) 3 (1/2) 4 (1) 5 (2) 6 (4) 7 (8) 8 (16)
-    uint8_t index = (i * (16 << (SEGMENT.intensity /29)) / SEGLEN) + counter;
-    SEGMENT.setPixelColor(i, SEGMENT.color_wheel(index));
-  }
-
-  
-  
-}
-static const char PM_EFFECT_CONFIG__RAINBOW_CYCLE[] PROGMEM =
-"Rainbow Cycle@"                           // Name (fixed typo)
-"!,Size,,,,,,,,"                       // 10 fields
-";"
-""                                         // no segment color labels
-";"
-""                                         // no palette picker (uses wheel)
-";"
-"1"                                        // icon flags: 1D
-";"
-"sx=96,"                                   // defaults
-"ix=64"
-;
-static const char PM_EFFECT_DESCRI__RAINBOW_CYCLE[] PROGMEM =
-"Cycles a full rainbow across the strip.\n\r"
-"SX: Rainbow flow speed\n\r"
-"IX: Band size (higher = wider bands)";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Running-waves core. Draws a palette-colored wave blended over Color 1 (and optionally a mirrored second wave).
- *                Modes
- *                  • saw=false  → use smooth sin8_t() (classic running lights)
- *                  • saw=true   → use a shaped saw/sine hybrid for snappier edges
- *                  • dual=true  → render a second wave mirrored about the strip center; result is a 50/50 blend of both
- *                Controls (via SEGMENT)
- *                  • SX (speed)      : phase advance rate (counter = t * SX >> 9)
- *                  • IX (wave width) : horizontal scale; larger IX shrinks wavelength (x_scale = IX >> 2)
- *                  • Palette         : color_from_palette_wled(i, ... , slot=0) for wave A, slot=2 for wave B; Color 1 is the base
- *                Rendering
- *                  1) For each i, compute phase a = i*x_scale - counter (optionally shape if saw=true).
- *                  2) s = sin8_t(a) or sin_gap(a); ca = blend(Color1, Palette(i, slot=0), s).
- *                  3) If dual: compute mirrored phase at (SEGLEN-1-i), build cb from slot=2, then ca = blend(ca, cb, 127).
- *                  4) Write ca to pixel i.
- *                Notes
- *                  • sin_gap() yields a gap around the minima/maxima, emphasizing contrast for the dual case.
- *                  • To change base fill, adjust the Color 1 choice or prefill the strip before calling.
- * @note        : Converted from WLED Effects "running".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Base_RunningWaves(bool saw, bool dual)
-{
-
-  unsigned x_scale = SEGMENT.intensity >> 2;
-  uint32_t counter = (effect_start_time * SEGMENT.speed) >> 9;
-
-  for (unsigned i = 0; i < SEGLEN; i++) {
-    unsigned a = i*x_scale - counter;
-    if (saw) {
-      a &= 0xFF;
-      if (a < 16)
-      {
-        a = 192 + a*8;
-      } else {
-        a = map(a,16,255,64,192);
-      }
-      a = 255 - a;
-    }
-    uint8_t s = dual ? sin_gap(a) : sin8_t(a);
-    uint32_t ca = color_blend(SEGCOLOR(1), SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 0), s);
-    if (dual) {
-      unsigned b = (SEGLEN-1-i)*x_scale - counter;
-      uint8_t t = sin_gap(b);
-      uint32_t cb = color_blend(SEGCOLOR(1), SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 2), t);
-      ca = color_blend(ca, cb, uint8_t(127));
-    }
-    SEGMENT.setPixelColor(i, ca);
-  }
-
-  
-  
-}
-
-
-/***************************************************************************************************
- * EFFECT: Running Lights (sine)
- * Smooth sine wave runs across the strip, blending palette over background.
- *
- * CONTROLS
- *   SX: wave speed
- *   IX: wave width (spacing)
- *   EP/GP: !
- **************************************************************************************************/
-void mAnimatorLight::EffectAnim__Running_Lights()
-{
-  return EffectAnim__Base_RunningWaves(false);
-}
-static const char PM_EFFECT_CONFIG__RUNNING_LIGHTS[] PROGMEM =
-"Running@"
-"!,Wave width,,,,,,,,"
-";"
-""      // no segment color labels
-";"
-"!"     // palette picker
-";"
-"1"     // 1D icon
-";"
-"s1=0";
-static const char PM_EFFECT_DESCRI__RUNNING_LIGHTS[] PROGMEM =
-"Sine running lights over bg.\n\r"
-"SX:WaveSpeed\n\r"
-"IX:WaveWidth\n\r"
-"EP:!\n\r"
-"GP:!";
-
-
-/***************************************************************************************************
- * EFFECT: Saw
- * Sawtooth wave variant of Running Lights (harder ramps), blended over background.
- *
- * CONTROLS
- *   SX: wave speed
- *   IX: width
- *   EP/GP: !
- **************************************************************************************************/
-void mAnimatorLight::EffectAnim__Saw()
-{
-  return EffectAnim__Base_RunningWaves(true);
-}
-static const char PM_EFFECT_CONFIG__SAW[] PROGMEM =
-"Saw@"
-"!,Width,,,,,,,,"
-";"
-""      // no segment color labels
-";"
-"!"     // palette picker
-";"
-"1"     // 1D icon
-";"
-"s1=0";
-static const char PM_EFFECT_DESCRI__SAW[] PROGMEM =
-"Sawtooth running lights.\n\r"
-"SX:WaveSpeed\n\r"
-"IX:Width\n\r"
-"EP:!\n\r"
-"GP:!";
-
-
-/***************************************************************************************************
- * EFFECT: Running Dual
- * Two sine waves run in opposite directions and are blended together over background.
- *
- * CONTROLS
- *   SX: wave speed
- *   IX: wave width
- *   L/R: segment colors (labels)
- *   EP/GP: !
- **************************************************************************************************/
-void mAnimatorLight::EffectAnim__Running_Dual()
-{
-  return EffectAnim__Base_RunningWaves(false, true);
-}
-static const char PM_EFFECT_CONFIG__RUNNING_DUAL[] PROGMEM =
-"Running Dual@"
-"!,Wave width,,,,,,,,"
-";"
-"L, ,R"  // segment color labels (Left/Right)
-";"
-"!"      // palette picker
-";"
-"1"      // 1D icon
-";"
-"s1=0";
-static const char PM_EFFECT_DESCRI__RUNNING_DUAL[] PROGMEM =
-"Opposed sine waves, blended.\n\r"
-"SX:WaveSpeed\n\r"
-"IX:WaveWidth\n\r"
-"L/R:SegColors\n\r"
-"EP:!\n\r"
-"GP:!";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Twinkle — progressively lights up a random set of pixels, then resets and repeats.
- *                Behavior
- *                  • Each frame fades the whole segment (soft tails).
- *                  • A PRNG selects distinct LED indices; the active set size grows from 1 → maxOn, where maxOn scales with IX.
- *                  • When the active count reaches maxOn, a new PRNG seed is chosen and the cycle restarts.
- *
- *                Controls
- *                  • SX (Speed)   : cadence of new picks (higher = faster updates).
- *                  • IX (Density) : maximum number of simultaneously lit pixels (maps 0..255 → 1..SEGLEN).
- *                  • Palette      : active palette provides the twinkle color at index=j.
- *
- *                Implementation
- *                  • step holds the last “frame bucket” computed from effect_start_time / cycleTime.
- *                  • aux0 = current active-pick count, aux1 = PRNG seed (16-bit LCG).
- *                  • Fades via fade_out(224) for mellow trails; each chosen j is painted from the palette.
- *
- * @note        : Converted from WLED Effects "mode_twinkle".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Twinkle()
-{
-  
-  SEGMENT.fade_out(224);
-
-  uint32_t cycleTime = 20 + (255 - SEGMENT.speed)*5;
-  uint32_t it = effect_start_time / cycleTime;
-  if (it != SEGMENT.step)
-  {
-    unsigned maxOn = map(SEGMENT.intensity, 0, 255, 1, SEGLEN); // make sure at least one LED is on
-    if (SEGMENT.aux0 >= maxOn)
-    {
-      SEGMENT.aux0 = 0;
-      SEGMENT.aux1 = hw_random(); //new seed for our PRNG
-    }
-    SEGMENT.aux0++;
-    SEGMENT.step = it;
-  }
-
-  unsigned PRNG16 = SEGMENT.aux1;
-
-  for (unsigned i = 0; i < SEGMENT.aux0; i++)
-  {
-    PRNG16 = (uint16_t)(PRNG16 * 2053) + 13849; // next 'random' number
-    uint32_t p = (uint32_t)SEGLEN * (uint32_t)PRNG16;
-    unsigned j = p >> 16;
-    SEGMENT.setPixelColor(j, SEGMENT.color_from_palette_wled(j, true, PALETTE_SOLID_WRAP, 0));
-  }
-
-  
-  
-}
-static const char PM_EFFECT_CONFIG__TWINKLE[] PROGMEM =
-"Twinkle@"                                    // Name
-"!,Density,,,,,,,,,"                      // 10 fields
-";"
-""                                            // no segment colour labels
-";"
-"!"                                           // palette picker
-";"
-"1"                                           // 1D icon
-";"
-"paln=Fairy,"                                 // defaults
-"sx=120,"
-"ix=160"
-;
-static const char PM_EFFECT_DESCRI__TWINKLE[] PROGMEM =
-"Randomly lights a growing set of pixels, then reseeds and repeats.\n\r"
-"SX: Update cadence (faster = more picks per time)\n\r"
-"IX: Max simultaneous pixels (density)\n\r"
-"Uses the active palette for color.";
 
 
 /*******************************************************************************************************************************************************************************************************************
@@ -8710,112 +10907,6 @@ static const char PM_EFFECT_DESCRI__RUNNING_RANDOM[] PROGMEM =
 "IX:ZoneSize";
 
 
-/*******************************************************************************************************************************************************************************************************************
- * @description : Gradient (base) — traveling blend window between a solid segment color and the active palette.
- *                How it works
- *                  • A phase “pp” (0..SEGLEN-1) advances with SX (speed). For each LED i, we compute a distance to the moving center.
- *                  • The distance is mapped to a blend factor 0..255 using a “border” width (brd) derived from IX (intensity).
- *                  • Pixels near the center blend more toward SEGCOLOR(0); farther pixels blend toward the palette color at i.
- *                  • When loading==true, the window acts one-sided (hard front); otherwise it wraps symmetrically (soft gradient band).
- *
- *                Controls
- *                  • SX (Speed) : motion speed of the gradient center.
- *                  • IX (Spread): effective half-width of the gradient band (higher = wider/softer).
- *                  • Palette    : provides the secondary color; primary is SEGCOLOR(0).
- *
- *                Notes
- *                  • The base performs all math; “Gradient” uses the soft band, “Loading” uses the hard front.
- *                  • Converted from WLED effect "gradient_base".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Base_Gradient(bool loading)
-{
-  if (SEGLEN == 1) return EFFECT_DEFAULT();
-  uint16_t counter = effect_start_time * ((SEGMENT.speed >> 2) + 1);
-  uint16_t pp = (counter * SEGLEN) >> 16;
-  if (SEGMENT.call == 0) pp = 0;
-  int val; //0 = sec 1 = pri
-  int brd = 1 + loading ? SEGMENT.intensity/2 : SEGMENT.intensity/4;
-  //if (brd < 1) brd = 1;
-  int p1 = pp-SEGLEN;
-  int p2 = pp+SEGLEN;
-
-  for (int i = 0; i < (int)SEGLEN; i++) {
-    if (loading) {
-      val = abs(((i>pp) ? p2:pp) - i);
-    } else {
-      val = min(abs(pp-i),min(abs(p1-i),abs(p2-i)));
-    }
-    val = (brd > val) ? (val * 255) / brd : 255;
-    SEGMENT.setPixelColor(i, color_blend(SEGCOLOR(0), SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 1), uint8_t(val)));
-  }
-
-  
-  
-}
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Gradient — soft, symmetric gradient band that travels along the strip, mixing SEGCOLOR(0) with the active palette.
- *                • SX (Speed)  : travel speed of the band center.
- *                • IX (Spread) : band half-width (higher = broader/softer).
- *                • Palette     : supplies the “background” color field blended against SEGCOLOR(0).
- * @note        : Converted from WLED effect "mode_gradient".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Gradient(void) {
-  return EffectAnim__Base_Gradient(false);
-}
-static const char PM_EFFECT_CONFIG__GRADIENT[] PROGMEM =
-"Gradient@"                                   // Name
-"!,Spread,,,,,,,,,"                       // 10 fields after '@'
-";"
-"Primary"                                     // Segment Colour Names (SEGCOLOR(0) = foreground)
-";"
-"!"                                           // palette picker (secondary/background field)
-";"
-"1"                                           // 1D icon
-";"
-"paln=Rainbow 16,"                            // defaults
-"sx=96,"                                      // default speed
-"ix=16"                                       // default spread
-;
-static const char PM_EFFECT_DESCRI__GRADIENT[] PROGMEM =
-"Soft traveling band blending Primary color with the active palette.\n\r"
-"SX: Band speed\n\r"
-"IX: Band spread (width)\n\r"
-"Primary = SEGCOLOR(0)";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Loading — hard-front “loading bar” that sweeps across the strip, fading into the palette field behind it.
- *                • SX (Speed) : sweep rate of the front.
- *                • IX (Fade)  : front thickness / fade-behind amount (higher = broader, softer falloff).
- *                • Palette    : field color; the advancing front blends from SEGCOLOR(0) into the palette behind it.
- * @note        : Converted from WLED effect "mode_loading".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Loading(void) {
-  return EffectAnim__Base_Gradient(true);
-}
-static const char PM_EFFECT_CONFIG__LOADING[] PROGMEM =
-"Loading@"                                    // Name
-"!,Fade,,,,,,,,,"                         // 10 fields
-";"
-"Primary"                                     // SEGCOLOR(0) = front color
-";"
-"!"                                           // palette picker
-";"
-"1"                                           // 1D
-";"
-"paln=Rainbow 16,"                            // defaults
-"sx=96,"                                      // default speed
-"ix=16"                                       // default fade thickness
-;
-static const char PM_EFFECT_DESCRI__LOADING[] PROGMEM =
-"Hard-front loading sweep that blends into the active palette.\n\r"
-"SX: Sweep speed\n\r"
-"IX: Front thickness / fade\n\r"
-"Primary = SEGCOLOR(0)";
-
-
 /************************************************************************************************************************************
  * @description : Two runners 180° apart. Optional fading tail and optional backfill between frames.
  *   - Speed  : travel rate around the strip
@@ -8917,412 +11008,6 @@ static const char PM_EFFECT_DESCRI__TWO_DOTS[] PROGMEM =
 
 
 /*******************************************************************************************************************************************************************************************************************
- * @description : Fairy — palette “field” with independent flasher pixels that flicker on/off at varied rates, plus global shimmer coupling.
- *                • Base field: every pixel is assigned a stable pseudo-random palette color (seeded so it doesn’t change each frame).
- *                • Flashers: a sparse subset of pixels independently toggles ON/OFF with randomized durations, easing the first 255 ms.
- *                • Shimmer: when many flashers are bright in the same zone, non-flasher pixels dim slightly (simulates voltage sag).
- *
- * Controls
- *   • SX (Speed)   : changes typical ON/OFF durations of flashers (faster = snappier flicker).
- *   • IX (Density) : how many flashers exist (0 = none; 255 ≈ every pixel is eligible).
- *   • Palette      : drives both base field and flasher color tones. SEGCOLOR(1) is used to warm/cool the flasher blend.
- *
- * Implementation
- *   • Deterministic PRNG seeds a per-pixel base palette index (unchanged across frames).
- *   • Flashers are distributed in zones; each flasher keeps (stateOn, stateStart, stateDur). First 255 ms of a state are used to compute
- *     a fade ramp; zone-average brightness yields a globalPeakBri to create subtle “shimmer” across neighbors.
- *
- * Notes
- *   • Memory: sizeof(Flasher) * numFlashers (dynamic per intensity).
- *   • Time base: effect_start_time (ms), 16-bit local snapshot for state timers.
- *   • Converted from WLED effect "mode_fairy".
- *******************************************************************************************************************************************************************************************************************/
-//4 bytes
-typedef struct Flasher {
-  uint16_t stateStart;
-  uint8_t stateDur;
-  bool stateOn;
-} flasher;
-
-#define FLASHERS_PER_ZONE 6
-#define MAX_SHIMMER 92
-
-void mAnimatorLight::EffectAnim__Fairy(void) {
-
-  //set every pixel to a 'random' color from palette (using seed so it doesn't change between frames)
-  uint16_t PRNG16 = 5100 + getCurrSegmentId();
-  for (unsigned i = 0; i < SEGLEN; i++) {
-    PRNG16 = (uint16_t)(PRNG16 * 2053) + 1384; //next 'random' number
-    SEGMENT.setPixelColor(i, SEGMENT.color_from_palette_wled(PRNG16 >> 8, false, false, 0));
-  }
-
-  //amount of flasher pixels depending on intensity (0: none, 255: every LED)
-  if (SEGMENT.intensity == 0) return;
-  unsigned flasherDistance = ((255 - SEGMENT.intensity) / 28) +1; //1-10
-  unsigned numFlashers = (SEGLEN / flasherDistance) +1;
-
-  unsigned dataSize = sizeof(flasher) * numFlashers;
-  if (!SEGMENT.allocateData(dataSize)) return; //allocation failed
-  Flasher* flashers = reinterpret_cast<Flasher*>(SEGMENT.data);
-  unsigned now16 = effect_start_time & 0xFFFF;
-
-  //Up to 11 flashers in one brightness zone, afterwards a new zone for every 6 flashers
-  unsigned zones = numFlashers/FLASHERS_PER_ZONE;
-  if (!zones) zones = 1;
-  unsigned flashersInZone = numFlashers/zones;
-  uint8_t flasherBri[FLASHERS_PER_ZONE*2 -1];
-
-  for (unsigned z = 0; z < zones; z++) {
-    unsigned flasherBriSum = 0;
-    unsigned firstFlasher = z*flashersInZone;
-    if (z == zones-1) flashersInZone = numFlashers-(flashersInZone*(zones-1));
-
-    for (unsigned f = firstFlasher; f < firstFlasher + flashersInZone; f++) {
-      unsigned stateTime = uint16_t(now16 - flashers[f].stateStart);
-      //random on/off time reached, switch state
-      if (stateTime > flashers[f].stateDur * 10) {
-        flashers[f].stateOn = !flashers[f].stateOn;
-        if (flashers[f].stateOn) {
-          flashers[f].stateDur = 12 + hw_random8(12 + ((255 - SEGMENT.speed) >> 2)); //*10, 250ms to 1250ms
-        } else {
-          flashers[f].stateDur = 20 + hw_random8(6 + ((255 - SEGMENT.speed) >> 2)); //*10, 250ms to 1250ms
-        }
-        //flashers[f].stateDur = 51 + hw_random8(2 + ((255 - SEGMENT.speed) >> 1));
-        flashers[f].stateStart = now16;
-        if (stateTime < 255) {
-          flashers[f].stateStart -= 255 -stateTime; //start early to get correct bri
-          flashers[f].stateDur += 26 - stateTime/10;
-          stateTime = 255 - stateTime;
-        } else {
-          stateTime = 0;
-        }
-      }
-      if (stateTime > 255) stateTime = 255; //for flasher brightness calculation, fades in first 255 ms of state
-      //flasherBri[f - firstFlasher] = (flashers[f].stateOn) ? 255-SEGMENT.gamma8((510 - stateTime) >> 1) : SEGMENT.gamma8((510 - stateTime) >> 1);
-      flasherBri[f - firstFlasher] = (flashers[f].stateOn) ? stateTime : 255 - (stateTime >> 0);
-      flasherBriSum += flasherBri[f - firstFlasher];
-    }
-    //dim factor, to create "shimmer" as other pixels get less voltage if a lot of flashers are on
-    unsigned avgFlasherBri = flasherBriSum / flashersInZone;
-    unsigned globalPeakBri = 255 - ((avgFlasherBri * MAX_SHIMMER) >> 8); //183-255, suitable for 1/5th of LEDs flashers
-
-    for (unsigned f = firstFlasher; f < firstFlasher + flashersInZone; f++) {
-      uint8_t bri = (flasherBri[f - firstFlasher] * globalPeakBri) / 255;
-      PRNG16 = (uint16_t)(PRNG16 * 2053) + 1384; //next 'random' number
-      unsigned flasherPos = f*flasherDistance;
-      SEGMENT.setPixelColor(flasherPos, color_blend(SEGCOLOR(1), SEGMENT.color_from_palette_wled(PRNG16 >> 8, false, false, 0), bri));
-      for (unsigned i = flasherPos+1; i < flasherPos+flasherDistance && i < SEGLEN; i++) {
-        PRNG16 = (uint16_t)(PRNG16 * 2053) + 1384; //next 'random' number
-        SEGMENT.setPixelColor(i, SEGMENT.color_from_palette_wled(PRNG16 >> 8, false, false, 0, globalPeakBri));
-      }
-    }
-  }
-  
-}
-static const char PM_EFFECT_CONFIG__FAIRY[] PROGMEM =
-"Fairy@"                                      // Name
-"!,Flash density,,,,,,,Overlay,"          // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
-";"
-"Fx"                                          // Segment Colour Names (SEGCOLOR(1) = flasher blend tone)
-";"
-"!"                                           // palette picker (primary palette)
-";"
-"1"                                           // 1D strip icon
-";"
-"paln=Fairy,"                                 // defaults
-"sx=128,"                                     // medium flicker tempo
-"ix=160"                                      // moderate density
-;
-static const char PM_EFFECT_DESCRI__FAIRY[] PROGMEM =
-"Palette field with randomized flashers + subtle global shimmer.\n\r"
-"SX: Flicker tempo\n\r"
-"IX: Flasher density\n\r"
-"SEGCOL(1): Flasher blend tone";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Twinkle Fairy — per-pixel flasher model (all pixels have their own ON/OFF state), producing dense twinkling that rises/falls smoothly.
- *
- * Controls
- *   • SX (Speed)   : sets rise/fall time and OFF cadence (faster = snappier twinkle).
- *   • IX (Mood)    : biases maximum ON duration (lower = more “sparkly”, higher = longer glows).
- *   • Palette      : per-pixel color tones. SEGCOLOR(1) blends in to warm/cool the output.
- *
- * Implementation
- *   • Each pixel stores a Flasher (stateOn, stateStart, stateDur). A per-pixel 16-bit PRNG ensures adjacent pixels differ in hue.
- *   • Brightness envelope uses gamma shaping over a configurable riseFallTime; state durations adapt to SX/IX in real-time.
- *
- * Notes
- *   • Memory: 4 bytes per pixel (Flasher) — heavier than “Fairy” but enables dense, independent twinkles.
- *   • Converted from WLED effect "mode_twinkle_fairy".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Twinkle_Fairy(void) {
-
-  unsigned dataSize = sizeof(flasher) * SEGLEN;
-  if (!SEGMENT.allocateData(dataSize)) return EFFECT_DEFAULT(); //allocation failed
-  Flasher* flashers = reinterpret_cast<Flasher*>(SEGMENT.data);
-  unsigned now16 = effect_start_time & 0xFFFF;
-  uint16_t PRNG16 = 5100 + getCurrSegmentId();
-
-  unsigned riseFallTime = 400 + (255-SEGMENT.speed)*3;
-  unsigned maxDur = riseFallTime/100 + ((255 - SEGMENT.intensity) >> 2) + 13 + ((255 - SEGMENT.intensity) >> 1);
-
-  for (unsigned f = 0; f < SEGLEN; f++) {
-    uint16_t stateTime = now16 - flashers[f].stateStart;
-    //random on/off time reached, switch state
-    if (stateTime > flashers[f].stateDur * 100) {
-      flashers[f].stateOn = !flashers[f].stateOn;
-      bool init = !flashers[f].stateDur;
-      if (flashers[f].stateOn) {
-        flashers[f].stateDur = riseFallTime/100 + ((255 - SEGMENT.intensity) >> 2) + hw_random8(12 + ((255 - SEGMENT.intensity) >> 1)) +1;
-      } else {
-        flashers[f].stateDur = riseFallTime/100 + hw_random8(3 + ((255 - SEGMENT.speed) >> 6)) +1;
-      }
-      flashers[f].stateStart = now16;
-      stateTime = 0;
-      if (init) {
-        flashers[f].stateStart -= riseFallTime; //start lit
-        flashers[f].stateDur = riseFallTime/100 + hw_random8(12 + ((255 - SEGMENT.intensity) >> 1)) +5; //fire up a little quicker
-        stateTime = riseFallTime;
-      }
-    }
-    if (flashers[f].stateOn && flashers[f].stateDur > maxDur) flashers[f].stateDur = maxDur; //react more quickly on intensity change
-    if (stateTime > riseFallTime) stateTime = riseFallTime; //for flasher brightness calculation, fades in first 255 ms of state
-    unsigned fadeprog = 255 - ((stateTime * 255) / riseFallTime);
-    uint8_t flasherBri = (flashers[f].stateOn) ? 255-gamma8(fadeprog) : gamma8(fadeprog);
-    unsigned lastR = PRNG16;
-    unsigned diff = 0;
-    while (diff < 0x4000) { //make sure colors of two adjacent LEDs differ enough
-      PRNG16 = (uint16_t)(PRNG16 * 2053) + 1384; //next 'random' number
-      diff = (PRNG16 > lastR) ? PRNG16 - lastR : lastR - PRNG16;
-    }
-    SEGMENT.setPixelColor(f, color_blend(SEGCOLOR(1), SEGMENT.color_from_palette_wled(PRNG16 >> 8, false, false, 0), flasherBri));
-  }
-  
-}
-static const char PM_EFFECT_CONFIG__TWINKLE_FAIRY[] PROGMEM =
-"Twinkle Fairy@"                              // Name
-"!,Intensity,,,,,,,,,"                    // 10 fields
-";"
-"Fx"                                          // SEGCOLOR(1) as blend tone
-";"
-"!"                                           // palette picker
-";"
-"1"                                           // 1D
-";"
-"paln=Fairy,"                                 // defaults
-"sx=128,"
-"ix=128"
-;
-static const char PM_EFFECT_DESCRI__TWINKLE_FAIRY[] PROGMEM =
-"Dense per-pixel twinkle with smooth rise/fall.\n\r"
-"SX: Twinkle tempo\n\r"
-"IX: Max ON bias (mood)\n\r"
-"SEGCOL(1): Blend tone";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Tri-Color Wipe — wipes three colors (C0→C1→C2) across the strip in sequence, over a palette-tinted background.
- *
- * Controls
- *   • Colors       : SEGCOLOR(0), SEGCOLOR(1), SEGCOLOR(2) are the three wipe colors.
- *   • SX (Speed)   : wipe rate (via frame time base). IX not used.
- *   • Palette      : used to prefill the background; wipes draw solid SEGCOLORs over it.
- *
- * Implementation
- *   • Computes a 0..(3*SEGLEN) position and selects which phase (0,1,2) to wipe; draws up to the offset each frame.
- *
- * Notes
- *   • Converted from WLED effect "mode_tricolor_wipe".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__TriColour_Wipe()
-{
-  uint32_t cycleTime = 1000 + (255 - SEGMENT.speed)*200;
-  uint32_t perc = effect_start_time % cycleTime;
-  unsigned prog = (perc * 65535) / cycleTime;
-  unsigned ledIndex = (prog * SEGLEN * 3) >> 16;
-  unsigned ledOffset = ledIndex;
-
-  for (unsigned i = 0; i < SEGLEN; i++)
-  {
-    SEGMENT.setPixelColor(i, SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 2));
-  }
-
-  if(ledIndex < SEGLEN) { //wipe from 0 to 1
-    for (unsigned i = 0; i < SEGLEN; i++)
-    {
-      SEGMENT.setPixelColor(i, (i > ledOffset)? SEGCOLOR(0) : SEGCOLOR(1));
-    }
-  } else if (ledIndex < SEGLEN*2) { //wipe from 1 to 2
-    ledOffset = ledIndex - SEGLEN;
-    for (unsigned i = ledOffset +1; i < SEGLEN; i++)
-    {
-      SEGMENT.setPixelColor(i, SEGCOLOR(1));
-    }
-  } else //wipe from 2 to 0
-  {
-    ledOffset = ledIndex - SEGLEN*2;
-    for (unsigned i = 0; i <= ledOffset; i++)
-    {
-      SEGMENT.setPixelColor(i, SEGCOLOR(0));
-    }
-  }
-
-    
-}
-static const char PM_EFFECT_CONFIG__TRICOLOR_WIPE[] PROGMEM =
-"Tri Wipe@"                                   // Name
-"!,,,,,,,,,,"                             // 10 fields
-";"
-"1,2,3"                                       // Segment Colour Names (C0,C1,C2)
-";"
-"!"                                           // palette picker (background tint)
-";"
-"1"                                           // 1D
-";"
-"paln=Party,"                                 // defaults
-"sx=128"
-;
-static const char PM_EFFECT_DESCRI__TRICOLOR_WIPE[] PROGMEM =
-"Three-color wipe over a palette background.\n\r"
-"SX: Wipe speed\n\r"
-"Colors: C0,C1,C2";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Tri-Palette Wipe
- *
- * Wipes three colours across the segment in sequence, repeating continuously.
- * Each complete wipe replaces the preceding colour across the segment.
- *
- * COLOUR SOURCES
- *   - Slot 1 : Primary palette.
- *   - Slot 2 : SEGCOLOR(0), or Palette2 when O2 is enabled.
- *   - Slot 3 : SEGCOLOR(1), used as the third/background colour.
- *
- * O1 controls palette iteration:
- *   - Disabled : Always use the first colour from each palette.
- *   - Enabled  : Advance palette colour indices after each three-wipe cycle.
- *
- * O2 controls the secondary palette:
- *   - Disabled : Slot 2 uses SEGCOLOR(0).
- *   - Enabled  : Slot 2 uses Palette2.
- *
- * Discrete palettes iterate through their actual colour entries.
- * CRGB16 palettes iterate through 16 evenly spaced palette positions.
- * Primary and secondary palette indices wrap independently.
- *
- * SX controls the proportion of each effect period occupied by the wipe:
- *   - 0   : Wipe occupies the complete period.
- *   - 255 : Immediate replacement.
- *   - 1..254 : Wipe followed by a static hold.
- *
- * EP defines the complete duration of one wipe. Three wipes form one
- * complete colour cycle. PALIX remains independent for live palettes.
- *
- * STATE
- *   - aux3 : Effect cycle start timestamp.
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__TriPalette_Wipe()
-{
-  const uint16_t seglen = SEGLEN;
-  if (seglen == 0 || SEGMENT.palette_loaded == nullptr) return;
-
-  const bool cycle_palette_colours = SEGMENT.check1;
-  const bool use_palette2 = SEGMENT.check2;
-  if (use_palette2 && !SEGMENT.EnsurePalette2Loaded(SEGMENT.palette2_id)) return;
-
-  const uint32_t now_ms = effect_start_time;
-  const uint32_t period_ms = max<uint32_t>(1UL, SEGMENT.get_effect_period());
-  if (SEGMENT.call == 0) SEGMENT.aux3 = now_ms;
-
-  // Calculate the current wipe phase and the palette cycle index.
-  const uint32_t elapsed_ms = now_ms - SEGMENT.aux3;
-  const uint32_t wipe_number = elapsed_ms / period_ms;
-  const uint8_t wipe_phase = static_cast<uint8_t>(wipe_number % 3U);
-  const uint32_t palette_cycle = cycle_palette_colours ? wipe_number / 3U : 0U;
-  const uint32_t within_ms = elapsed_ms % period_ms;
-
-  // SX determines the moving-wipe duration and the remaining static hold.
-  const uint32_t wipe_duration_ms = (period_ms * static_cast<uint32_t>(255U - SEGMENT.speed)) / 255U;
-  const uint16_t wipe_pixels = wipe_duration_ms == 0 ? seglen : static_cast<uint16_t>((static_cast<uint64_t>(min<uint32_t>(within_ms, wipe_duration_ms)) * seglen) / wipe_duration_ms);
-
-  // Select a palette colour by index, using 16 samples for CRGB16 palettes.
-  const auto sample_primary = [&](uint32_t cycle) -> uint32_t
-  {
-    const bool crgb16 = SEGMENT.palette_loaded->runtime_type == mPaletteLoaded::PALETTE_RUNTIME__CRGB16;
-    const uint16_t count = crgb16 ? 16U : max<uint16_t>(1U, SEGMENT.palette_loaded->colours_in_palette);
-    const uint16_t index = static_cast<uint16_t>(cycle % count);
-    if (crgb16) return SEGMENT.GetPaletteColour(static_cast<uint16_t>((static_cast<uint32_t>(index) * 255U) / (count - 1U)), PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_SMOOTH);
-    return SEGMENT.GetPaletteColour(index, PALETTE_INDEX__IS_EXACT_COLOUR, PALETTE_MODE__FORCE_DISCRETE, PALETTE_WRAP_HARDEDGE);
-  };
-
-  const auto sample_secondary = [&](uint32_t cycle) -> uint32_t
-  {
-    if (!use_palette2) return SEGCOLOR(0);
-    const bool crgb16 = SEGMENT.palette2_loaded->runtime_type == mPaletteLoaded::PALETTE_RUNTIME__CRGB16;
-    const uint16_t count = crgb16 ? 16U : max<uint16_t>(1U, SEGMENT.palette2_loaded->colours_in_palette);
-    const uint16_t index = static_cast<uint16_t>(cycle % count);
-    if (crgb16) return SEGMENT.GetPalette2Colour(static_cast<uint16_t>((static_cast<uint32_t>(index) * 255U) / (count - 1U)), PALETTE_INDEX__IS_255_RANGE, PALETTE_MODE__DEFAULT, PALETTE_WRAP_SMOOTH);
-    return SEGMENT.GetPalette2Colour(index, PALETTE_INDEX__IS_EXACT_COLOUR, PALETTE_MODE__FORCE_DISCRETE, PALETTE_WRAP_HARDEDGE);
-  };
-
-  // Resolve the previous and incoming colours for this wipe.
-  uint32_t previous_colour;
-  uint32_t incoming_colour;
-
-  switch (wipe_phase)
-  {
-    case 0:
-      previous_colour = SEGCOLOR(1);
-      incoming_colour = sample_primary(palette_cycle);
-      break;
-
-    case 1:
-      previous_colour = sample_primary(palette_cycle);
-      incoming_colour = sample_secondary(palette_cycle);
-      break;
-
-    default:
-      previous_colour = sample_secondary(palette_cycle);
-      incoming_colour = SEGCOLOR(1);
-      break;
-  }
-
-  // Paint the incoming colour progressively from the start of the segment.
-  for (uint16_t pixel = 0; pixel < seglen; ++pixel) SEGMENT.setPixelColor(pixel, pixel < wipe_pixels ? incoming_colour : previous_colour);
-}
-
-static const char PM_EFFECT_CONFIG__TRIPALETTE_WIPE[] PROGMEM =
-"Tri-Palette Wipe@"                             // Name
-"Wipe Speed,!,,,,Cycle Colours,Use Palette2,,!," // 10 fields after '@': 1sx,2ix,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
-";"
-"Slot 2,Background"                             // Segment Colour Names
-";"
-"!"                                             // Primary palette picker
-";"
-"1p"                                            // 1D icon, dual palette
-";"
-"paln=IceCream Floats,"
-"pal2=Cold White,"
-"sx=0,"
-"o1=1,"
-"o2=0,"
-"ep=3000"
-;
-
-static const char PM_EFFECT_DESCRI__TRIPALETTE_WIPE[] PROGMEM =
-"Three sequential wipes using palette and segment colours.\n\r"
-"Slot 1: Primary palette\n\r"
-"Slot 2: SEGCOLOR(0), or Palette2 when enabled\n\r"
-"Slot 3: SEGCOLOR(1), background colour\n\r"
-"O1: Cycle palette colours after each three-wipe sequence\n\r"
-"O2: Enable Palette2 for slot 2\n\r"
-"SX: Proportion of EP spent wiping\n\r"
-"EP: Complete duration of each wipe";
-
-
-/*******************************************************************************************************************************************************************************************************************
  * @description : Tri-Color Fade — continuously crossfades C0→C1→C2→C0 while preserving palette accents along the strip.
  *
  * Controls
@@ -9390,76 +11075,6 @@ static const char PM_EFFECT_DESCRI__TRICOLOR_FADE[] PROGMEM =
 "Crossfades C0→C1→C2 over a palette tint.\n\r"
 "SX: Fade tempo\n\r"
 "Colors: C0,C1,C2";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Multi Comet — up to 8 short comet heads spawn and run the strip with fading trails; optional alternating accent color.
- *
- * Controls
- *   • SX (Speed)   : update cadence for comet advancement.
- *   • IX (Trail)   : trail persistence (higher = longer/brighter trails).
- *   • Palette      : comet head color(s) from palette; SEGCOLOR(2) can override every other comet for contrast.
- *
- * Implementation
- *   • Keeps an array of comet indices. Each frame, fade background (based on IX), advance active comets, randomly spawn new ones at index 0.
- *   • Colors: if C2 set, alternate between palette and C2; otherwise all palette.
- *
- * Notes
- *   • Up to MAX_COMETS (8) active. Lightweight: only 16 bytes of indices plus fade pass.
- *   • Converted from WLED effect "mode_multi_comet".
- *******************************************************************************************************************************************************************************************************************/
-#define MAX_COMETS 8
-void mAnimatorLight::EffectAnim__Multi_Comet()
-{
-  uint32_t cycleTime = 10 + (uint32_t)(255 - SEGMENT.speed);
-  uint32_t it = effect_start_time / cycleTime;
-  if (SEGMENT.step == it) 
-  if (!SEGMENT.allocateData(sizeof(uint16_t) * MAX_COMETS)) return EFFECT_DEFAULT(); //allocation failed
-
-  SEGMENT.fade_out(SEGMENT.intensity/2 + 128);
-
-  uint16_t* comets = reinterpret_cast<uint16_t*>(SEGMENT.data);
-
-  for (unsigned i=0; i < MAX_COMETS; i++) {
-    if(comets[i] < SEGLEN) {
-      unsigned index = comets[i];
-      if (SEGCOLOR(2) != 0)
-      {
-        SEGMENT.setPixelColor(index, i % 2 ? SEGMENT.color_from_palette_wled(index, true, PALETTE_SOLID_WRAP, 0) : SEGCOLOR(2));
-      } else
-      {
-        SEGMENT.setPixelColor(index, SEGMENT.color_from_palette_wled(index, true, PALETTE_SOLID_WRAP, 0));
-      }
-      comets[i]++;
-    } else {
-      if(!hw_random16(SEGLEN)) {
-        comets[i] = 0;
-      }
-    }
-  }
-
-  SEGMENT.step = it;
-    
-}
-static const char PM_EFFECT_CONFIG__MULTI_COMET[] PROGMEM =
-"Multi Comet@"                                // Name
-"!,Trail,,,,,,,,,"                        // 10 fields
-";"
-"Alt"                                         // Segment Colour Names (SEGCOLOR(2) = alternate comet color)
-";"
-"!"                                           // palette picker
-";"
-"1"                                           // 1D
-";"
-"paln=Party,"                                 // defaults
-"sx=96,"                                      // moderate pace
-"ix=160"                                      // medium-long trail
-;
-static const char PM_EFFECT_DESCRI__MULTI_COMET[] PROGMEM =
-"Multiple short comets with fading trails; C2 alternates as an accent.\n\r"
-"SX: Comet speed\n\r"
-"IX: Trail persistence\n\r"
-"C2: Alternate comet color (optional)";
 
 
 /*******************************************************************************************************************************************************************************************************************
@@ -9656,57 +11271,6 @@ static const char PM_EFFECT_DESCRI__PRIDE_2015[] PROGMEM =
 
 
 /*******************************************************************************************************************************************************************************************************************
- * @description : Juggle — eight colored dots weaving in and out of sync.
- * Behavior
- *   • Eight points oscillate along the segment at varying beatsin88 frequencies.
- *   • Each dot blends its palette color (or raw HSV hue if no palette).
- *   • Fading trail is applied to create motion persistence.
- * Controls
- *   • SX (Speed) : oscillation frequency scaling.
- *   • IX (Trail) : fade strength (higher = shorter trail).
- *   • Palette    : colors for the dots (if defined).
- * @note : Converted from WLED Effects "mode_juggle".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Juggle()
-{
-  if (SEGLEN == 1) return EFFECT_DEFAULT();
-
-  SEGMENT.fadeToBlackBy(192 - (3 * SEGMENT.intensity / 4));
-  CRGB fastled_col;
-  byte dothue = 0;
-
-  for (int i = 0; i < 8; i++) {
-    int index = beatsin88_t((16 + SEGMENT.speed) * (i + 7), 0, SEGLEN - 1);
-    fastled_col = CRGB(SEGMENT.getPixelColor(index));
-    fastled_col |= (SEGMENT.check1 == 0)
-      ? CHSV(dothue, 220, 255)
-      : CRGB(ColorFromPalette_wled(SEGPALETTE, dothue, 255));
-    SEGMENT.setPixelColor(index, fastled_col);
-    dothue += 32;
-  }
-  
-}
-static const char PM_EFFECT_CONFIG__JUGGLE[] PROGMEM =
-"Juggle@"                     // Name
-"!,Trail,,,,PaletteOrRandom,,,,,"        // 10 fields (SX, IX)
-";"
-""                            // no segment colors
-";"
-"!"                           // palette enabled
-";"
-"1"                           // 1D strip
-";"
-"sx=64,"                      // default speed
-"ix=128"                      // default trail
-;
-static const char PM_EFFECT_DESCRI__JUGGLE[] PROGMEM =
-"Eight colored dots weave in and out of sync.\n\r"
-"SX: Speed of oscillation\n\r"
-"IX: Trail fade length\n\r"
-"Palette used for colors (HSV fallback if none)";
-
-
-/*******************************************************************************************************************************************************************************************************************
  * @description : Rotated palette mapper (1D & 2D). Treats the active palette as a color-filled “infinite” strip, then projects it onto your segment by
  *                rotating and scaling a virtual rectangle. Each pixel’s color is sampled from the X-position within that rotated space, so the palette
  *                can appear as angled bands, moving gradients, or multiple repeats—depending on the controls.
@@ -9862,93 +11426,6 @@ static const char PM_EFFECT_DESCRI__PALETTE[] PROGMEM =
 
 
 /********************************************************************************************************************************************************************************************************************
- * @description : Palette-driven color waves that “flow” along the strip. Evenly spaced hues advance over time while per-pixel brightness is sine-modulated.
- *                The result is smooth, layered color motion that blends 50/50 over existing pixels (additive look without hard overwrites).
- *
- * Controls
- *   • SX (Speed/Tempo) : base tempo of the wave evolution (higher = faster).
- *   • IX (Hue Spacing) : spacing between successive pixel hues (higher = wider color bands).
- *   • Palette          : source of hues for the waves (primary palette).
- *
- * Behavior
- *   • Uses a time-evolving hue accumulator (hue16) and a brightness oscillator (sin16) per pixel.
- *   • Per-frame “pseudotime” drives both hue drift and brightness modulation; intensity scales hue increment.
- *   • Each pixel blends the palette color at hue8 with its current buffer color at 128/255 (50%).
- *
- * Implementation
- *   • sPseudotime (SEGMENT.step) and sHue16 (SEGMENT.aux0) persist across frames to keep motion continuous.
- *   • beatsin88_t() shapes brightness depth, brightness phase increment, and the time multiplier for organic variation.
- *   • Palette lookup uses PALETTE_SOLID_WRAP and a per-pixel brightness ‘bri8’ derived from squared sine for smoother peaks.
- *
- * Notes & Limits
- *   • 1D effect (works on strips); for 2D segments it renders along the mapped 1D index order.
- *   • Does not allocate extra RAM; cost is O(SEGLEN) math + 1 palette read per pixel.
- *
- * @note        : Converted from WLED effect "mode_colorwaves".
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__ColourWaves()
-{
-  unsigned duration = 10 + SEGMENT.speed;
-  unsigned sPseudotime = SEGMENT.step;
-  unsigned sHue16 = SEGMENT.aux0;
-
-  unsigned brightdepth = beatsin88_t(341, 96, 224);
-  unsigned brightnessthetainc16 = beatsin88_t( 203, (25 * 256), (40 * 256));
-  unsigned msmultiplier = beatsin88_t(147, 23, 60);
-
-  unsigned hue16 = sHue16;//gHue * 256;
-  unsigned hueinc16 = beatsin88_t(113, 60, 300)*SEGMENT.intensity*10/255;  // Use the Intensity Slider for the hues
-
-  sPseudotime += duration * msmultiplier;
-  sHue16 += duration * beatsin88_t(400, 5, 9);
-  unsigned brightnesstheta16 = sPseudotime;
-
-  for (unsigned i = 0 ; i < SEGLEN; i++) {
-    hue16 += hueinc16;
-    uint8_t hue8 = hue16 >> 8;
-    unsigned h16_128 = hue16 >> 7;
-    if ( h16_128 & 0x100) {
-      hue8 = 255 - (h16_128 >> 1);
-    } else {
-      hue8 = h16_128 >> 1;
-    }
-
-    brightnesstheta16  += brightnessthetainc16;
-    unsigned b16 = sin16_t(brightnesstheta16) + 32768;
-
-    unsigned bri16 = (uint32_t)((uint32_t)b16 * (uint32_t)b16) / 65536;
-    uint8_t bri8 = (uint32_t)(((uint32_t)bri16) * brightdepth) / 65536;
-    bri8 += (255 - brightdepth);
-
-    SEGMENT.blendPixelColor(i, SEGMENT.color_from_palette_wled(hue8, false, PALETTE_SOLID_WRAP, 0, bri8), 128); // 50/50 mix
-  }
-  SEGMENT.step = sPseudotime;
-  SEGMENT.aux0 = sHue16;
-
-  
-}
-static const char PM_EFFECT_CONFIG__COLORWAVES[] PROGMEM =
-"Colour Waves@"                               // Name
-"!,Intensity,,,,,,,!,"                    // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
-";"                                           // ----------------------------------------- Sliders/SegCols
-""                                            // Segment Colour Names (none)
-";"                                           // ----------------------------------------- SegCols/PalPicker
-"!"                                           // palette picker (primary palette)
-";"                                           // ----------------------------------------- PalPicker/is1D2D
-"1"                                           // icon flags: 1D/strip
-";"                                           // ----------------------------------------- is1D2D/Defaults
-"paln=Party 16,"                             // default palette name
-"sx=140,"                                     // default speed (tempo)
-"ix=160"                                     // default intensity (hue spacing)
-;                                             // end
-static const char PM_EFFECT_DESCRI__COLORWAVES[] PROGMEM =
-"Palette-driven color waves with sine-modulated brightness; blends 50/50 over current pixels.\n\r"
-"SX: Tempo (higher = faster flow)\n\r"
-"IX: Hue spacing per LED (higher = wider bands)\n\r"
-"Uses the active palette.";
-
-
-/********************************************************************************************************************************************************************************************************************
  * @description : Palette stripes pulsing at a beats-per-minute rate. Color stripes are formed from the active palette and their brightness follows a sinusoidal beat.
  *
  * Controls
@@ -10010,195 +11487,6 @@ static const char PM_EFFECT_DESCRI__BPM[] PROGMEM =
 
 
 /********************************************************************************************************************************************************************************************************************
- * @description : Single-pixel twinkles that fade up, then fade down. New twinkles spawn randomly on dark pixels; active ones brighten until any RGB channel clips, then decay.
- *
- * Controls
- *   • SX (Fade Speed) : rate of both fade-up and fade-down (higher = faster changes).
- *   • IX (Spawn Rate) : probability of spawning new twinkles per frame (higher = more twinkles).
- *   • Palette         : twinkle color source (primary palette); per-spawn index is random, no blending.
- *
- * Behavior
- *   • Each LED carries a 1-bit state (“fade up” vs “fade down”) stored in a packed bitfield (SEGMENT.data, 1 bit/LED).
- *   • On “fade up”, the pixel is incrementally brightened; if any channel reaches 255, the state flips to “fade down”.
- *   • On “fade down”, the pixel fades toward black; once near black it may be chosen for a new twinkle.
- *   • Spawn attempts are limited each frame (≤1 per ~50 LEDs) and only occur on pixels currently black to avoid stomping.
- *
- * Implementation
- *   • Allocates (SEGLEN+7)/8 bytes for the per-LED bitfield; returns fallback if allocation fails.
- *   • Fade amounts use fract8 and scale with global brightness for consistent look at low brightness.
- *   • Color selection uses ColorFromPalette_wled(SEGPALETTE, hw_random8(), 64, NOBLEND) at spawn time and then intensity is managed by fade math.
- *
- * Notes & Limits
- *   • 1D effect; works on linearized order for 2D segments.
- *   • The bitfield avoids per-pixel structs and keeps RAM bounded; computational cost is O(SEGLEN) per frame.
- *
- * @note        : Converted from WLED effect "mode_twinkle_colour".
- ********************************************************************************************************************************************************************************************************************/
-// void mAnimatorLight::EffectAnim__Twinkle_Colour()
-// {
-//   unsigned dataSize = (SEGLEN+7) >> 3; //1 bit per LED
-//   if (!SEGMENT.allocateData(dataSize)) return EFFECT_DEFAULT(); //allocation failed
-
-//   CRGBW col, prev;
-//   fract8 fadeUpAmount = getBrightness()>28 ? 8 + (SEGMENT.speed>>2) : 68-getBrightness();
-//   fract8 fadeDownAmount = getBrightness()>28 ? 8 + (SEGMENT.speed>>3) : 68-getBrightness();
-//   for (unsigned i = 0; i < SEGLEN; i++) {
-//     CRGBW cur = SEGMENT.getPixelColor(i);
-//     prev = cur;
-//     unsigned index = i >> 3;
-//     unsigned  bitNum = i & 0x07;
-//     bool fadeUp = bitRead(SEGMENT.data[index], bitNum);
-
-//     if (fadeUp) {
-//       CRGBW incrementalColor = SEGMENT.color_fade(cur, fadeUpAmount, true);
-//       col = SEGMENT.color_add(cur, incrementalColor);
-
-//       if (col.r == 255 || col.g == 255 || col.b == 255) {
-//         bitWrite(SEGMENT.data[index], bitNum, false);
-//       }
-
-//       if (cur == prev) {  //fix "stuck" pixels
-//         SEGMENT.color_add(col, col);
-//         SEGMENT.setPixelColor(i, col);
-//       }
-//       else SEGMENT.setPixelColor(i, col);
-//     }
-//     else {
-//       col = SEGMENT.color_fade(cur, 255 - fadeDownAmount);
-//       SEGMENT.setPixelColor(i, col);
-//     }
-//   }
-
-//   for (unsigned j = 0; j <= SEGLEN / 50; j++) {
-//     if (hw_random8() <= SEGMENT.intensity) {
-//       for (unsigned times = 0; times < 5; times++) { //attempt to spawn a new pixel 5 times
-//         int i = hw_random16(SEGLEN);
-//         if (SEGMENT.getPixelColor(i) == 0) {
-//           unsigned index = i >> 3;
-//           unsigned  bitNum = i & 0x07;
-//           bitWrite(SEGMENT.data[index], bitNum, true);
-//           SEGMENT.setPixelColor(i, ColorFromPalette_wled(SEGPALETTE, hw_random8(), 64, NOBLEND));         
-//           break; //only spawn 1 new pixel per frame per 50 LEDs
-//         }
-//       }
-//     }
-//   }
-//   
-  
-// }
-// Modified 17Dec25: Added first-run behaviour to avoid draining previous effect's brightness (ie initial draw fading to black)
-void mAnimatorLight::EffectAnim__Twinkle_Colour()
-{
-  unsigned dataSize = (SEGLEN+7) >> 3; //1 bit per LED
-  if (!SEGMENT.allocateData(dataSize)) return EFFECT_DEFAULT(); //allocation failed
-
-  CRGBW col, prev;
-
-  uint8_t fadeUpAmount   = getBrightness()>28 ? 8 + (SEGMENT.speed>>2) : 68-getBrightness();
-  uint8_t fadeDownAmount = getBrightness()>28 ? 8 + (SEGMENT.speed>>3) : 68-getBrightness();
-
-  for (unsigned i = 0; i < SEGLEN; i++) {
-    CRGBW cur = SEGMENT.getPixelColor(i);
-    prev = cur;
-
-    unsigned index = i >> 3;
-    unsigned bitNum = i & 0x07;
-    bool fadeUp = bitRead(SEGMENT.data[index], bitNum);
-
-    if (fadeUp) {
-      CRGBW incrementalColor = SEGMENT.color_fade(cur, fadeUpAmount, true);
-      col = SEGMENT.color_add(cur, incrementalColor);
-
-      if (col.r == 255 || col.g == 255 || col.b == 255) {
-        bitWrite(SEGMENT.data[index], bitNum, false);
-      }
-
-      if (cur == prev) {  //fix "stuck" pixels (kept as-is per your original)
-        SEGMENT.color_add(col, col);
-        SEGMENT.setPixelColor(i, col);
-      }
-      else SEGMENT.setPixelColor(i, col);
-    }
-    else {
-      col = SEGMENT.color_fade(cur, 255 - fadeDownAmount);
-      SEGMENT.setPixelColor(i, col);
-    }
-  }
-
-  // -------------------- SPAWN LOGIC --------------------
-  // When check1 is enabled, for the first ~1s after effect init, relax the spawn condition.
-  // This avoids waiting for the whole previous frame to reach exactly 0 before twinkles begin.
-  const uint32_t now_ms = millis();
-  const bool preloadWindowActive =
-      (SEGMENT.check1) &&
-      (SEGMENT.effect_init_runtime != 0) &&
-      ((now_ms - SEGMENT.effect_init_runtime) < 1000UL);
-
-  // Near-black threshold during preload window:
-  // - tied to intensity (higher intensity => allow spawning onto brighter/dimmer remnants)
-  // - clamp to sane range
-  uint8_t nearBlackTh = 0;
-  if (preloadWindowActive) {
-    // 8..48 typical range
-    nearBlackTh = 8 + (SEGMENT.intensity >> 3);   // intensity/8
-    if (nearBlackTh > 48) nearBlackTh = 48;
-  }
-
-  for (unsigned j = 0; j <= SEGLEN / 50; j++) {
-    if (hw_random8() <= SEGMENT.intensity) {
-      for (unsigned times = 0; times < 5; times++) { //attempt to spawn a new pixel 5 times
-        int i = hw_random16(SEGLEN);
-
-        if (!preloadWindowActive) {
-          // Original behaviour: only spawn on fully black
-          if (SEGMENT.getPixelColor(i) == 0) {
-            unsigned index = i >> 3;
-            unsigned bitNum = i & 0x07;
-            bitWrite(SEGMENT.data[index], bitNum, true);
-            SEGMENT.setPixelColor(i, ColorFromPalette_wled(SEGPALETTE, hw_random8(), 64, NOBLEND));
-            break;
-          }
-        } else {
-          // Preload behaviour: allow spawn on "near black" pixels (breaks the 1+ sec dead zone)
-          CRGBW c = SEGMENT.getPixelColor(i);
-          uint8_t m = max(c.r, max(c.g, c.b)); // ignore W channel for gating (matches your clip logic)
-
-          if (m <= nearBlackTh) {
-            unsigned index = i >> 3;
-            unsigned bitNum = i & 0x07;
-            bitWrite(SEGMENT.data[index], bitNum, true);
-            SEGMENT.setPixelColor(i, ColorFromPalette_wled(SEGPALETTE, hw_random8(), 64, NOBLEND));
-            break;
-          }
-        }
-      }
-    }
-  }
-
-  
-}
-static const char PM_EFFECT_CONFIG__TWINKLE_COLOUR[] PROGMEM =
-"Twinkle Colours@"                             // Name
-"Fade speed,Spawn rate,,,,PreSpawn,,,,"
-";"
-""                                             // no segment colour labels
-";"
-"!"                                            // palette picker (primary)
-";"
-"1"                                            // 1D icon
-";"
-"paln=Fairy,"
-"sx=128,"
-"ix=160,"
-"m12=0"
-;
-static const char PM_EFFECT_DESCRI__TWINKLE_COLOUR[] PROGMEM =
-"Single-pixel twinkles that fade up then down using the active palette.\n\r"
-"SX: Fade speed\n\r"
-"IX: Spawn rate";
-
-
-/********************************************************************************************************************************************************************************************************************
  * @description : Calm water-like ripples, reminiscent of a lake at night. Multiple sine waves blend to modulate palette colors softly.
  * Controls
  *   • SX (Speed) : wave tempo (higher = faster ripples)
@@ -10244,380 +11532,6 @@ static const char PM_EFFECT_DESCRI__LAKE[] PROGMEM =
 "Soft rippling pattern like a calm lake at night.\n\r"
 "SX: Wave tempo (higher = faster)\n\r"
 "Uses the active palette.";
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Meteor effect — a bright head travels along the strip with a fading trail. Trail intensity decays randomly for a natural look.
- * Controls
- *   • SX (Speed) : meteor speed
- *   • IX (Trail) : trail decay strength
- *   • CB1        : use gradient palette addressing (on/off)
- *   • CB2        : smooth mode (on/off)
- *   • Palette    : used for coloring
- * Implementation
- *   • Per-pixel trail buffer (byte) decays each frame (randomized), head re-energizes to max.
- *   • “Smooth” mode uses continuous index/luma; otherwise discrete decay.
- * @note        : Converted from WLED effect "mode_meteor".
- ********************************************************************************************************************************************************************************************************************/
-// void mAnimatorLight::EffectAnim__Meteor()
-// {
-  
-//   if (SEGLEN == 1) return EFFECT_DEFAULT();
-//   if (!SEGMENT.allocateData(SEGLEN)) return EFFECT_DEFAULT(); //allocation failed
-//   const bool meteorSmooth = SEGMENT.check3;
-//   byte* trail = SEGMENT.data;
-
-//   bool hardedge_without_wrap = SEGMENT.check2;
-
-//   const unsigned meteorSize = 1 + SEGLEN / 20; // ~5%
-//   uint16_t meteorstart;
-//   if (meteorSmooth) {
-//     meteorstart = map((SEGMENT.step >> 6 & 0xFF), 0, 255, 0, SEGLEN - 1);
-//   } else {
-//     unsigned counter = effect_start_time * ((SEGMENT.speed >> 2) + 8);
-//     meteorstart = (counter * SEGLEN) >> 16;
-//   }
-
-//   const int max = SEGMENT.palette_id==5 || !SEGMENT.check1 ? 240 : 255;
-
-//   // fade / decay
-//   for (unsigned i = 0; i < SEGLEN; i++) {
-//     uint32_t col;
-//     if (hw_random8() <= 255 - SEGMENT.intensity) {
-//       if (meteorSmooth) {
-//         int change = trail[i] + 4 - hw_random8(24);     // -20..+4
-//         trail[i] = constrain(change, 0, max);
-//         col = SEGMENT.check1
-//           ? SEGMENT.color_from_palette_wled(i, true, false, 0,  trail[i])
-//           : SEGMENT.color_from_palette_wled(trail[i], false, true, 255);
-//       } else {
-//         trail[i] = scale8(trail[i], 128 + hw_random8(127));
-//         int index = trail[i];
-//         int idx = 255;
-//         int bri = (SEGMENT.palette_id==35 || SEGMENT.palette_id==36) ? 255 : trail[i];
-//         if (!SEGMENT.check1) { idx = 0; index = map(i,0,SEGLEN,0,max); bri = trail[i]; }
-//         col = SEGMENT.color_from_palette_wled(index, false, false, idx, bri);
-//       }
-//       SEGMENT.setPixelColor(i, col);
-//     }
-//   }
-
-//   // head
-//   for (unsigned j = 0; j < meteorSize; j++) {
-//     unsigned index = (meteorstart + j) % SEGLEN;
-//     if (meteorSmooth) {
-//       trail[index] = max;
-//       uint32_t col = SEGMENT.check1
-//         ? SEGMENT.color_from_palette_wled(index, true, false, 0, trail[index])
-//         : SEGMENT.color_from_palette_wled(trail[index], false, true, 255);
-//       SEGMENT.setPixelColor(index, col);
-//     } else {
-//       int idx = 255;
-//       int i = trail[index] = max;
-//       if (!SEGMENT.check1) { i = map(index,0,SEGLEN,0,max); idx = 0; }
-//       uint32_t col = SEGMENT.color_from_palette_wled(i, false, false, idx, 255);
-//       SEGMENT.setPixelColor(index, col);
-//     }
-//   }
-
-//   SEGMENT.step += SEGMENT.speed + 1;
-//   
-// }
-void mAnimatorLight::EffectAnim__Meteor()
-{
-  if (SEGLEN == 1) return EFFECT_DEFAULT();
-  if (!SEGMENT.allocateData(SEGLEN)) return EFFECT_DEFAULT(); // allocation failed
-
-  const bool meteorSmooth = SEGMENT.check3;   // CB3: Smooth
-  byte* trail = SEGMENT.data;
-
-  // CB2: Hard Edge
-  //   ON  -> gradient ends at seglen, no wrap (hard edge).
-  //   OFF -> gradient wraps smoothly (cyclic palette).
-  const bool wrap = SEGMENT.check2;
-
-  const unsigned meteorSize = 1 + SEGLEN / 20; // ~5%
-  uint16_t meteorstart;
-  if (meteorSmooth) {
-    meteorstart = map((SEGMENT.step >> 6 & 0xFF), 0, 255, 0, SEGLEN - 1);
-  } else {
-    unsigned counter = effect_start_time * ((SEGMENT.speed >> 2) + 8);
-    meteorstart = (counter * SEGLEN) >> 16;
-  }
-
-  const int max = (SEGMENT.palette_id == 5 || !SEGMENT.check1) ? 240 : 255;
-
-  // fade / decay
-  for (unsigned i = 0; i < SEGLEN; i++) {
-    uint32_t col;
-    if (hw_random8() <= 255 - SEGMENT.intensity) {
-      if (meteorSmooth) {
-        int change = trail[i] + 4 - hw_random8(24); // -20..+4
-        trail[i] = constrain(change, 0, max);
-
-        if (SEGMENT.check1) {
-          // Gradient mode: position → palette index, trail → brightness
-          col = SEGMENT.color_from_palette_wled(i, true, wrap, 0, trail[i]);
-        } else {
-          // Trail-driven colour mode (legacy WLED behaviour)
-          col = SEGMENT.color_from_palette_wled(trail[i], false, wrap, 255);
-        }
-
-      } else {
-        trail[i] = scale8(trail[i], 128 + hw_random8(127));
-        int index = trail[i];
-        int idx   = 255;
-        int bri   = (SEGMENT.palette_id == 35 || SEGMENT.palette_id == 36) ? 255 : trail[i];
-
-        if (!SEGMENT.check1) {
-          // Position-based gradient in discrete mode
-          idx   = 0;
-          index = map(i, 0, SEGLEN, 0, max);
-          bri   = trail[i];
-        }
-
-        col = SEGMENT.color_from_palette_wled(index, false, wrap, idx, bri);
-      }
-
-      SEGMENT.setPixelColor(i, col);
-    }
-  }
-
-  // head
-  for (unsigned j = 0; j < meteorSize; j++) {
-    unsigned index = (meteorstart + j) % SEGLEN;
-
-    if (meteorSmooth) {
-      trail[index] = max;
-
-      uint32_t col;
-      if (SEGMENT.check1) {
-        // Gradient mode: head colour from position, brightness from trail
-        col = SEGMENT.color_from_palette_wled(index, true, wrap, 0, trail[index]);
-      } else {
-        // Trail-driven colour for head
-        col = SEGMENT.color_from_palette_wled(trail[index], false, wrap, 255);
-      }
-
-      SEGMENT.setPixelColor(index, col);
-
-    } else {
-      int idx = 255;
-      int i   = trail[index] = max;
-
-      if (!SEGMENT.check1) {
-        i   = map(index, 0, SEGLEN, 0, max);
-        idx = 0;
-      }
-
-      uint32_t col = SEGMENT.color_from_palette_wled(i, false, wrap, idx, 255);
-      SEGMENT.setPixelColor(index, col);
-    }
-  }
-
-  SEGMENT.step += SEGMENT.speed + 1;
-  
-}
-static const char PM_EFFECT_CONFIG__METEOR[] PROGMEM =
-"Meteor@"                                     // Name
-"!,Trail,,,,Gradient,Hard Edge,Smooth,,,"          // 10 fields after '@': 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
-";"
-""                                            // Segment Colour Names (none)
-";"
-"!"                                           // palette picker
-";"
-"1"                                           // 1D strip
-";"
-"paln=Party,"                                 // defaults
-"sx=96,"                                      // speed
-"ix=128,"                                     // trail decay
-"c1=1,"                                       // gradient on
-"c3=1,"                                       // smooth off
-"ep=500"                                      // reserved
-;
-static const char PM_EFFECT_DESCRI__METEOR[] PROGMEM =
-"A bright head travels with a fading, randomly decaying trail.\n\r"
-"SX: Meteor speed\n\r"
-"IX: Trail decay\n\r"
-"CB1: Use gradient palette\n\r"
-"CB2: Smooth mode";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : TwinkleFOX by Mark Kriegsman: https://gist.github.com/kriegsman/756ea6dcae8e30845b5a
- *         TwinkleFOX: Twinkling 'holiday' lights that fade in and out.
- *         Colors are chosen from a palette. Read more about this effect using the link above!
- * @note : Converted from WLED Effects "twinklefox_one_twinkle"
- ********************************************************************************************************************************************************************************************************************/
-CRGB mAnimatorLight::EffectAnim__Base_Twinkle_Smooth_One_Twinkle(uint32_t ms, uint8_t salt, bool cat)
-{
-  // Overall twinkle speed (changed)
-  unsigned ticks = ms / SEGMENT.aux0;
-  unsigned fastcycle8 = uint8_t(ticks);
-  uint16_t slowcycle16 = (ticks >> 8) + salt;
-  slowcycle16 += sin8_t(slowcycle16);
-  slowcycle16 = (slowcycle16 * 2053) + 1384;
-  uint8_t slowcycle8 = (slowcycle16 & 0xFF) + (slowcycle16 >> 8);
-
-  // Overall twinkle density.
-  // 0 (NONE lit) to 8 (ALL lit at once).
-  // Default is 5.
-  unsigned twinkleDensity = (SEGMENT.intensity >> 5) +1;
-
-  unsigned bright = 0;
-  if (((slowcycle8 & 0x0E)/2) < twinkleDensity) {
-    unsigned ph = fastcycle8;
-    // This is like 'triwave8', which produces a
-    // symmetrical up-and-down triangle sawtooth waveform, except that this
-    // function produces a triangle wave with a faster attack and a slower decay
-    if (cat) //twinklecat, variant where the leds instantly turn on
-    {
-      bright = 255 - ph;
-    } else { //vanilla twinklefox
-      if (ph < 86) {
-      bright = ph * 3;
-      } else {
-        ph -= 86;
-        bright = 255 - (ph + (ph/2));
-      }
-    }
-  }
-
-  unsigned hue = slowcycle8 - salt;
-  CRGB c;
-  if (bright > 0) {
-    c = ColorFromPalette_wled(SEGPALETTE, hue, bright, NOBLEND);
-    if (!SEGMENT.check1) {
-      // This code takes a pixel, and if its in the 'fading down'
-      // part of the cycle, it adjusts the color a little bit like the
-      // way that incandescent bulbs fade toward 'red' as they dim.
-      if (fastcycle8 >= 128)
-      {
-        unsigned cooling = (fastcycle8 - 128) >> 4;
-        c.g = qsub8(c.g, cooling);
-        c.b = qsub8(c.b, cooling * 2);
-      }
-    }
-  } else {
-    c = CRGB::Black;
-  }
-  return c;  
-  
-}
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Base for Twinkle effects. Loops each pixel, computes a stable pseudo-randomized clock, and calls
- *                "CalculateOneTwinkle" to generate per-pixel sparkle. Chooses either the twinkle color or a dimmed background color.
- * @note        : Converted from WLED effect "twinklefox_base"
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Base_Twinkle_Smooth(bool cat)
-{
-  uint16_t PRNG16 = 11337;
-
-  // Calculate speed mapping
-  if (SEGMENT.speed > 100) SEGMENT.aux0 = 3 + ((255 - SEGMENT.speed) >> 3);
-  else SEGMENT.aux0 = 22 + ((100 - SEGMENT.speed) >> 1);
-
-  // Background color
-  CRGB bg = CRGB(SEGCOLOR(1));
-  unsigned bglight = bg.getAverageLight();
-  if (bglight > 64)      bg.nscale8_video(16);
-  else if (bglight > 16) bg.nscale8_video(64);
-  else                   bg.nscale8_video(86);
-
-  unsigned backgroundBrightness = bg.getAverageLight();
-
-  for (unsigned i = 0; i < SEGLEN; i++) {
-    // advance PRNG
-    PRNG16 = (uint16_t)(PRNG16 * 2053) + 1384;
-    unsigned myclockoffset16 = PRNG16;
-    PRNG16 = (uint16_t)(PRNG16 * 2053) + 1384;
-    unsigned myspeedmultiplierQ5_3 = ((((PRNG16 & 0xFF)>>4) + (PRNG16 & 0x0F)) & 0x0F) + 0x08;
-
-    uint32_t myclock30 = (uint32_t)((effect_start_time * myspeedmultiplierQ5_3) >> 3) + myclockoffset16;
-    unsigned myunique8 = PRNG16 >> 8;
-
-    CRGB c = EffectAnim__Base_Twinkle_Smooth_One_Twinkle(myclock30, myunique8, cat);
-
-    unsigned cbright = c.getAverageLight();
-    int deltabright = cbright - backgroundBrightness;
-    if (deltabright >= 32 || (!bg)) {
-      SEGMENT.setPixelColor((int)i, c);
-    } else if (deltabright > 0) {
-      SEGMENT.setPixelColor(i, color_blend(RGBW32(bg.r,bg.g,bg.b,0), RGBW32(c.r,c.g,c.b,0), uint8_t(deltabright * 8)));
-    } else {
-      SEGMENT.setPixelColor((int)i, bg);
-    }
-  }
-  
-}
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Twinkle Smooth
- *                Classic “soft twinkle”. Each pixel fades in and out gently, resembling natural starlight.
- *                SX = sparkle rate. IX = twinkle density. C1 = Cool (tint control).
- * @note        : Converted from WLED effect "mode_twinklefox"
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Twinkle_Smooth()
-{
-  return EffectAnim__Base_Twinkle_Smooth(false);
-}
-static const char PM_EFFECT_CONFIG__TWINKLE_SMOOTH[] PROGMEM =
-"Twinkle Smooth@"                              // Name
-"!,Intensity,,,,Cool,,,,,"                 // 10 fields after '@': 1s,2i,3c1,... 
-";"                                            // -----------------------------------------
-""                                             // Segment Colour Names (none)
-";"                                            // -----------------------------------------
-"!"                                            // Palette picker
-";"                                            // -----------------------------------------
-"1"                                            // icon flags: 1D strip
-";"                                            // -----------------------------------------
-"paln=Fairy,"                                  // defaults
-"sx=120,"                                      // sparkle tempo
-"ix=128,"                                      // density
-"c1=0,"                                        // Cool off
-"s1=0"
-;
-static const char PM_EFFECT_DESCRI__TWINKLE_SMOOTH[] PROGMEM =
-"Soft fade-in and fade-out twinkles for a natural look."
-"\n\rSX: Sparkle rate (higher = faster twinkles)"
-"\n\rIX: Twinkle density (higher = more stars)"
-"\n\rC1: Cool tint adjustment (adds reddish warmth when dim)";
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Twinkle Spark
- *                Sharp “sparkle” variant. Pixels flash on quickly then fade slowly, producing crisp glitter.
- *                SX = sparkle rate. IX = density. C1 = Cool tint.
- * @note        : Converted from WLED effect "mode_twinklecat"
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Twinkle_Spark()
-{
-  return EffectAnim__Base_Twinkle_Smooth(true);
-}
-static const char PM_EFFECT_CONFIG__TWINKLE_SPARK[] PROGMEM =
-"Twinkle Spark@"                               // Name
-"!,Intensity,,,,Cool,,,,,"                 // 10 fields
-";"
-""                                             // no seg colours
-";"
-"!"                                            // palette
-";"
-"1"                                            // 1D icon
-";"
-"paln=Fairy,"
-"sx=120,"
-"ix=128,"
-"c1=0,"
-"s1=0"
-;
-static const char PM_EFFECT_DESCRI__TWINKLE_SPARK[] PROGMEM =
-"Sharp twinkles with instant-on and smooth fade-out."
-"\n\rSX: Sparkle rate (higher = faster)"
-"\n\rIX: Density (more twinkles)"
-"\n\rC1: Cool tint adjustment (adds reddish warmth when dim)";
 
 
 /*******************************************************************************************************************************************************************************************************************
@@ -10966,100 +11880,6 @@ static const char PM_EFFECT_DESCRI__SPOTS_FADE[] PROGMEM =
 "SX: Motion/width base\n\r"
 "IX: Number of zones\n\r"
 "Overlay preserves prior frame for trails.";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Glitter (base utility) — with probability ‘intensity/255’ lights a random pixel to ‘col’, leaving everything else untouched.
- *                Typical use: sprinkle on top of a background (palette or solid).
- * @note        : Converted from WLED Effects "mode_glitter".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Glitter_Base(uint8_t intensity, uint32_t col) {
-  if (intensity > hw_random8()) SEGMENT.setPixelColor(hw_random16(SEGLEN), col);
-}
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Glitter — palette background (unless Overlay) with random sparkles using Color 3 (or ultra-white fallback).
- *                Controls
- *                  • SX: (unused) background scroll if desired via speed path; kept for uniform UI.
- *                  • IX: Glitter density (spawn chance).
- *                  • Overlay: if off, repaint palette background each frame; if on, only add sparkles.
- *                  • Color 3: glitter color override (else ultra-white).
- * @note        : Converted from WLED Effects "mode_glitter".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Glitter()
-{
-  if (!SEGMENT.check2) { // use "* Color 1" palette for solid background (replacing "Solid glitter")
-    unsigned counter = 0;
-    if (SEGMENT.speed != 0) {
-      counter = (effect_start_time * ((SEGMENT.speed >> 3) +1)) & 0xFFFF;
-      counter = counter >> 8;
-    }
-
-    bool noWrap = (paletteBlend == 2 || (paletteBlend == 0 && SEGMENT.speed == 0));
-    for (unsigned i = 0; i < SEGLEN; i++) {
-      unsigned colorIndex = (i * 255 / SEGLEN) - counter;
-      if (noWrap) colorIndex = map(colorIndex, 0, 255, 0, 240); //cut off blend at palette "end"
-      SEGMENT.setPixelColor(i, SEGMENT.color_from_palette_wled(colorIndex, false, true, 255));
-    }
-  }
-  EffectAnim__Glitter_Base(SEGMENT.intensity, SEGCOLOR(2) ? SEGCOLOR(2) : ULTRAWHITE);
-    
-}
-static const char PM_EFFECT_CONFIG__GLITTER[] PROGMEM =
-"Glitter@"                                    // Name
-"!,Intensity,,,,,,,,Overlay"              // 10 fields
-";"
-",,Glitter color"                             // segment colour labels: (C3) glitter color
-";"
-"!"                                           // palette picker (background palette)
-";"
-"1"                                           // 1D
-";"
-"paln=Party 16,"
-"sx=64,"
-"ix=128,"
-"m12=0"
-;
-static const char PM_EFFECT_DESCRI__GLITTER[] PROGMEM =
-"Palette background with random sparkles.\n\r"
-"IX: Sparkle density\n\r"
-"Overlay on = add-only; off = repaint background each frame\n\r"
-"Color 3 selects sparkle color (else ultra-white).";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Solid Glitter — solid Color 1 background plus glitter in Color 3 (or ultra-white).
- *                Controls
- *                  • IX: Glitter density.
- *                  • Bg (Color 1): background.
- *                  • Glitter color (Color 3): sparkle color.
- * @note        : Converted from WLED Effects "mode_solid_glitter".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Solid_Glitter()
-{
-  SEGMENT.fill(SEGCOLOR(0));
-  EffectAnim__Glitter_Base(SEGMENT.intensity, SEGCOLOR(2) ? SEGCOLOR(2) : ULTRAWHITE);
-    
-}
-static const char PM_EFFECT_CONFIG__SOLID_GLITTER[] PROGMEM =
-"Solid Glitter@"                               // Name
-"!,Intensity,,,,,,,,,"                     // 10 fields (speed unused; kept for UI consistency)
-";"
-"Bg,,Glitter color"                            // color labels
-";"
-""                                             // no palette picker (solid bg)
-";"
-"1"                                            // 1D
-";"
-"sx=64,"
-"ix=128,"
-"m12=0"
-;
-static const char PM_EFFECT_DESCRI__SOLID_GLITTER[] PROGMEM =
-"Solid background with random sparkles.\n\r"
-"IX: Sparkle density\n\r"
-"Bg = Color 1; Glitter color = Color 3 (or ultra-white).";
 
 
 /*******************************************************************************************************************************************************************************************************************
@@ -11895,377 +12715,6 @@ static const char PM_EFFECT_DESCRI__SINEWAVE[] PROGMEM =
 "Palette sine fade.\n\r"
 "SX: Phase speed\n\r"
 "IX: Spatial scale";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Flow — alternating zones flowing with palette gradients (“best of palette and spots”).
- * Controls
- *   • SX (Speed) : flow rate of the gradient sweep.
- *   • IX (Zones) : number of alternating zones (even, >=2). Each zone renders a palette ramp, reversing every other zone.
- *   • Palette    : gradient source for each zone.
- * 2D Mapping
- *   • Defaults to vertical bar expansion (m12=1), so 1D pattern fills columns in 2D segments.
- * @note : Converted from WLED Effects "mode_flow".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Flow()
-{
-  
-  unsigned counter = 0;
-  if (SEGMENT.speed != 0)
-  {
-    counter = effect_start_time * ((SEGMENT.speed >> 2) +1);
-    counter = counter >> 8;
-  }
-
-  unsigned maxZones = SEGLEN / 6; //only looks good if each zone has at least 6 LEDs
-  unsigned zones = (SEGMENT.intensity * maxZones) >> 8;
-  if (zones & 0x01) zones++; //zones must be even
-  if (zones < 2) zones = 2;
-  unsigned zoneLen = SEGLEN / zones;
-  unsigned offset = (SEGLEN - zones * zoneLen) >> 1;
-
-  SEGMENT.fill(SEGMENT.color_from_palette_wled(-counter, false, true, 255));
-
-  for (unsigned z = 0; z < zones; z++)
-  {
-    unsigned pos = offset + z * zoneLen;
-    for (unsigned i = 0; i < zoneLen; i++)
-    {
-      unsigned colorIndex = (i * 255 / zoneLen) - counter;
-      unsigned led = (z & 0x01) ? i : (zoneLen -1) -i;
-      if (SEGMENT.reverse) led = (zoneLen -1) -led;
-      SEGMENT.setPixelColor(pos + led, SEGMENT.color_from_palette_wled(colorIndex, false, true, 255));
-    }
-  }
-
-  
-  
-}
-static const char PM_EFFECT_CONFIG__FLOW[] PROGMEM =
-"Flow@"                          // Name
-"!,Zones,,,,,,,,,"           // 10 fields
-";"
-""                                // no segment color labels
-";"
-"!"                               // palette picker ON
-";"
-"1"                               // 1D icon
-";"
-"m12=1,"                          // expand vertically on 2D by default
-"sx=127,"
-"ix=160"
-;
-static const char PM_EFFECT_DESCRI__FLOW[] PROGMEM =
-"Alternating palette zones in flow.\n\r"
-"SX: Flow speed\n\r"
-"IX: Zone count (even)\n\r"
-"M12: Vertical bars";
-
-
-/************************************************************************************************************************************
- * @description : Alternating “lit/unlit” blocks. Foreground pulls from the active palette, background uses SegColor(1).
- *                SX = number of lit LEDs per block (1..256), IX = number of unlit LEDs per block (1..256).
- *                Repeats across the whole segment.
- * @notes       : Foreground color is palette-indexed by pixel position (wrap). Background is SegColor(1).
- * @note : Converted from WLED Effects "EFFECT_DEFAULT_pattern"
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Palette_Lit_Pattern()
-{
-  unsigned lit = 1 + SEGMENT.speed;
-  unsigned unlit = 1 + SEGMENT.intensity;
-  bool drawingLit = true;
-  unsigned cnt = 0;
-
-  for (unsigned i = 0; i < SEGLEN; i++) {
-    SEGMENT.setPixelColor(i, (drawingLit) ? SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 0) : SEGCOLOR(1));
-    cnt++;
-    if (cnt >= ((drawingLit) ? lit : unlit)) {
-      cnt = 0;
-      drawingLit = !drawingLit;
-    }
-  }
-
-    
-}
-static const char PM_EFFECT_CONFIG__PALETTE_LIT_PATTERN[] PROGMEM =
-"Palette Lit Pattern@"            // Name
-"Fg size,Bg size,,,,,,,,"         // 1s,2i,3c1,4c2,5c3,6cb1,7cb2,8cb3,9ep,10grp
-";"
-"Fg,Bg"                           // Segment color names
-";"
-"!"                                // Palette picker
-";"
-"1"                                // 1D icon
-";"
-"sx=8,ix=8,pal=19"                 // Defaults
-;
-static const char PM_EFFECT_DESCRI__PALETTE_LIT_PATTERN[] PROGMEM =
-"Alternating palette ‘lit’ blocks and SegColor(1) ‘unlit’ blocks.\n\r"
-"SX: lit-run length  |  IX: unlit-run length  |  Palette drives foreground.";
-
-
-/************************************************************************************************************************************
- * @description : Three-color banded pattern. Repeats SegColor(0), SegColor(1), SegColor(2) in equal-width runs.
- *                IX controls run width (coarse): run = (IX >> 5) + 1 pixels.
- * @notes       : Colors cycle 1→2→3→1… across the strip.
- * @note : Converted from WLED Effects "mode_tri_static_pattern"
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__TriSegCol_Lit_Pattern()
-{
-  unsigned segSize = (SEGMENT.intensity >> 5) +1;
-  unsigned currSeg = 0;
-  unsigned currSegCount = 0;
-
-  for (unsigned i = 0; i < SEGLEN; i++) {
-    if ( currSeg % 3 == 0 ) {
-      SEGMENT.setPixelColor(i, SEGCOLOR(0));
-    } else if( currSeg % 3 == 1) {
-      SEGMENT.setPixelColor(i, SEGCOLOR(1));
-    } else {
-      SEGMENT.setPixelColor(i, SEGCOLOR(2));
-    }
-    currSegCount += 1;
-    if (currSegCount >= segSize) {
-      currSeg +=1;
-      currSegCount = 0;
-    }
-  }
-
-   
-
-}
-static const char PM_EFFECT_CONFIG__TRISEGCOL_LIT_PATTERN[] PROGMEM =
-"Pattern TriSegLit@"              // Name
-",Size,,,,,,,,"                   // 1s (unused), 2i used for size
-";"
-"1,2,3"                           // Segment color names
-";"
-""                                // No palette picker
-";"
-"1"                               // 1D icon
-";"
-"ix=64"                           // Defaults
-;
-static const char PM_EFFECT_DESCRI__TRISEGCOL_LIT_PATTERN[] PROGMEM =
-"Repeating bands of SegColor(1), SegColor(2), SegColor(3).\n\r"
-"IX: band width (coarse step).";
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Palettes Interleaved (Lit Pattern) — using *_ModeWrap APIs
- *                SX/IX = pixels of pal1 / pal2 bands (lit/unlit runs).
- *                C1/C2 = pal1_brt / pal2_brt (0–255) applied after palette lookup.
- *                Check1 (Span per band):
- *                  0 = palettes span the *whole segment* (0→255 across SEGLEN). Bands only choose which palette shows.
- *                  1 = palettes span *each band* (0→255 within each lit/unlit run), so gradients/discretes repeat per band.
- *                Primary palette via SEGMENT.GetPaletteColour; secondary via GetUnloadedPaletteColour_ModeWrap.
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Palettes_Interleaved_Lit_Pattern()
-{
-  if (SEGLEN == 0) return EFFECT_DEFAULT();
-
-  const uint16_t len1 = (uint16_t)max<int>(1, SEGMENT.speed);     // Pal1 band length (px)
-  const uint16_t len2 = (uint16_t)max<int>(1, SEGMENT.intensity); // Pal2 band length (px)
-
-  const uint8_t pal1_brt = (uint8_t)SEGMENT.custom1;              // C1: Pal1 brightness (0–255)
-  const uint8_t pal2_brt = (uint8_t)SEGMENT.custom2;              // C2: Pal2 brightness (0–255)
-
-  const bool span_per_band = SEGMENT.check1;                      // Check1: 0=span whole segment, 1=span per band
-
-  auto scale8_u8 = [](uint8_t v, uint8_t s) -> uint8_t {
-    // exact 0..255 scale (no float)
-    return (uint8_t)(((uint16_t)v * (uint16_t)s) / 255u);
-  };
-
-  auto apply_brt_u32_rgbw = [&](uint32_t c, uint8_t brt) -> uint32_t {
-    if (brt == 255) return c;
-    uint8_t r = scale8_u8(R(c), brt);
-    uint8_t g = scale8_u8(G(c), brt);
-    uint8_t b = scale8_u8(B(c), brt);
-    uint8_t w = scale8_u8(W(c), brt);
-    return RGBW32(r, g, b, w);
-  };
-
-  const uint16_t cycle_len = len1 + len2;
-  uint16_t pos_in_cycle = 0;
-
-  // State for per-band spanning
-  bool     use_pal1      = true;
-  uint16_t run_left      = len1;
-  uint16_t offset_in_run = 0;
-
-  for (uint16_t i = 0; i < SEGLEN; ++i)
-  {
-    // Decide which palette this pixel uses (always based on SX/IX bands)
-    if (pos_in_cycle < len1) {
-      use_pal1 = true;
-    } else {
-      use_pal1 = false;
-    }
-
-    // Choose the index scaling domain
-    uint8_t idx8;
-    if (!span_per_band)
-    {
-      // Default: palette spans whole segment (0..255 over SEGLEN)
-      idx8 = (SEGLEN <= 1) ? 0 : (uint8_t)((i * 256u) / SEGLEN);
-    }
-    else
-    {
-      // Span within each band (0..255 over run_len)
-      const uint16_t run_len = use_pal1 ? len1 : len2;
-      idx8 = (run_len <= 1) ? 0 : (uint8_t)((offset_in_run * 256u) / run_len);
-    }
-
-    uint32_t col;
-    if (use_pal1)
-    {
-      col = SEGMENT.GetPaletteColour(
-        idx8,
-        PALETTE_INDEX__IS_255_RANGE,
-        PALETTE_MODE__DEFAULT,
-        PALETTE_WRAP_HARDEDGE,
-        NO_ENCODED_VALUE
-      );
-
-      col = apply_brt_u32_rgbw(col, pal1_brt);
-    }
-    else
-    {
-      col = SEGMENT.GetPalette2Colour(
-        idx8,
-        PALETTE_INDEX__IS_255_RANGE,
-        PALETTE_MODE__DEFAULT,
-        PALETTE_WRAP_HARDEDGE,
-        NO_ENCODED_VALUE
-      );
-
-      col = apply_brt_u32_rgbw(col, pal2_brt);
-    }
-
-    SEGMENT.setPixelColor(i, col);
-
-    // Advance band position
-    if (!span_per_band)
-    {
-      // only cycle chooser matters
-      if (++pos_in_cycle >= cycle_len) pos_in_cycle = 0;
-    }
-    else
-    {
-      // per-band spanning needs run-local counters too
-      ++offset_in_run;
-      if (--run_left == 0) {
-        // move to next band
-        use_pal1 = !use_pal1;
-        run_left = use_pal1 ? len1 : len2;
-        offset_in_run = 0;
-      }
-
-      if (++pos_in_cycle >= cycle_len) pos_in_cycle = 0; // keep consistent palette switching
-    }
-  }
-
-  
-}
-
-static const char PM_EFFECT_CONFIG__PALETTES_INTERLEAVED_LIT_PATTERN[] PROGMEM =
-"Palettes InterLit@"
-"Pal1 px,Pal2 px,Pal1 brt,Pal2 brt,,Span per band,,,,"
-";"
-""
-";"
-"!"
-";"
-"1p"
-";"
-"paln=Rainbow 16,"
-"pal2n=Cold White,"
-"sx=20,"
-"ix=8,"
-"c1=255,"
-"c2=255,"
-"c3=0,"
-"o1=0,"    // if your config uses ch1 for check1; else keep your existing c1=0 mapping and remove this
-"ep=500"
-;
-
-static const char PM_EFFECT_DESCRI__PALETTES_INTERLEAVED_LIT_PATTERN[] PROGMEM =
-"Interleave two palettes along the strip."
-"\n\rSX/IX: Pal1/Pal2 band length (pixels)."
-"\n\rC1/C2: Pal1/Pal2 brightness (0–255)."
-"\n\rCheck1=0: palettes span the whole segment; bands only switch palette."
-"\n\rCheck1=1: palettes span each band; gradients/discretes repeat per band."
-"\n\rPrimary palette via picker; secondary = palette2_id.";
-
-
-/*******************************************************************************************************************************************************************************************************************
- * @description : Interleaves two palettes across the strip: even pixels from Palette 1, odd pixels from Palette 2.
- *                Example
- *                  P1 = A B C D
- *                  P2 = a b c d e
- *                  Output sequence (by LED index): A a B b C c D d A e B a ...
- *                Details
- *                  • Palette 1 source: SEGMENT.palette_id (selected via the normal palette picker)
- *                  • Palette 2 source: SEGMENT.intensity (interpreted as a palette index, not a brightness)
- *                  • Each palette index counter wraps independently to its own palette length.
- *                Rendering
- *                  • i % 2 == 0 → take next color from P1
- *                  • i % 2 == 1 → take next color from P2
- * @note        : New effect “Static Palette Mix”.
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Palettes_Interleaved()
-{
-  // Get lengths of both palettes
-  uint16_t palette1Length = SEGMENT.palette_loaded->colours_in_palette; // Palette 1
-
-  // Palette 2 is selected using intensity
-  if (!SEGMENT.EnsurePalette2Loaded(SEGMENT.intensity)) return;
-
-  uint16_t palette2Length = SEGMENT.palette2_loaded->colours_in_palette; // Palette 2
-
-  // Track indices for palettes
-  uint16_t index1 = 0; // Palette 1 index
-  uint16_t index2 = 0; // Palette 2 index
-
-  for (uint16_t i = 0; i < SEGLEN; i++) {
-    uint32_t colour;
-
-    // Alternate between Palette 1 and Palette 2
-    if ((i & 1) == 0) {
-      // Use Palette 1 for even indices
-      colour = SEGMENT.GetPaletteColour(index1, PALETTE_INDEX__IS_EXACT_COLOUR, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE, NO_ENCODED_VALUE);
-      index1++;
-      if (index1 >= palette1Length) index1 = 0; // Wrap Palette 1
-    } else {
-      // Use Palette 2 for odd indices
-      colour = SEGMENT.GetPalette2Colour(index2, PALETTE_INDEX__IS_EXACT_COLOUR, PALETTE_MODE__DEFAULT, PALETTE_WRAP_HARDEDGE, NO_ENCODED_VALUE);
-      index2++;
-      if (index2 >= palette2Length) index2 = 0; // Wrap Palette 2
-    }
-
-    // Set pixel colour
-    SEGMENT.setPixelColor(i, colour);
-  }
-
-}
-static const char PM_EFFECT_CONFIG__PALETTES_INTERLEAVED[] PROGMEM =
-"Palettes Interleaved@"                      // Name
-"!,Palette 2 ID,,,,,,,,,"                // 10 fields (IX is used as Palette 2 id by your code)
-";"
-""                                           // no segment color names
-";"
-"!"                                          // primary palette picker (Palette 1)
-";"
-"1"                                          // icon flags: 1D
-";"
-"paln=Warm White Stripe,"                    // default Palette 1 (adjust to your naming)
-"sx=0,"                                      // Speed unused by logic, keep at 0
-"ix=19"                                      // Palette 2 default id (e.g., 19)
-;
-static const char PM_EFFECT_DESCRI__PALETTES_INTERLEAVED[] PROGMEM =
-"Interleave two palettes: even LEDs from Palette 1, odd LEDs from Palette 2.\n\r"
-"IX: Palette 2 (numeric id)\n\r"
-"Palette picker selects Palette 1.";
 
 
 /*******************************************************************************************************************************************************************************************************************
@@ -13194,227 +13643,6 @@ static const char PM_EFFECT_DESCRI__PHASEDNOISE[] PROGMEM =
 "IX: Cutoff (clips low parts of the wave).";
 
 
-/*******************************************************************************************************************************************************************************************************************
- * @description : Scan (base)
- *                A bright “scanner” bar sweeps back and forth with optional mirrored head.
- *                Core steps:
- *                  • cycleTime = 750 + (255−SX)*150 → faster with higher SX.
- *                  • Progress (0..65535) maps to a linear “ping-pong” position; width = 1 + (IX * SEGLEN)/512.
- *                  • If Overlay is OFF, fill background with Color 1; otherwise leave prior pixels (trail).
- *                  • If dual==true, mirror a second head from the opposite end (uses palette slot 2 if Color 2 is set).
- *                Controls:
- *                  • SX (Speed)   → cycle time of the sweep.
- *                  • IX (Width)   → number of lit pixels in the head.
- *                  • Overlay (cb) → keep prior frame content instead of repainting background.
- * @note        : Converted from WLED Effects "scan".
- *******************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Base_Scan(bool dual)
-{
-
-  if (SEGLEN == 1) return EFFECT_DEFAULT();
-  uint32_t cycleTime = 750 + (255 - SEGMENT.speed)*150;
-  uint32_t perc = effect_start_time% cycleTime;
-  int prog = (perc * 65535) / cycleTime;
-  int size = 1 + ((SEGMENT.intensity * SEGLEN) >> 9);
-  int ledIndex = (prog * ((SEGLEN *2) - size *2)) >> 16;
-
-  if (!SEGMENT.check2) SEGMENT.fill(SEGCOLOR(1));
-
-  int led_offset = ledIndex - (SEGLEN - size);
-  led_offset = abs(led_offset);
-
-  if (dual) {
-    for (int j = led_offset; j < led_offset + size; j++) {
-      unsigned i2 = SEGLEN -1 -j;
-      SEGMENT.setPixelColor(i2, SEGMENT.color_from_palette_wled(i2, true, PALETTE_SOLID_WRAP, (SEGCOLOR(2))? 2:0));
-    }
-  }
-
-  for (int j = led_offset; j < led_offset + size; j++) {
-    SEGMENT.setPixelColor(j, SEGMENT.color_from_palette_wled(j, true, PALETTE_SOLID_WRAP, 0));
-  }
-
-    
-}
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Runs a single pixel back and forth.
- * @note : Converted from WLED Effects "mode_scan"
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Scan()
-{
-  return EffectAnim__Base_Scan(false);
-}
-static const char PM_EFFECT_CONFIG__SCAN[] PROGMEM =
-"Scan@"                                        // Name
-"!,# of dots,,,,,,,Overlay,"               // 10 fields (cb3 used for 'Overlay')
-";"
-""                                             // no segment color labels
-";"
-"!"                                            // palette picker
-";"
-"1"                                            // 1D icon
-";"
-"paln=Party,"                                  // defaults
-"sx=128,"
-"ix=64"
-;
-static const char PM_EFFECT_DESCRI__SCAN[] PROGMEM =
-"Single scanner head with adjustable width.\n\r"
-"SX: Sweep speed\n\r"
-"IX: Head size\n\r"
-"Overlay: keep previous pixels (trail).";
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Runs two pixel back and forth in opposite directions.
- * @note : Converted from WLED Effects "mode_dual_scan"
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Scan_Dual()
-{
-  return EffectAnim__Base_Scan(true);
-}
-static const char PM_EFFECT_CONFIG__DUAL_SCAN[] PROGMEM =
-"Scan Dual@"                                   // Name
-"!,# of dots,,,,,,,Overlay,"               // 10 fields
-";"
-""                                             // no segment color labels
-";"
-"!"                                            // palette picker
-";"
-"1"                                            // 1D icon
-";"
-"paln=Party,"
-"sx=128,"
-"ix=64"
-;
-static const char PM_EFFECT_DESCRI__DUAL_SCAN[] PROGMEM =
-"Two scanner heads mirrored end-to-end.\n\r"
-"SX: Sweep speed\n\r"
-"IX: Head size\n\r"
-"Overlay: keep previous pixels (trail).";
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Larson Scanner (K.I.T.T.)
- *                A single “comet” scans the strip back and forth:
- *                  • SX (Speed) sets how fast the head advances. Internally we derive a per-frame pixel step from SX and FRAMETIME.
- *                  • IX (Trail) controls fade strength each frame (higher = shorter trail).
- *                  • C1 (Delay) adds a pause at the turnarounds (ms ≈ C1*25). If “Bi-delay” is off, only one end pauses.
- *                  • Dual (o1) mirrors a second head; if Color 2 is set it’s used for the mirrored head, else palette color is reused.
- *                  • Bi-delay (o2) enables the turnaround pause on both ends.
- *                Implementation notes:
- *                  • We fade the whole segment each frame, then paint the head over the faded background.
- *                  • Position bookkeeping uses aux0 (direction), aux1 (progress within the current sweep), and step (frame timer / pause gate).
- * @note        : Converted from WLED Effects "mode_larson_scanner".
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Larson_Scanner()
-{
-
-  if (SEGLEN == 1) return EFFECT_DEFAULT();
-
-  const unsigned speed  = FRAMETIME * map(SEGMENT.speed, 0, 255, 96, 2); // map into useful range
-  const unsigned pixels = SEGLEN / speed; // how many pixels to advance per frame
-
-  SEGMENT.fade_out(255-SEGMENT.intensity);
-
-  if (SEGMENT.step > effect_start_time) return;  // we have a pause
-
-  unsigned index = SEGMENT.aux1 + pixels;
-  // are we slow enough to use frames per pixel?
-  if (pixels == 0) {
-    const unsigned frames = speed / SEGLEN; // how many frames per 1 pixel
-    if (SEGMENT.step++ < frames) return;
-    SEGMENT.step = 0;
-    index++;
-  }
-
-  if (index > SEGLEN) {
-
-    SEGMENT.aux0 = !SEGMENT.aux0; // change direction
-    SEGMENT.aux1 = 0;            // reset position
-    // set delay
-    if (SEGMENT.aux0 || SEGMENT.check2) SEGMENT.step = effect_start_time + SEGMENT.custom1 * 25; // multiply by 25ms
-    else SEGMENT.step = 0;
-
-  } else {
-
-    // paint as many pixels as needed
-    for (unsigned i = SEGMENT.aux1; i < index; i++) {
-      unsigned j = (SEGMENT.aux0) ? i : SEGLEN - 1 - i;
-      uint32_t c = SEGMENT.color_from_palette_wled(j, true, PALETTE_SOLID_WRAP, 0);
-      SEGMENT.setPixelColor(j, c);
-      if (SEGMENT.check1) {
-        SEGMENT.setPixelColor(SEGLEN - 1 - j, SEGCOLOR(2) ? SEGCOLOR(2) : c);
-      }
-    }
-    SEGMENT.aux1 = index;
-  }
-    
-}
-static const char PM_EFFECT_CONFIG__LARSON_SCANNER[] PROGMEM =
-"Scanner@"                                    // Name
-"!,Trail,Delay,,,,Dual,Bi-delay,,"        // 10 fields after '@' (1=sx,2=ix,3=c1,7=o1,8=o2)
-";"
-"Bg,Fx,Alt"                                   // Segment color labels (C1=Bg, C2=Fx, C3=Alt/mirror)
-";"
-"!"                                           // Palette picker
-";"
-"1"                                           // 1D icon
-";"
-"paln=Party,"                                 // defaults
-"sx=128,"                                     // speed
-"ix=160,"                                     // trail fade
-"c1=10,"                                      // turnaround delay unit (25ms * c1)
-"o1=0,"                                       // Dual off
-"o2=0,"                                       // Bi-delay off
-"m12=0"                                       // no 2D expansion
-;
-static const char PM_EFFECT_DESCRI__LARSON_SCANNER[] PROGMEM =
-"KITT-style scanner with optional mirrored head and per-end pauses.\n\r"
-"SX: Scan speed\n\r"
-"IX: Trail length (higher = shorter trail)\n\r"
-"C1: Turnaround delay (≈25ms * value)\n\r"
-"Dual / Bi-delay: mirror head / pause at both ends.";
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Dual Larson Scanner
- *                Convenience wrapper that enables the “Dual” flag and runs the Larson Scanner base logic.
- *                Color 2 (if set) is used for the mirrored head; otherwise it mirrors the palette-derived head color.
- * @note        : Converted from WLED Effects "mode_dual_larson_scanner".
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Larson_Scanner_Dual(void){
-  SEGMENT.check1 = true;
-  return EffectAnim__Larson_Scanner();
-}
-static const char PM_EFFECT_CONFIG__DUAL_LARSON_SCANNER[] PROGMEM =
-"Scanner Dual@"                               // Name
-"!,Trail,Delay,,,,Dual,Bi-delay,,"        // same UI as single
-";"
-"Bg,Fx,Alt"
-";"
-"!"
-";"
-"1"
-";"
-"paln=Party,"
-"sx=128,"
-"ix=160,"
-"c1=10,"
-"o1=1,"                                       // Dual ON by default here
-"o2=0,"
-"m12=0"
-;
-static const char PM_EFFECT_DESCRI__DUAL_LARSON_SCANNER[] PROGMEM =
-"Two KITT-style scanner heads mirrored end-to-end.\n\r"
-"SX: Scan speed\n\r"
-"IX: Trail length (higher = shorter trail)\n\r"
-"C1: Turnaround delay (≈25ms * value)\n\r"
-"Bi-delay: pause at both ends.";
-
-
 /********************************************************************************************************************************************************************************************************************
  * @description : ICU
  *                Two “eyes” track together across the strip, pause, occasionally blink, then seek a new destination.
@@ -13532,12 +13760,6 @@ static const char PM_EFFECT_DESCRI__ICU[] PROGMEM =
  *                  Overlay      → if caller requested, background is preserved; otherwise caller may prefill
  * @note        : Converted from WLED Effects "ripple_base".
  ********************************************************************************************************************************************************************************************************************/
-//4 bytes
-typedef struct Ripple {
-  uint8_t state;
-  uint8_t color;
-  uint16_t pos;
-} ripple;
 void mAnimatorLight::EffectAnim__Base_Ripple(uint8_t blurAmount)
 {
   #ifdef ESP8266
@@ -13687,60 +13909,6 @@ static const char PM_EFFECT_DESCRI__RIPPLE_RAINBOW[] PROGMEM =
 "Rainbow-washed background with expanding ripple rings.\n\r"
 "SX: Propagation speed\n\r"
 "IX: Wave count / spawn rate.";
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Comet (Lighthouse)
- *                A single bright head travels the strip while the trail fades out each frame.
- *                • Head position advances with SX (Speed). The trail length is set by IX via fade strength.
- *                • Palette lookup is by LED index, creating gentle color variation along the path.
- *                Implementation: use fade_out(IX) then paint head; on wrap, optionally backfill a short gap to avoid a visible jump.
- *                Controls
- *                  SX (Speed) → head advance rate
- *                  IX (Fade)  → trail decay per frame (higher IX = shorter trail)
- * @note        : Converted from WLED Effects "mode_comet".
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Comet()
-{
-  if (SEGLEN == 1) return EFFECT_DEFAULT();
-  unsigned counter = (effect_start_time * ((SEGMENT.speed >>2) +1)) & 0xFFFF;
-  unsigned index = (counter * SEGLEN) >> 16;
-  if (SEGMENT.call == 0) SEGMENT.aux0 = index;
-
-  SEGMENT.fade_out(SEGMENT.intensity);
-
-  SEGMENT.setPixelColor( index, SEGMENT.color_from_palette_wled(index, true, PALETTE_SOLID_WRAP, 0));
-  if (index > SEGMENT.aux0) {
-    for (unsigned i = SEGMENT.aux0; i < index ; i++) {
-       SEGMENT.setPixelColor( i, SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 0));
-    }
-  } else if (index < SEGMENT.aux0 && index < 10) {
-    for (unsigned i = 0; i < index ; i++) {
-       SEGMENT.setPixelColor( i, SEGMENT.color_from_palette_wled(i, true, PALETTE_SOLID_WRAP, 0));
-    }
-  }
-  SEGMENT.aux0 = index++;
-
-  
-}
-static const char PM_EFFECT_CONFIG__COMET[] PROGMEM =
-"Comet@"                                      // Name
-"!,Fade rate,,,,,,,,,"                    // 10 fields (1=sx,2=ix)
-";"
-"Bg,Fx"                                       // colors (Bg unused at runtime, Fx = head color if palette is off)
-";"
-"!"                                           // palette picker
-";"
-"1"                                           // 1D
-";"
-"paln=Party,"
-"sx=128,"
-"ix=96"
-;
-static const char PM_EFFECT_DESCRI__COMET[] PROGMEM =
-"Single bright head with a fading trail.\n\r"
-"SX: Head speed\n\r"
-"IX: Trail decay (higher = shorter).";
 
 
 /********************************************************************************************************************************************************************************************************************
@@ -14530,168 +14698,6 @@ static const char PM_EFFECT_DESCRI__ROLLINGBALLS[] PROGMEM =
 ;
 
 
-/********************************************************************************************************************************************************************************************************************
- * EFFECT: Base_Sinelon (core helper for Sinelon variants)
- *
- * VISUAL
- *   A single “comet” (bright head + fading trail) oscillates along the segment with a beatsine motion.
- *   - `dual=false`  → one comet.
- *   - `dual=true`   → mirrored second comet (drawn at SEGLEN-1-pos).
- *   - `rainbow=true`→ the head color cycles a rainbow (palette ignored for head); trail still fades the
- *                     existing pixels (so background/palette can remain visible underneath).
- *
- * CONTROLS
- *   - IX (Trail) : Per-frame fade strength passed to `fade_out(IX)`. Higher IX = stronger fade = shorter trail.
- *   - SX (Speed) : Motion rate for `beatsin16_t(SX/10, 0, SEGLEN-1)`. Higher SX = faster sweep.
- *   - SEGCOLOR(2): Secondary head color for the mirrored comet when `dual==true` (falls back to palette if 0).
- *   - Palette    : Used for the head color when `rainbow==false`. Ignored for head if `rainbow==true`.
- *
- * BEHAVIOR
- *   - Fades the whole segment each frame using `SEGMENT.fade_out(SEGMENT.intensity)`.
- *   - Computes current head position with a beatsine; fills in any skipped pixels between last and current
- *     positions to avoid gaps at high speeds.
- *   - Stores last position in `SEGMENT.aux0`.
- *
- * RETURNS
- *   FRAMETIME – runs in direct mode at the frame cadence.
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Base_Sinelon(bool dual, bool rainbow)
-{
-  if (SEGLEN == 1) return EFFECT_DEFAULT();
-
-  // Fade trail: higher IX => stronger fade => shorter trail
-  SEGMENT.fade_out(SEGMENT.intensity);
-
-  // Beatsine position along 0..SEGLEN-1
-  unsigned pos = beatsin16_t(SEGMENT.speed/10, 0, SEGLEN-1);
-
-  // On first call, seed last position
-  if (SEGMENT.call == 0) SEGMENT.aux0 = pos;
-
-  // Head colors
-  uint32_t color1 = SEGMENT.color_from_palette_wled(pos, true, false, 0);
-  uint32_t color2 = SEGCOLOR(2);
-
-  if (rainbow) {
-    // Rainbow head (palette ignored for head)
-    color1 = SEGMENT.color_wheel((pos & 0x07) * 32);
-  }
-
-  SEGMENT.setPixelColor(pos, color1);
-
-  if (dual) {
-    if (!color2) color2 = SEGMENT.color_from_palette_wled(pos, true, false, 0);
-    if (rainbow) color2 = color1; // keep both heads in lockstep rainbow
-    SEGMENT.setPixelColor(SEGLEN-1-pos, color2);
-  }
-
-  // Fill skipped pixels between previous and current positions (avoids dotted gaps at higher speeds)
-  if (SEGMENT.aux0 != pos) {
-    if (SEGMENT.aux0 < pos) {
-      for (unsigned i = SEGMENT.aux0; i < pos; i++) {
-        SEGMENT.setPixelColor(i, color1);
-        if (dual) SEGMENT.setPixelColor(SEGLEN-1-i, color2);
-      }
-    } else {
-      for (unsigned i = SEGMENT.aux0; i > pos; i--) {
-        SEGMENT.setPixelColor(i, color1);
-        if (dual) SEGMENT.setPixelColor(SEGLEN-1-i, color2);
-      }
-    }
-    SEGMENT.aux0 = pos;
-  }
-
-  
-}
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Sinelon — single bouncing comet with fading trail
- * @note        : Color from current palette.
- *                IX (Trail) : fade strength per frame (higher = shorter trail)
- *                SX (Speed) : comet speed
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Sinelon(void) {
-  return EffectAnim__Base_Sinelon(false);
-}
-static const char PM_EFFECT_CONFIG__SINELON[] PROGMEM =
-"Sinelon@"                          // Name
-"!,Trail,,,,,,,,"
-";"
-""                                   // Segment Colour Names (none)
-";"
-"!"                                  // palette picker
-";"
-"1"                                  // icon flags: 1D strip
-";"
-"paln=Colourful,"
-"sx=140,"
-"ix=96"
-;
-static const char PM_EFFECT_DESCRI__SINELON[] PROGMEM =
-"Single comet with fading trail.\n\r"
-"IX:Trail fade (higher=shorter)\n\r"
-"SX:Speed";
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Sinelon Dual — two mirrored comets with fading trails
- * @note        : Secondary head uses SEGCOLOR(2) (falls back to palette if zero).
- *                IX (Trail) : fade strength per frame (higher = shorter trail)
- *                SX (Speed) : comet speed
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Sinelon_Dual(void) {
-  return EffectAnim__Base_Sinelon(true);
-}
-static const char PM_EFFECT_CONFIG__SINELON_DUAL[] PROGMEM =
-"Sinelon Dual@"                      // Name
-"!,Trail,,,,,,,,"
-";"
-""                                   // Segment Colour Names (none)
-";"
-"!"                                  // palette picker
-";"
-"1"                                  // icon flags: 1D strip
-";"
-"paln=Colourful,"
-"sx=140,"
-"ix=96"
-;
-static const char PM_EFFECT_DESCRI__SINELON_DUAL[] PROGMEM =
-"Two mirrored comets with fading trails.\n\r"
-"IX:Trail fade (higher=shorter)\n\r"
-"SX:Speed";
-
-
-/********************************************************************************************************************************************************************************************************************
- * @description : Sinelon Rainbow — single comet; head cycles rainbow; fading trail
- * @note        : Head ignores palette (rainbow wheel). Trail still fades over background/palette content.
- *                IX (Trail) : fade strength per frame (higher = shorter trail)
- *                SX (Speed) : comet speed
- ********************************************************************************************************************************************************************************************************************/
-void mAnimatorLight::EffectAnim__Sinelon_Rainbow(void) {
-  return EffectAnim__Base_Sinelon(false, true);
-}
-static const char PM_EFFECT_CONFIG__SINELON_RAINBOW[] PROGMEM =
-"Sinelon Rainbow@"                   // Name
-"!,Trail,,,,,,,,"
-";"
-""                                   // Segment Colour Names (none)
-";"
-"!"                                  // palette picker (still useful for background/other content)
-";"
-"1"                                  // icon flags: 1D strip
-";"
-"paln=Colourful,"
-"sx=140,"
-"ix=96"
-;
-static const char PM_EFFECT_DESCRI__SINELON_RAINBOW[] PROGMEM =
-"Rainbow comet with fading trail (head ignores palette).\n\r"
-"IX:Trail fade (higher=shorter)\n\r"
-"SX:Speed";
-
-
 /*******************************************************************************************************************************************************************************************************************
  * @description : Drip
  *                A “faucet” at the top (end of segment) forms droplets, which then fall under gravity, splashing/bouncing at the bottom.
@@ -14911,7 +14917,8 @@ static const char PM_EFFECT_DESCRI__WAVESINS[] PROGMEM =
 "C3: Color phase variation";
 
 
-#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE
+
 
 
 #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_NOTIFICATIONS
@@ -28253,7 +28260,7 @@ static const char PM_EFFECT_DESCRI__AUDIOREACTIVE__2D__FFT_AKEMI[] PROGMEM =
  * All functions initially fall back to Static Palette to verify
  * registration, selection and device stability before implementation.
  *******************************************************************************************************************************************************************************************************************/
-#if defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX) && defined(ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE)
+#ifdef ENABLE_FEATURE_LIGHTING__2D_MATRIX
 
 
 /*******************************************************************************************************************************************************************************************************************
@@ -28935,7 +28942,7 @@ static const char PM_EFFECT_DESCRI__2D__SEQUENCED_WAVE_DRIPS[] PROGMEM =
 
 
 
-#endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX && ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+#endif // ENABLE_FEATURE_LIGHTING__2D_MATRIX
 
 #if defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX) && defined(ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_ICE_AND_SNOW)
 
@@ -29691,7 +29698,7 @@ static const char PM_EFFECT_DESCRI__2D__SNOW_GLOW[] PROGMEM =
 
 
 
-#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM
 
 /*
  * Full current-WLED particle effects converted to mAnimatorLight members.
@@ -30750,9 +30757,11 @@ void mAnimatorLight::EffectAnim__Particle__2D__Attractor()
   // um_data_t *um_data;
   // if ( usermods.getUMData(&um_data, USERMOD_ID_AUDIOREACTIVE)) { // AR active, do not use simulated data
     
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
   um_data_t *um_data = getAudioData();
     uint32_t volumeSmth = (uint32_t)(*(float*) um_data->u_data[0]); // 0-255
     strength = (SEGMENT.speed * volumeSmth) >> 8;
+  #endif
   // }
   for (uint32_t i = 0; i < PartSys->usedParticles; i++) {
     PartSys->pointAttractor(i, *attractor, strength, SEGMENT.check3);
@@ -30827,9 +30836,7 @@ void mAnimatorLight::EffectAnim__Particle__2D__Spray()
   PartSys->sources[0].source.y = map(SEGMENT.custom2, 0, 255, 0, PartSys->maxY);
   uint16_t angle = (256 - (((int32_t)SEGMENT.custom3 + 1) << 3)) << 8;
 
-  // um_data_t *um_data;   
-  // if (usermods.getUMData(&um_data, USERMOD_ID_AUDIOREACTIVE)) { // get AR data, do not use simulated data  
-    
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
   um_data_t *um_data = getAudioData();     
     uint32_t volumeSmth  = (uint8_t)(*(float*)   um_data->u_data[0]); //0 to 255
     uint32_t volumeRaw    = *(int16_t*)um_data->u_data[1]; //0 to 255
@@ -30842,16 +30849,15 @@ void mAnimatorLight::EffectAnim__Particle__2D__Spray()
       PartSys->sources[0].source.hue += volumeSmth/30;
       PartSys->angleEmit(PartSys->sources[0], angle, emitspeed);
     }
-  // }
-  // else { //no AR data, fall back to normal mode
-  //   // change source properties
-  //   if (SEGMENT.call % (11 - (SEGMENT.intensity / 25)) == 0) { // every nth frame, cycle color and emit particles
-  //     PartSys->sources[0].maxLife = 300 + SEGMENT.intensity; // lifetime in frames
-  //     PartSys->sources[0].minLife = 150 + SEGMENT.intensity;
-  //     PartSys->sources[0].source.hue++; // = hw_random16(); //change hue of spray source
-  //     PartSys->angleEmit(PartSys->sources[0], angle, SEGMENT.speed >> 2);
-  //   }
-  // }
+  #else
+    // Original non-audio emission mode.
+    if (SEGMENT.call % (11 - (SEGMENT.intensity / 25)) == 0) {
+      PartSys->sources[0].maxLife = 300 + SEGMENT.intensity;
+      PartSys->sources[0].minLife = 150 + SEGMENT.intensity;
+      PartSys->sources[0].source.hue++;
+      PartSys->angleEmit(PartSys->sources[0], angle, SEGMENT.speed >> 2);
+    }
+  #endif
 
   PartSys->update(); // update and render
 
@@ -30878,6 +30884,7 @@ static const char PM_EFFECT_DESCRI__PARTICLE__2D__SPRAY[] PROGMEM =
   Uses palette for particle color
   by DedeHai (Damian Schneider)
 */
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
 void mAnimatorLight::EffectAnim__Particle__2D__GEQ()
 {
   ParticleSystem2D *PartSys = nullptr;
@@ -30960,6 +30967,7 @@ static const char PM_EFFECT_CONFIG__PARTICLE__2D__GEQ[] PROGMEM =
 ;
 static const char PM_EFFECT_DESCRI__PARTICLE__2D__GEQ[] PROGMEM =
 "Audio-reactive two-dimensional particle graphic equaliser.";
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
 
 /*
   Particle rotating GEQ
@@ -30968,6 +30976,7 @@ static const char PM_EFFECT_DESCRI__PARTICLE__2D__GEQ[] PROGMEM =
   by DedeHai (Damian Schneider)
 */
 #define NUMBEROFSOURCES 16
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
 void mAnimatorLight::EffectAnim__Particle__2D__CenterGEQ()
 {
   ParticleSystem2D *PartSys = nullptr;
@@ -31047,6 +31056,7 @@ static const char PM_EFFECT_CONFIG__PARTICLE__2D__CENTER_GEQ[] PROGMEM =
 ;
 static const char PM_EFFECT_DESCRI__PARTICLE__2D__CENTER_GEQ[] PROGMEM =
 "Audio-reactive centred particle nova/equaliser with rotation, colour change and nozzle controls.";
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
 
 /*
   Particle replacement of Ghost Rider by DedeHai (Damian Schneider), original FX by stepko adapted by Blaz Kristan (AKA blazoncek)
@@ -31206,13 +31216,14 @@ void mAnimatorLight::EffectAnim__Particle__2D__Blobs()
   // um_data_t *um_data;
   // if (usermods.getUMData(&um_data, USERMOD_ID_AUDIOREACTIVE)) { // get AR data if available, do not use simulated data   
     
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
   um_data_t *um_data = getAudioData();
     uint8_t volumeSmth = (uint8_t)(*(float*)um_data->u_data[0]);
     for (uint32_t i = 0; i < PartSys->usedParticles; i++) { // update particles
       if (SEGMENT.check3) //pulsate selected
         PartSys->advPartProps[i].size = volumeSmth;
     }
-  // }
+  #endif
 
   PartSys->setMotionBlur(((SEGMENT.custom3) << 3) + 7);
   PartSys->update(); // update and render
@@ -32488,6 +32499,7 @@ static const char PM_EFFECT_DESCRI__PARTICLE__1D__STARBURST[] PROGMEM =
   Uses palette for particle color
   by DedeHai (Damian Schneider)
 */
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
 void mAnimatorLight::EffectAnim__Particle__1D__GEQ()
 {
   ParticleSystem1D *PartSys = nullptr;
@@ -32570,6 +32582,7 @@ static const char PM_EFFECT_CONFIG__PARTICLE__1D__GEQ[] PROGMEM =
 ;
 static const char PM_EFFECT_DESCRI__PARTICLE__1D__GEQ[] PROGMEM =
 "Audio-reactive one-dimensional particle graphic equaliser.";
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
 
 /*
   Particle based Fire effect
@@ -32656,6 +32669,7 @@ static const char PM_EFFECT_DESCRI__PARTICLE__1D__FIRE[] PROGMEM =
   Particle based AR effect, swoop particles along the strip with selected frequency loudness
   by DedeHai (Damian Schneider)
 */
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
 void mAnimatorLight::EffectAnim__Particle__1D__SonicStream()
 {
   ParticleSystem1D *PartSys = nullptr;
@@ -32769,12 +32783,14 @@ static const char PM_EFFECT_CONFIG__PARTICLE__1D__SONIC_STREAM[] PROGMEM =
 ;
 static const char PM_EFFECT_DESCRI__PARTICLE__1D__SONIC_STREAM[] PROGMEM =
 "Audio-reactive one-dimensional sonic stream with configurable FFT bin, filtering and particle push.";
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
 
 
 /*
   Particle based AR effect, creates exploding particles on beats
   by DedeHai (Damian Schneider)
 */
+#ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
 void mAnimatorLight::EffectAnim__Particle__1D__SonicBoom()
 {
   ParticleSystem1D *PartSys = nullptr;
@@ -32875,6 +32891,7 @@ static const char PM_EFFECT_CONFIG__PARTICLE__1D__SONIC_BOOM[] PROGMEM =
 ;
 static const char PM_EFFECT_DESCRI__PARTICLE__1D__SONIC_BOOM[] PROGMEM =
 "Audio-reactive one-dimensional sonic boom with configurable FFT bin, filtering, position and blur.";
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
 
 /*
 Particles bound by springs
@@ -32971,6 +32988,7 @@ void mAnimatorLight::EffectAnim__Particle__1D__Springy()
   }
 
   // Modes
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
   if (SEGMENT.check3) { // use AR, custom 3 becomes frequency band to use, applies velocity to center particle according to loudness
     um_data_t *um_data = getAudioData();
     uint8_t *fftResult = (uint8_t *)um_data->u_data[2]; // 16 bins with FFT data, log mapped already, each band contains frequency amplitude 0-255
@@ -32983,7 +33001,9 @@ void mAnimatorLight::EffectAnim__Particle__1D__Springy()
           PartSys->particles[PartSys->usedParticles>>1].vx = ((PartSys->particles[PartSys->usedParticles>>1].vx > 0 ? 1 : -1)) * (loudness >> 3);
     }
   }
-  else{
+  else
+  #endif
+  {
     if (SEGMENT.custom3 <= 10) { // periodic pulse: 0-5 apply at start, 6-10 apply at center
       if (effect_start_time > SEGMENT.step) {
         int speed = (SEGMENT.custom3 > 5) ? (SEGMENT.custom3 - 6) : SEGMENT.custom3;
@@ -33060,7 +33080,7 @@ static const char PM_EFFECT_CONFIG__PARTICLE__1D__SPRINGY[] PROGMEM =
 static const char PM_EFFECT_DESCRI__PARTICLE__1D__SPRINGY[] PROGMEM =
 "One-dimensional spring-linked particle system with configurable stiffness, damping, density and display mode.";
 
-#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
+#endif // ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM
 
 
 
@@ -38171,15 +38191,8 @@ void mAnimatorLight::LoadEffects()
 
   #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
 
-  // General Level 3 Flashing Extended Effects
-  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
-       
-  #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED
-
-  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
-
-  // General Level 4 Flashing Complete Effects
-  
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
+  // Everyday decorative / seasonal effects
   addEffect(EFFECTS_FUNCTION__PALETTE_LIT_PATTERN__ID,
             &mAnimatorLight::EffectAnim__Palette_Lit_Pattern,
             PM_EFFECT_CONFIG__PALETTE_LIT_PATTERN,
@@ -38212,30 +38225,6 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  addEffect(EFFECTS_FUNCTION__SPOTS__ID,
-            &mAnimatorLight::EffectAnim__Spots,
-            PM_EFFECT_CONFIG__SPOTS,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__SPOTS,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__PERCENT__ID,
-            &mAnimatorLight::EffectAnim__Percent,
-            PM_EFFECT_CONFIG__PERCENT,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__PERCENT,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__RANDOM_COLOR__ID,         
-            &mAnimatorLight::EffectAnim__Random_Colour,                         
-            PM_EFFECT_CONFIG__RANDOM_COLOR,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__RANDOM_COLOR,
-            #endif
-            Effect_DevStage::Release);
-
   addEffect(EFFECTS_FUNCTION__TRICOLOR_WIPE__ID,
             &mAnimatorLight::EffectAnim__TriColour_Wipe,
             PM_EFFECT_CONFIG__TRICOLOR_WIPE,
@@ -38251,9 +38240,7 @@ void mAnimatorLight::LoadEffects()
           PM_EFFECT_DESCRI__TRIPALETTE_WIPE,
           #endif
           Effect_DevStage::Beta);
-  /**
-   * Wipe/Sweep/Runners 
-   **/
+
   addEffect(EFFECTS_FUNCTION__COLOR_WIPE__ID,
             &mAnimatorLight::EffectAnim__Colour_Wipe,
             PM_EFFECT_CONFIG__COLOR_WIPE,
@@ -38302,27 +38289,11 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  addEffect(EFFECTS_FUNCTION__DYNAMIC__ID,
-            &mAnimatorLight::EffectAnim__Dynamic,
-            PM_EFFECT_CONFIG__DYNAMIC,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__DYNAMIC,
-            #endif
-            Effect_DevStage::Release);
-            
   addEffect(EFFECTS_FUNCTION__RUNNING_COLOR__ID,
             &mAnimatorLight::EffectAnim__Running_Colour,
             PM_EFFECT_CONFIG__RUNNING_COLOR,
             #ifdef ENABLE_EFFECT_DESCRIPTIONS
             PM_EFFECT_DESCRI__RUNNING_COLOR,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__RUNNING_RANDOM__ID,
-            &mAnimatorLight::EffectAnim__Running_Random,
-            PM_EFFECT_CONFIG__RUNNING_RANDOM,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__RUNNING_RANDOM,
             #endif
             Effect_DevStage::Release);
 
@@ -38332,15 +38303,7 @@ void mAnimatorLight::LoadEffects()
             #ifdef ENABLE_EFFECT_DESCRIPTIONS
             PM_EFFECT_DESCRI__RUNNING_DUAL,
             #endif
-            Effect_DevStage::Release);            
-  
-  addEffect(EFFECTS_FUNCTION__ANDROID__ID,               
-            &mAnimatorLight::EffectAnim__Android,            
-            PM_EFFECT_CONFIG__ANDROID,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__ANDROID,
-            #endif
-            Effect_DevStage::Release);  
+            Effect_DevStage::Release);
 
   addEffect(EFFECTS_FUNCTION__GRADIENT__ID,
             &mAnimatorLight::EffectAnim__Gradient,
@@ -38358,14 +38321,6 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  addEffect(EFFECTS_FUNCTION__ROLLINGBALLS__ID,
-            &mAnimatorLight::EffectAnim__Rolling_Balls,
-            PM_EFFECT_CONFIG__ROLLINGBALLS,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__ROLLINGBALLS,
-            #endif
-            Effect_DevStage::Release);
-
   addEffect(EFFECTS_FUNCTION__FAIRY__ID,
             &mAnimatorLight::EffectAnim__Fairy,
             PM_EFFECT_CONFIG__FAIRY,
@@ -38374,19 +38329,366 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  addEffect(EFFECTS_FUNCTION__TWO_DOTS__ID,
-            &mAnimatorLight::EffectAnim__Two_Dots,
-            PM_EFFECT_CONFIG__TWO_DOTS,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__TWO_DOTS,
-            #endif
-            Effect_DevStage::Release);
-            
   addEffect(EFFECTS_FUNCTION__MULTI_COMET__ID,
             &mAnimatorLight::EffectAnim__Multi_Comet,
             PM_EFFECT_CONFIG__MULTI_COMET,
             #ifdef ENABLE_EFFECT_DESCRIPTIONS
             PM_EFFECT_DESCRI__MULTI_COMET,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__JUGGLE__ID,
+            &mAnimatorLight::EffectAnim__Juggle,
+            PM_EFFECT_CONFIG__JUGGLE,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__JUGGLE,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__COLORWAVES__ID,
+            &mAnimatorLight::EffectAnim__ColourWaves,
+            PM_EFFECT_CONFIG__COLORWAVES,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__COLORWAVES,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__GLITTER__ID,
+            &mAnimatorLight::EffectAnim__Glitter,
+            PM_EFFECT_CONFIG__GLITTER,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__GLITTER,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__METEOR__ID,
+            &mAnimatorLight::EffectAnim__Meteor,
+            PM_EFFECT_CONFIG__METEOR,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__METEOR,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__FLOW__ID,
+            &mAnimatorLight::EffectAnim__Flow,
+            PM_EFFECT_CONFIG__FLOW,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__FLOW,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__RUNNING_LIGHTS__ID,
+            &mAnimatorLight::EffectAnim__Running_Lights,
+            PM_EFFECT_CONFIG__RUNNING_LIGHTS,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__RUNNING_LIGHTS,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__RAINBOW_CYCLE__ID,
+            &mAnimatorLight::EffectAnim__Rainbow_Cycle,
+            PM_EFFECT_CONFIG__RAINBOW_CYCLE,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__RAINBOW_CYCLE,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__CHASE_COLOR__ID,
+            &mAnimatorLight::EffectAnim__Chase_Colour,
+            PM_EFFECT_CONFIG__CHASE_COLOR,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__CHASE_COLOR,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__CHASE_RAINBOW__ID,
+            &mAnimatorLight::EffectAnim__Chase_Rainbow,
+            PM_EFFECT_CONFIG__CHASE_RAINBOW,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__CHASE_RAINBOW,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__CHASE_RAINBOW_WHITE__ID,
+            &mAnimatorLight::EffectAnim__Chase_Rainbow_White,
+            PM_EFFECT_CONFIG__CHASE_RAINBOW_WHITE,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__CHASE_RAINBOW_WHITE,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__CHASE_THEATER__ID,
+            &mAnimatorLight::EffectAnim__Chase_Theater,
+            PM_EFFECT_CONFIG__THEATER_CHASE,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__THEATER_CHASE,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__CHASE_THEATER_RAINBOW__ID,
+            &mAnimatorLight::EffectAnim__Chase_Theatre_Rainbow,
+            PM_EFFECT_CONFIG__THEATER_CHASE_RAINBOW,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__THEATER_CHASE_RAINBOW,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__BREATH__ID,
+            &mAnimatorLight::EffectAnim__Breath,
+            PM_EFFECT_CONFIG__BREATH,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__BREATH,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__FADE__ID,
+            &mAnimatorLight::EffectAnim__Fade,
+            PM_EFFECT_CONFIG__FADE,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__FADE,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__SOLID_GLITTER__ID,
+            &mAnimatorLight::EffectAnim__Solid_Glitter,
+            PM_EFFECT_CONFIG__SOLID_GLITTER,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__SOLID_GLITTER,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__SPARKLE__ID,
+            &mAnimatorLight::EffectAnim__Sparkle,
+            PM_EFFECT_CONFIG__SPARKLE,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__SPARKLE,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__TWINKLE_PALETTE_SEC_ON_ORDERED_PALETTE_PRI__ID,
+            &mAnimatorLight::EffectAnim__Twinkle_Palette_Onto_Palette,
+            PM_EFFECT_CONFIG__TWINKLE_PALETTE_SEC_ON_ORDERED_PALETTE_PRI,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__TWINKLE_PALETTE_SEC_ON_ORDERED_PALETTE_PRI,
+            #endif
+            Effect_DevStage::Dev);
+
+  addEffect(EFFECTS_FUNCTION__TWINKLE_OUT__ID,
+            &mAnimatorLight::EffectAnim__Twinkle_Out,
+            PM_EFFECT_CONFIG__TWINKLE_OUT,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__TWINKLE_OUT,
+            #endif
+            Effect_DevStage::Dev);
+
+  addEffect(EFFECTS_FUNCTION__TWINKLE_DECAY__ID,
+            &mAnimatorLight::EffectAnim__Twinkle_Decay,
+            PM_EFFECT_CONFIG__TWINKLE_DECAY,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__TWINKLE_DECAY,
+            #endif
+            Effect_DevStage::Dev);
+
+  addEffect(EFFECTS_FUNCTION__TWINKLE_GLOW__ID,
+            &mAnimatorLight::EffectAnim__Twinkle_Glow,
+            PM_EFFECT_CONFIG__TWINKLE_GLOW,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__TWINKLE_GLOW,
+            #endif
+            Effect_DevStage::Dev);
+
+  addEffect(EFFECTS_FUNCTION__TWINKLE_FAIRY__ID,
+            &mAnimatorLight::EffectAnim__Twinkle_Fairy,
+            PM_EFFECT_CONFIG__TWINKLE_FAIRY,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__TWINKLE_FAIRY,
+            #endif
+            Effect_DevStage::Dev);
+
+  addEffect(EFFECTS_FUNCTION__TWINKLE__ID,
+            &mAnimatorLight::EffectAnim__Twinkle,
+            PM_EFFECT_CONFIG__TWINKLE,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__TWINKLE,
+            #endif
+            Effect_DevStage::Dev);
+
+  addEffect(EFFECTS_FUNCTION__TWINKLE_COLOUR__ID,
+            &mAnimatorLight::EffectAnim__Twinkle_Colour,
+            PM_EFFECT_CONFIG__TWINKLE_COLOUR,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__TWINKLE_COLOUR,
+            #endif
+            Effect_DevStage::Dev);
+
+  addEffect(EFFECTS_FUNCTION__TWINKLE_SMOOTH__ID,
+            &mAnimatorLight::EffectAnim__Twinkle_Smooth,
+            PM_EFFECT_CONFIG__TWINKLE_SMOOTH,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__TWINKLE_SMOOTH,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__TWINKLE_SPARK__ID,
+            &mAnimatorLight::EffectAnim__Twinkle_Spark,
+            PM_EFFECT_CONFIG__TWINKLE_SPARK,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__TWINKLE_SPARK,
+            #endif
+            Effect_DevStage::Dev);
+
+  addEffect(EFFECTS_FUNCTION__SAW__ID,
+            &mAnimatorLight::EffectAnim__Saw,
+            PM_EFFECT_CONFIG__SAW,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__SAW,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__TETRIX__ID,                          
+            &mAnimatorLight::EffectAnim__Tetrix,                         
+            PM_EFFECT_CONFIG__TETRIX,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__TETRIX,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__FIRE_FLICKER__ID,                          
+            &mAnimatorLight::EffectAnim__Fire_Flicker,                         
+            PM_EFFECT_CONFIG__FIRE_FLICKER,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__FIRE_FLICKER,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__SCAN__ID,
+            &mAnimatorLight::EffectAnim__Scan,
+            PM_EFFECT_CONFIG__SCAN,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__SCAN,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__DUAL_SCAN__ID,
+            &mAnimatorLight::EffectAnim__Scan_Dual,
+            PM_EFFECT_CONFIG__DUAL_SCAN,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__DUAL_SCAN,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__LARSON_SCANNER__ID,
+            &mAnimatorLight::EffectAnim__Larson_Scanner,
+            PM_EFFECT_CONFIG__LARSON_SCANNER,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__LARSON_SCANNER,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__DUAL_LARSON_SCANNER__ID,
+            &mAnimatorLight::EffectAnim__Larson_Scanner_Dual,
+            PM_EFFECT_CONFIG__DUAL_LARSON_SCANNER,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__DUAL_LARSON_SCANNER,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__COMET__ID,
+            &mAnimatorLight::EffectAnim__Comet,
+            PM_EFFECT_CONFIG__COMET,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__COMET,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__SINELON__ID,
+            &mAnimatorLight::EffectAnim__Sinelon,
+            PM_EFFECT_CONFIG__SINELON,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__SINELON,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__SINELON_DUAL__ID,
+            &mAnimatorLight::EffectAnim__Sinelon_Dual,
+            PM_EFFECT_CONFIG__SINELON_DUAL,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__SINELON_DUAL,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__SINELON_RAINBOW__ID,
+            &mAnimatorLight::EffectAnim__Sinelon_Rainbow,
+            PM_EFFECT_CONFIG__SINELON_RAINBOW,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__SINELON_RAINBOW,
+            #endif
+            Effect_DevStage::Release);
+  #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC
+
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE
+  // Additional general effects
+  addEffect(EFFECTS_FUNCTION__SPOTS__ID,
+            &mAnimatorLight::EffectAnim__Spots,
+            PM_EFFECT_CONFIG__SPOTS,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__SPOTS,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__PERCENT__ID,
+            &mAnimatorLight::EffectAnim__Percent,
+            PM_EFFECT_CONFIG__PERCENT,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__PERCENT,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__RANDOM_COLOR__ID,         
+            &mAnimatorLight::EffectAnim__Random_Colour,                         
+            PM_EFFECT_CONFIG__RANDOM_COLOR,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__RANDOM_COLOR,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__DYNAMIC__ID,
+            &mAnimatorLight::EffectAnim__Dynamic,
+            PM_EFFECT_CONFIG__DYNAMIC,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__DYNAMIC,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__RUNNING_RANDOM__ID,
+            &mAnimatorLight::EffectAnim__Running_Random,
+            PM_EFFECT_CONFIG__RUNNING_RANDOM,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__RUNNING_RANDOM,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__ANDROID__ID,               
+            &mAnimatorLight::EffectAnim__Android,            
+            PM_EFFECT_CONFIG__ANDROID,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__ANDROID,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__ROLLINGBALLS__ID,
+            &mAnimatorLight::EffectAnim__Rolling_Balls,
+            PM_EFFECT_CONFIG__ROLLINGBALLS,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__ROLLINGBALLS,
+            #endif
+            Effect_DevStage::Release);
+
+  addEffect(EFFECTS_FUNCTION__TWO_DOTS__ID,
+            &mAnimatorLight::EffectAnim__Two_Dots,
+            PM_EFFECT_CONFIG__TWO_DOTS,
+            #ifdef ENABLE_EFFECT_DESCRIPTIONS
+            PM_EFFECT_DESCRI__TWO_DOTS,
             #endif
             Effect_DevStage::Release);
 
@@ -38406,14 +38708,6 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  addEffect(EFFECTS_FUNCTION__JUGGLE__ID,
-            &mAnimatorLight::EffectAnim__Juggle,
-            PM_EFFECT_CONFIG__JUGGLE,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__JUGGLE,
-            #endif
-            Effect_DevStage::Release);
-
   addEffect(EFFECTS_FUNCTION__PALETTE__ID,
             &mAnimatorLight::EffectAnim__Palette,
             PM_EFFECT_CONFIG__PALETTE,
@@ -38422,35 +38716,11 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  addEffect(EFFECTS_FUNCTION__COLORWAVES__ID,
-            &mAnimatorLight::EffectAnim__ColourWaves,
-            PM_EFFECT_CONFIG__COLORWAVES,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__COLORWAVES,
-            #endif
-            Effect_DevStage::Release);
-
   addEffect(EFFECTS_FUNCTION__LAKE__ID,
             &mAnimatorLight::EffectAnim__Lake,
             PM_EFFECT_CONFIG__LAKE,
             #ifdef ENABLE_EFFECT_DESCRIPTIONS
             PM_EFFECT_DESCRI__LAKE,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__GLITTER__ID,
-            &mAnimatorLight::EffectAnim__Glitter,
-            PM_EFFECT_CONFIG__GLITTER,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__GLITTER,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__METEOR__ID,
-            &mAnimatorLight::EffectAnim__Meteor,
-            PM_EFFECT_CONFIG__METEOR,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__METEOR,
             #endif
             Effect_DevStage::Release);
 
@@ -38486,54 +38756,11 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  addEffect(EFFECTS_FUNCTION__FLOW__ID,
-            &mAnimatorLight::EffectAnim__Flow,
-            PM_EFFECT_CONFIG__FLOW,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__FLOW,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__RUNNING_LIGHTS__ID,
-            &mAnimatorLight::EffectAnim__Running_Lights,
-            PM_EFFECT_CONFIG__RUNNING_LIGHTS,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__RUNNING_LIGHTS,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__RAINBOW_CYCLE__ID,
-            &mAnimatorLight::EffectAnim__Rainbow_Cycle,
-            PM_EFFECT_CONFIG__RAINBOW_CYCLE,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__RAINBOW_CYCLE,
-            #endif
-            Effect_DevStage::Release);
-
-  /**
-   * Chase
-   **/
-  addEffect(EFFECTS_FUNCTION__CHASE_COLOR__ID,
-            &mAnimatorLight::EffectAnim__Chase_Colour,
-            PM_EFFECT_CONFIG__CHASE_COLOR,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__CHASE_COLOR,
-            #endif
-            Effect_DevStage::Release);
-
   addEffect(EFFECTS_FUNCTION__CHASE_RANDOM__ID,
             &mAnimatorLight::EffectAnim__Chase_Random,
             PM_EFFECT_CONFIG__CHASE_RANDOM,
             #ifdef ENABLE_EFFECT_DESCRIPTIONS
             PM_EFFECT_DESCRI__CHASE_RANDOM,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__CHASE_RAINBOW__ID,
-            &mAnimatorLight::EffectAnim__Chase_Rainbow,
-            PM_EFFECT_CONFIG__CHASE_RAINBOW,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__CHASE_RAINBOW,
             #endif
             Effect_DevStage::Release);
 
@@ -38553,54 +38780,11 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  addEffect(EFFECTS_FUNCTION__CHASE_RAINBOW_WHITE__ID,
-            &mAnimatorLight::EffectAnim__Chase_Rainbow_White,
-            PM_EFFECT_CONFIG__CHASE_RAINBOW_WHITE,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__CHASE_RAINBOW_WHITE,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__CHASE_THEATER__ID,
-            &mAnimatorLight::EffectAnim__Chase_Theater,
-            PM_EFFECT_CONFIG__THEATER_CHASE,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__THEATER_CHASE,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__CHASE_THEATER_RAINBOW__ID,
-            &mAnimatorLight::EffectAnim__Chase_Theatre_Rainbow,
-            PM_EFFECT_CONFIG__THEATER_CHASE_RAINBOW,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__THEATER_CHASE_RAINBOW,
-            #endif
-            Effect_DevStage::Release);
-
   addEffect(EFFECTS_FUNCTION__CHASE_TRICOLOR__ID,
             &mAnimatorLight::EffectAnim__Chase_TriColour,
             PM_EFFECT_CONFIG__TRICOLOR_CHASE,
             #ifdef ENABLE_EFFECT_DESCRIPTIONS
             PM_EFFECT_DESCRI__TRICOLOR_CHASE,
-            #endif
-            Effect_DevStage::Release);
-
-  /**
-   *  Breathe/Fade/Pulse
-   **/      
-  addEffect(EFFECTS_FUNCTION__BREATH__ID,
-            &mAnimatorLight::EffectAnim__Breath,
-            PM_EFFECT_CONFIG__BREATH,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__BREATH,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__FADE__ID,
-            &mAnimatorLight::EffectAnim__Fade,
-            PM_EFFECT_CONFIG__FADE,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__FADE,
             #endif
             Effect_DevStage::Release);
 
@@ -38617,17 +38801,6 @@ void mAnimatorLight::LoadEffects()
             PM_EFFECT_CONFIG__SPOTS_FADE,
             #ifdef ENABLE_EFFECT_DESCRIPTIONS
             PM_EFFECT_DESCRI__SPOTS_FADE,
-            #endif
-            Effect_DevStage::Release);
-  
-  /**
-   * Sparkle/Twinkle
-   **/
-  addEffect(EFFECTS_FUNCTION__SOLID_GLITTER__ID,
-            &mAnimatorLight::EffectAnim__Solid_Glitter,
-            PM_EFFECT_CONFIG__SOLID_GLITTER,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__SOLID_GLITTER,
             #endif
             Effect_DevStage::Release);
 
@@ -38655,14 +38828,6 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  addEffect(EFFECTS_FUNCTION__SPARKLE__ID,
-            &mAnimatorLight::EffectAnim__Sparkle,
-            PM_EFFECT_CONFIG__SPARKLE,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__SPARKLE,
-            #endif
-            Effect_DevStage::Release);
-
   addEffect(EFFECTS_FUNCTION__FLASH_SPARKLE__ID,
             &mAnimatorLight::EffectAnim__Sparkle_Flash,
             PM_EFFECT_CONFIG__FLASH_SPARKLE,
@@ -38678,76 +38843,6 @@ void mAnimatorLight::LoadEffects()
             PM_EFFECT_DESCRI__HYPER_SPARKLE,
             #endif
             Effect_DevStage::Release);
-       
-  addEffect(EFFECTS_FUNCTION__TWINKLE_PALETTE_SEC_ON_ORDERED_PALETTE_PRI__ID,
-            &mAnimatorLight::EffectAnim__Twinkle_Palette_Onto_Palette,
-            PM_EFFECT_CONFIG__TWINKLE_PALETTE_SEC_ON_ORDERED_PALETTE_PRI,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__TWINKLE_PALETTE_SEC_ON_ORDERED_PALETTE_PRI,
-            #endif
-            Effect_DevStage::Dev);
-
-  addEffect(EFFECTS_FUNCTION__TWINKLE_OUT__ID,
-            &mAnimatorLight::EffectAnim__Twinkle_Out,
-            PM_EFFECT_CONFIG__TWINKLE_OUT,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__TWINKLE_OUT,
-            #endif
-            Effect_DevStage::Dev);
-  addEffect(EFFECTS_FUNCTION__TWINKLE_DECAY__ID,
-            &mAnimatorLight::EffectAnim__Twinkle_Decay,
-            PM_EFFECT_CONFIG__TWINKLE_DECAY,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__TWINKLE_DECAY,
-            #endif
-            Effect_DevStage::Dev);
-  addEffect(EFFECTS_FUNCTION__TWINKLE_GLOW__ID,
-            &mAnimatorLight::EffectAnim__Twinkle_Glow,
-            PM_EFFECT_CONFIG__TWINKLE_GLOW,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__TWINKLE_GLOW,
-            #endif
-            Effect_DevStage::Dev);
-            
-  addEffect(EFFECTS_FUNCTION__TWINKLE_FAIRY__ID,
-            &mAnimatorLight::EffectAnim__Twinkle_Fairy,
-            PM_EFFECT_CONFIG__TWINKLE_FAIRY,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__TWINKLE_FAIRY,
-            #endif
-            Effect_DevStage::Dev);
-            
-  addEffect(EFFECTS_FUNCTION__TWINKLE__ID,
-            &mAnimatorLight::EffectAnim__Twinkle,
-            PM_EFFECT_CONFIG__TWINKLE,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__TWINKLE,
-            #endif
-            Effect_DevStage::Dev);
-
-  addEffect(EFFECTS_FUNCTION__TWINKLE_COLOUR__ID,
-            &mAnimatorLight::EffectAnim__Twinkle_Colour,
-            PM_EFFECT_CONFIG__TWINKLE_COLOUR,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__TWINKLE_COLOUR,
-            #endif
-            Effect_DevStage::Dev);
-
-  addEffect(EFFECTS_FUNCTION__TWINKLE_SMOOTH__ID,
-            &mAnimatorLight::EffectAnim__Twinkle_Smooth,
-            PM_EFFECT_CONFIG__TWINKLE_SMOOTH,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__TWINKLE_SMOOTH,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__TWINKLE_SPARK__ID,
-            &mAnimatorLight::EffectAnim__Twinkle_Spark,
-            PM_EFFECT_CONFIG__TWINKLE_SPARK,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__TWINKLE_SPARK,
-            #endif
-            Effect_DevStage::Dev);
 
   addEffect(EFFECTS_FUNCTION__TWINKLE_RISE__ID,
             &mAnimatorLight::EffectAnim__Twinkle_Rise,
@@ -38762,14 +38857,6 @@ void mAnimatorLight::LoadEffects()
             PM_EFFECT_CONFIG__HALLOWEEN_EYES,
             #ifdef ENABLE_EFFECT_DESCRIPTIONS
             PM_EFFECT_DESCRI__HALLOWEEN_EYES,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__SAW__ID,
-            &mAnimatorLight::EffectAnim__Saw,
-            PM_EFFECT_CONFIG__SAW,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__SAW,
             #endif
             Effect_DevStage::Release);
 
@@ -38797,9 +38884,6 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  /**
-   * Fireworks
-   **/
   addEffect(EFFECTS_FUNCTION__FIREWORKS__ID,                     
             &mAnimatorLight::EffectAnim__Fireworks,                    
             PM_EFFECT_CONFIG__FIREWORKS,
@@ -38832,22 +38916,6 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  addEffect(EFFECTS_FUNCTION__TETRIX__ID,                          
-            &mAnimatorLight::EffectAnim__Tetrix,                         
-            PM_EFFECT_CONFIG__TETRIX,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__TETRIX,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__FIRE_FLICKER__ID,                          
-            &mAnimatorLight::EffectAnim__Fire_Flicker,                         
-            PM_EFFECT_CONFIG__FIRE_FLICKER,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__FIRE_FLICKER,
-            #endif
-            Effect_DevStage::Release);
-  
   addEffect(EFFECTS_FUNCTION__FIREWORKS_EXPLODING_NO_LAUNCH__ID,     
             &mAnimatorLight::EffectAnim__Exploding_Fireworks_NoLaunch,    
             PM_EFFECT_CONFIG__EXPLODING_FIREWORKS_NOLAUNCH,
@@ -38856,9 +38924,6 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  /**
-   * Blink/Strobe
-   **/
   addEffect(EFFECTS_FUNCTION__BLINK__ID,
             &mAnimatorLight::EffectAnim__Blink,
             PM_EFFECT_CONFIG__BLINK,
@@ -38939,9 +39004,6 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  /**
-   * Noise
-   **/
   addEffect(EFFECTS_FUNCTION__FILLNOISE8__ID,
             &mAnimatorLight::EffectAnim__FillNoise8,
             PM_EFFECT_CONFIG__FILLNOISE8,
@@ -39006,41 +39068,6 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  /**
-   * Scan
-   **/
-  addEffect(EFFECTS_FUNCTION__SCAN__ID,
-            &mAnimatorLight::EffectAnim__Scan,
-            PM_EFFECT_CONFIG__SCAN,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__SCAN,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__DUAL_SCAN__ID,
-            &mAnimatorLight::EffectAnim__Scan_Dual,
-            PM_EFFECT_CONFIG__DUAL_SCAN,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__DUAL_SCAN,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__LARSON_SCANNER__ID,
-            &mAnimatorLight::EffectAnim__Larson_Scanner,
-            PM_EFFECT_CONFIG__LARSON_SCANNER,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__LARSON_SCANNER,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__DUAL_LARSON_SCANNER__ID,
-            &mAnimatorLight::EffectAnim__Larson_Scanner_Dual,
-            PM_EFFECT_CONFIG__DUAL_LARSON_SCANNER,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__DUAL_LARSON_SCANNER,
-            #endif
-            Effect_DevStage::Release);
-
   addEffect(EFFECTS_FUNCTION__ICU__ID,
             &mAnimatorLight::EffectAnim__ICU,
             PM_EFFECT_CONFIG__ICU,
@@ -39060,14 +39087,6 @@ void mAnimatorLight::LoadEffects()
   addEffect(EFFECTS_FUNCTION__RIPPLE_RAINBOW__ID,
             &mAnimatorLight::EffectAnim__Ripple_Rainbow,
             PM_EFFECT_CONFIG__RIPPLE_RAINBOW,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__RIPPLE_RAINBOW,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__COMET__ID,
-            &mAnimatorLight::EffectAnim__Comet,
-            PM_EFFECT_CONFIG__COMET,
             #ifdef ENABLE_EFFECT_DESCRIPTIONS
             PM_EFFECT_DESCRI__RIPPLE_RAINBOW,
             #endif
@@ -39121,30 +39140,6 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Release);
 
-  addEffect(EFFECTS_FUNCTION__SINELON__ID,
-            &mAnimatorLight::EffectAnim__Sinelon,
-            PM_EFFECT_CONFIG__SINELON,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__SINELON,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__SINELON_DUAL__ID,
-            &mAnimatorLight::EffectAnim__Sinelon_Dual,
-            PM_EFFECT_CONFIG__SINELON_DUAL,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__SINELON_DUAL,
-            #endif
-            Effect_DevStage::Release);
-
-  addEffect(EFFECTS_FUNCTION__SINELON_RAINBOW__ID,
-            &mAnimatorLight::EffectAnim__Sinelon_Rainbow,
-            PM_EFFECT_CONFIG__SINELON_RAINBOW,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__SINELON_RAINBOW,
-            #endif
-            Effect_DevStage::Release);
-
   addEffect(EFFECTS_FUNCTION__DRIP__ID,
             &mAnimatorLight::EffectAnim__Drip,
             PM_EFFECT_CONFIG__DRIP,
@@ -39152,7 +39147,7 @@ void mAnimatorLight::LoadEffects()
             PM_EFFECT_DESCRI__DRIP,
             #endif
             Effect_DevStage::Release);
-            
+
   addEffect(EFFECTS_FUNCTION__FLOWSTRIPE__ID,  
             &mAnimatorLight::EffectAnim__FlowStripe, 
             PM_EFFECT_CONFIG__FLOWSTRIPE,
@@ -39160,7 +39155,7 @@ void mAnimatorLight::LoadEffects()
             PM_EFFECT_DESCRI__FLOWSTRIPE,
             #endif
             Effect_DevStage::Release);
-            
+
   addEffect(EFFECTS_FUNCTION__WAVESINS__ID,  
             &mAnimatorLight::EffectAnim__WaveSins, 
             PM_EFFECT_CONFIG__WAVESINS,
@@ -39168,8 +39163,7 @@ void mAnimatorLight::LoadEffects()
             PM_EFFECT_DESCRI__WAVESINS,
             #endif
             Effect_DevStage::Release);
-  
-  #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE
+  #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE
   /**
    * Sun Position
    **/
@@ -39230,6 +39224,7 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Dev);
 
+  #if defined(USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE) && defined(ENABLE_FEATURE_LIGHTING__2D_MATRIX)
   addEffect(EFFECTS_FUNCTION__SUNPOSITIONS_DRAWSUN_2D_POSITION_01__ID,
             &mAnimatorLight::EffectAnim__SunPositions__DrawSun_2D_Position_01,
             PM_EFFECT_CONFIG__SUNPOSITIONS__DRAWSUN_2D_POSITION_01,
@@ -39277,6 +39272,8 @@ void mAnimatorLight::LoadEffects()
             PM_EFFECT_DESCRI__SUNPOSITIONS__DRAWSUN_2D_SKY_PATH_01,
             #endif
             Effect_DevStage::Dev);
+
+  #endif // USE_MODULE_SENSORS_SUN_TRACKING_FAST_ESTIMATE
 
   addEffect(EFFECTS_FUNCTION__SUNPOSITIONS_WHITE_COLOUR_TEMPERATURE_CCT_BASED_ON_ELEVATION_01__ID,
             &mAnimatorLight::EffectAnim__SunPositions__White_Colour_Temperature_CCT_Based_On_Elevation_01,
@@ -39499,14 +39496,6 @@ void mAnimatorLight::LoadEffects()
             #endif
             Effect_DevStage::Alpha);
   
-  addEffect(EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SLO_GLO_02_ID,
-            &mAnimatorLight::EffectAnim__Christmas_Slo_Glo__02,
-            PM_EFFECT_CONFIG__CHRISTMAS_SLO_GLO_02,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__CHRISTMAS_SLO_GLO_02,
-            #endif
-            Effect_DevStage::Alpha);
-
 
   addEffect(EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SLO_GLO_PLUS__ID,
             &mAnimatorLight::EffectAnim__Christmas_Slo_Glo_Plus__01,
@@ -39539,45 +39528,11 @@ void mAnimatorLight::LoadEffects()
   //           PM_EFFECT_DESCRI__CHRISTMAS_MUSICAL_01,
   //           #endif
   //           Effect_DevStage::Dev);
-  addEffect(EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SLO_GLO_ID,
-            &mAnimatorLight::EffectAnim__Christmas_Musical__01,
-            PM_EFFECT_CONFIG__CHRISTMAS_MUSICAL_01,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__CHRISTMAS_MUSICAL_01,
-            #endif
-            Effect_DevStage::Dev);
 
-  addEffect(EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__CHASING_AND_FLASHING__ID,
-            &mAnimatorLight::EffectAnim__Christmas_Musical__01,
-            PM_EFFECT_CONFIG__CHRISTMAS_MUSICAL_01,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__CHRISTMAS_MUSICAL_01,
-            #endif
-            Effect_DevStage::Dev);
 
-  addEffect(EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__SLOW_FADE__ID,
-            &mAnimatorLight::EffectAnim__Christmas_Musical__01,
-            PM_EFFECT_CONFIG__CHRISTMAS_MUSICAL_01,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__CHRISTMAS_MUSICAL_01,
-            #endif
-            Effect_DevStage::Dev);
 
-  addEffect(EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__TWINKLE_AND_FLASH__ID,
-            &mAnimatorLight::EffectAnim__Christmas_Musical__01,
-            PM_EFFECT_CONFIG__CHRISTMAS_MUSICAL_01,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__CHRISTMAS_MUSICAL_01,
-            #endif
-            Effect_DevStage::Dev);
 
-  addEffect(EFFECTS_FUNCTION__CHRISTMAS_MULTIFUNCTION_CONTROLLER__STEADY_ON__ID,
-            &mAnimatorLight::EffectAnim__Christmas_Musical__01,
-            PM_EFFECT_CONFIG__CHRISTMAS_MUSICAL_01,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__CHRISTMAS_MUSICAL_01,
-            #endif
-            Effect_DevStage::Dev);
+
   #endif
 
 
@@ -40142,15 +40097,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
   /**
    * Christmas Musical
    **/
-  #ifdef ENABLE_FEATURE_LIGHTS__EFFECT_SPECIALISED__CHRISTMAS_MULTIFUNCTION_CONTROLLER_WITH_MUSIC
-  addEffect(EFFECTS_FUNCTION__CHRISTMAS_MUSICAL__01_ID,
-            &mAnimatorLight::EffectAnim__Christmas_Musical__01,
-            PM_EFFECT_CONFIG__CHRISTMAS_MUSICAL_01,
-            #ifdef ENABLE_EFFECT_DESCRIPTIONS
-            PM_EFFECT_DESCRI__CHRISTMAS_MUSICAL_01,
-            #endif
-            Effect_DevStage::Dev);
-  #endif
+  // Musical controller has no implementation yet; its fixed ID remains reserved.
 
   /**
    * Audio Reactive 2D
@@ -40305,7 +40252,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
    * existing legacy implementations. They can be reorganised or used
    * to replace older effects after validation.
    **/
-  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM
 
   /*******************************************************************
    * Particle System 1D
@@ -40391,6 +40338,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             #endif
             Effect_DevStage::Alpha);
 
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
   addEffect(EFFECTS_FUNCTION__PARTICLE__1D__GEQ__ID,
             &mAnimatorLight::EffectAnim__Particle__1D__GEQ,
             PM_EFFECT_CONFIG__PARTICLE__1D__GEQ,
@@ -40398,6 +40346,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             PM_EFFECT_DESCRI__PARTICLE__1D__GEQ,
             #endif
             Effect_DevStage::Alpha);
+  #endif
 
   addEffect(EFFECTS_FUNCTION__PARTICLE__1D__FIRE__ID,
             &mAnimatorLight::EffectAnim__Particle__1D__Fire,
@@ -40407,6 +40356,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             #endif
             Effect_DevStage::Alpha);
 
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
   addEffect(EFFECTS_FUNCTION__PARTICLE__1D__SONIC_STREAM__ID,
             &mAnimatorLight::EffectAnim__Particle__1D__SonicStream,
             PM_EFFECT_CONFIG__PARTICLE__1D__SONIC_STREAM,
@@ -40414,7 +40364,9 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             PM_EFFECT_DESCRI__PARTICLE__1D__SONIC_STREAM,
             #endif
             Effect_DevStage::Alpha);
+  #endif
 
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_1D
   addEffect(EFFECTS_FUNCTION__PARTICLE__1D__SONIC_BOOM__ID,
             &mAnimatorLight::EffectAnim__Particle__1D__SonicBoom,
             PM_EFFECT_CONFIG__PARTICLE__1D__SONIC_BOOM,
@@ -40422,6 +40374,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             PM_EFFECT_DESCRI__PARTICLE__1D__SONIC_BOOM,
             #endif
             Effect_DevStage::Alpha);
+  #endif
 
   addEffect(EFFECTS_FUNCTION__PARTICLE__1D__SPRINGY__ID,
             &mAnimatorLight::EffectAnim__Particle__1D__Springy,
@@ -40524,6 +40477,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             #endif
             Effect_DevStage::Alpha);
 
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
   addEffect(EFFECTS_FUNCTION__PARTICLE__2D__GEQ__ID,
             &mAnimatorLight::EffectAnim__Particle__2D__GEQ,
             PM_EFFECT_CONFIG__PARTICLE__2D__GEQ,
@@ -40531,7 +40485,9 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             PM_EFFECT_DESCRI__PARTICLE__2D__GEQ,
             #endif
             Effect_DevStage::Alpha);
+  #endif
 
+  #ifdef ENABLE_FEATURE_LIGHTING__EFFECTS__AUDIO_2D
   addEffect(EFFECTS_FUNCTION__PARTICLE__2D__CENTER_GEQ__ID,
             &mAnimatorLight::EffectAnim__Particle__2D__CenterGEQ,
             PM_EFFECT_CONFIG__PARTICLE__2D__CENTER_GEQ,
@@ -40539,6 +40495,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
             PM_EFFECT_DESCRI__PARTICLE__2D__CENTER_GEQ,
             #endif
             Effect_DevStage::Alpha);
+  #endif
 
   addEffect(EFFECTS_FUNCTION__PARTICLE__2D__GHOST_RIDER__ID,
             &mAnimatorLight::EffectAnim__Particle__2D__GhostRider,
@@ -40568,7 +40525,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
 
 
 
-  #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL5_PARTICLE_SYSTEM
+  #endif // ENABLE_FEATURE_LIGHTING__EFFECTS__PARTICLE_SYSTEM
 
   #ifdef ENABLE_FEATURE_LIGHTS__EFFECT_SPECIALISED__RAY_TRACING
 
@@ -40624,7 +40581,7 @@ addEffect(EFFECTS_FUNCTION__2D__FROZEN_MELT,
   #endif
   #endif
 
-  ALOG_INF(PSTR(D_LOG_PIXEL "Effects %d/%d"), effectCount, effects_in_header_length);  
+  ALOG_INF(PSTR(D_LOG_PIXEL "Effects %d registered (fixed ID space %d)"), effectCount, effects_in_header_length);  
 
 }
 

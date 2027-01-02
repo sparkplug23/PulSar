@@ -4,6 +4,9 @@
 #include "const.h"
 #include "mBusNeoWrapper.h"
 #include "mBusManager.h"
+#ifdef USE_MODULE_LIGHTS_HUB75
+#include <driver/gpio.h>
+#endif
 
 #ifdef USE_MODULE_LIGHTS_INTERFACE
 
@@ -373,7 +376,7 @@ void BusDigital::setStatusPixel(uint32_t c) {
 
 
 // note: using WLED_O2_ATTR makes this function ~7% faster at the expense of 600 bytes of flash
-void IRAM_ATTR BusDigital::setPixelColor(unsigned pix, uint32_t c) {
+void IRAM_ATTR BusDigital::setPixelColor(uint32_t pix, uint32_t c) {
   if (!_valid) return;
   if (Bus::_cct >= 1900) c = tkr_anim->colorBalanceFromKelvin(Bus::_cct, c); //color correction from CCT
   uint8_t cctWW = 0, cctCW = 0;
@@ -418,7 +421,7 @@ void IRAM_ATTR BusDigital::setPixelColor(unsigned pix, uint32_t c) {
 }
 
 // returns lossly restored color from bus
-uint32_t IRAM_ATTR BusDigital::getPixelColor(unsigned pix) const {
+uint32_t IRAM_ATTR BusDigital::getPixelColor(uint32_t pix) const {
   if (!_valid) return 0;
   if (_reversed) pix = _len - pix -1;
   pix += _skip;
@@ -749,7 +752,7 @@ BusPwm::BusPwm(const BusConfig &bc)
 }
 
 
-void BusPwm::setPixelColor(unsigned pix, uint32_t c) {
+void BusPwm::setPixelColor(uint32_t pix, uint32_t c) {
   if (pix != 0 || !_valid) return; //only react to first pixel
   if (Bus::_cct >= 1900 && (_type == TYPE_ANALOG_3CH || _type == TYPE_ANALOG_4CH)) {
     c = tkr_anim->colorBalanceFromKelvin(Bus::_cct, c); //color correction from CCT
@@ -789,7 +792,7 @@ void BusPwm::setPixelColor(unsigned pix, uint32_t c) {
 }
 
 //does no index check
-uint32_t BusPwm::getPixelColor(unsigned pix) const {
+uint32_t BusPwm::getPixelColor(uint32_t pix) const {
   if (!_valid) return 0;
   // TODO getting the reverse from CCT is involved (a quick approximation when CCT blending is ste to 0 implemented)
   switch (_type) {
@@ -981,12 +984,12 @@ BusOnOff::BusOnOff(const BusConfig &bc) : Bus(bc.type, bc.start, bc.autoWhite)
 }
 
 
-void BusOnOff::setPixelColor(unsigned pix, uint32_t c) {
+void BusOnOff::setPixelColor(uint32_t pix, uint32_t c) {
   if (pix != 0 || !_valid) return; //only react to first pixel
   _data = (c > 0) && bool(_bri) ? 0xFF : 0; // if any color channel is on and brightness is not zero, set to on
 }
 
-uint32_t BusOnOff::getPixelColor(unsigned pix) const {
+uint32_t BusOnOff::getPixelColor(uint32_t pix) const {
   if (!_valid) return 0;
   return RGBW32(_data, _data, _data, _data);
 }
@@ -1046,7 +1049,7 @@ BusNetwork::BusNetwork(const BusConfig &bc)
 }
 
 
-void BusNetwork::setPixelColor(unsigned pix, uint32_t c) {
+void BusNetwork::setPixelColor(uint32_t pix, uint32_t c) {
   if (!_valid || pix >= _len) return;
   uint8_t ww, cw; // dummy, unused
   if (_hasWhite) c = autoWhiteCalc(c, ww, cw);
@@ -1058,7 +1061,7 @@ void BusNetwork::setPixelColor(unsigned pix, uint32_t c) {
   if (_hasWhite) _data[offset+3] = W(c);
 }
 
-uint32_t BusNetwork::getPixelColor(unsigned pix) const {
+uint32_t BusNetwork::getPixelColor(uint32_t pix) const {
   if (!_valid || pix >= _len) return 0;
   unsigned offset = pix * _UDPchannels;
   return RGBW32(_data[offset], _data[offset+1], _data[offset+2], (hasWhite() ? _data[offset+3] : 0));
@@ -1116,20 +1119,30 @@ BusHub75Matrix::BusHub75Matrix(const BusConfig &bc) : Bus(bc.type, bc.start, bc.
   _isVirtual = false;
   _isQuadScan = false;
 
-  // aliases for easier reading
-#ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG
-  unsigned panelWidth  = 128;
-  unsigned panelHeight = 64;
-  unsigned chainLength = 1;
-  _rows = 1;
-  _cols = 1;
-#else
-  unsigned panelWidth  = bc.pins[0];
-  unsigned panelHeight = bc.pins[1];
-  unsigned chainLength = bc.pins[2];
-  _rows = bc.pins[3];
-  _cols = bc.pins[4];
-#endif
+  // Physical GPIOs and panel geometry are independent bus configuration fields.
+  if (!bc.hub75.valid() || unsigned(bc.hub75.width) * bc.hub75.height * bc.hub75.chainLength != bc.count) {
+    ALOG_ERR(PSTR("HUB75 invalid panel geometry or Length"));
+    return;
+  }
+  unsigned panelWidth = bc.hub75.width;
+  unsigned panelHeight = bc.hub75.height;
+  unsigned chainLength = bc.hub75.chainLength;
+  _rows = bc.hub75.rows;
+  _cols = bc.hub75.cols;
+  _colorOrder = bc.colorOrder;
+  for (uint8_t i = 0; i < PIN_COUNT; ++i) {
+    if (bc.pins[i] >= GPIO_NUM_MAX || !GPIO_IS_VALID_OUTPUT_GPIO(bc.pins[i])) {
+      ALOG_ERR(PSTR("HUB75 invalid output GPIO %u"), bc.pins[i]);
+      return;
+    }
+    for (uint8_t j = 0; j < i; ++j) {
+      if (bc.pins[i] == bc.pins[j]) {
+        ALOG_ERR(PSTR("HUB75 duplicate GPIO %u"), bc.pins[i]);
+        return;
+      }
+    }
+    _physicalPins[i] = bc.pins[i];
+  }
 
   unsigned physicalPanelWidth =  max(16U, min(128U, panelWidth)); // keep a copy because QS panels require modified width/height
   unsigned physicalPanelHeight = max(16U, min(64U, panelHeight));
@@ -1154,7 +1167,7 @@ BusHub75Matrix::BusHub75Matrix(const BusConfig &bc) : Bus(bc.type, bc.start, bc.
     #endif
     {
       DEBUGBUS_PRINTLN(F("WARNING, only single panel can be used of 64 pixel boards due to memory"));
-      mxconfig.chain_length = 1;
+      return; // Do not silently change the requested panel geometry or pixel count.
     }
   }
 
@@ -1186,146 +1199,40 @@ BusHub75Matrix::BusHub75Matrix(const BusConfig &bc) : Bus(bc.type, bc.start, bc.
   #endif
 
 
-//  HUB75_I2S_CFG::i2s_pins _pins={R1_PIN, G1_PIN, B1_PIN, R2_PIN, G2_PIN, B2_PIN, A_PIN, B_PIN, C_PIN, D_PIN, E_PIN, LAT_PIN, OE_PIN, CLK_PIN};
+// Native driver order: R1,G1,B1,R2,G2,B2,A,B,C,D,E,LAT,OE,CLK.
+  mxconfig.gpio = {
+    (int8_t)bc.pins[0], (int8_t)bc.pins[1], (int8_t)bc.pins[2],
+    (int8_t)bc.pins[3], (int8_t)bc.pins[4], (int8_t)bc.pins[5],
+    (int8_t)bc.pins[6], (int8_t)bc.pins[7], (int8_t)bc.pins[8],
+    (int8_t)bc.pins[9], (int8_t)bc.pins[10], (int8_t)bc.pins[11],
+    (int8_t)bc.pins[12], (int8_t)bc.pins[13]
+  };
 
-#if defined(ARDUINO_ADAFRUIT_MATRIXPORTAL_ESP32S3) || defined(MATRIXPORTAL_S3_PINOUT) // MatrixPortal ESP32-S3
-  // https://www.adafruit.com/product/5778
-  DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - Matrix Portal S3 config");
-  mxconfig.gpio = { 42, 41, 40, 38, 39, 37,  45, 36, 48, 35, 21, 47, 14, 2 };
-
-#elif defined(HD_WF2_PINOUT) || defined(HD_WF2_S3_PINOUT) // Huidu HD-WF2 ESP32-S3 (no PSRAM)
-  // https://www.aliexpress.com/item/1005002258734810.html
-  // https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA/issues/433
-  DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - HD-WF2 S3 config");
-  // HUB75_I2S_CFG::i2s_pins _pins={R1_PIN, G1_PIN, B1_PIN, R2_PIN, G2_PIN, B2_PIN, A_PIN, B_PIN, C_PIN, D_PIN, E_PIN, LAT_PIN, OE_PIN, CLK_PIN};
-  mxconfig.gpio = { 2, 6, 10, 3, 7, 11, 39, 38, 37, 36, 21, 33, 35, 34 };
-
-#elif defined(HD_WF1_PINOUT) || defined(HD_WF1_S2_PINOUT) || defined(CONFIG_IDF_TARGET_ESP32S2)
-  #warning "using HUB75 on esp32-s2 in not recommended due to stability problems and low RAM"
-  // Huidu HD-WF1 ESP32-S2 - not recommended !
-  // https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA/issues/433
-  USER_PRINTLN("MatrixPanel_I2S_DMA - HD-WF1 S2 config");
-  mxconfig.gpio = {2, 6, 3, 4, 8, 5, 33, 35, 34, 39, 38, 37, 36, 12};
-
-#elif defined(CONFIG_IDF_TARGET_ESP32S3)
-
-  // specific ESP32-S3 pinouts
-
-  #if defined(ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_SM16208S)
-    DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - PulSar ESP32-S3 HUB75 SM16208S - p2");
-    // Board 01 - P2.5 - SM16208S
-    // HUB75_I2S_CFG::i2s_pins _pins={R1_PIN, G1_PIN, B1_PIN, R2_PIN, G2_PIN, B2_PIN, A_PIN, B_PIN, C_PIN, D_PIN, E_PIN, LAT_PIN, OE_PIN, CLK_PIN};
-    // mxconfig.gpio = {11, 12, 10, 9, 13, 8, 18, 5, 17, 6, 4, 7, 15, 16};
-    // mxconfig.driver = HUB75_I2S_CFG::SHIFTREG;
-    // mxconfig.clkphase = false;
-    // mxconfig.latch_blanking = 1;
-    // mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_16M;
-
-    mxconfig.gpio = {11, 12, 10, 9, 13, 8, 18, 5, 17, 6, 4, 7, 15, 16};
-    mxconfig.driver = HUB75_I2S_CFG::ICN2038S;
-    mxconfig.clkphase = false;
-    mxconfig.latch_blanking = 1;
-    mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_16M;
-
-  #elif defined(ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S)
-    DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - PulSar ESP32-S3 HUB75 ICN2038S - p2.5");
-    // Board 02 - P2 - ICND2038S / ICND2012
-    // HUB75_I2S_CFG::i2s_pins _pins={R1_PIN, G1_PIN, B1_PIN, R2_PIN, G2_PIN, B2_PIN, A_PIN, B_PIN, C_PIN, D_PIN, E_PIN, LAT_PIN, OE_PIN, CLK_PIN};
-    mxconfig.gpio = {11, 12, 10, 9, 13, 8, 18, 5, 17, 6, 4, 7, 15, 16};
-    mxconfig.driver = HUB75_I2S_CFG::ICN2038S;
-    mxconfig.clkphase = false;
-    mxconfig.latch_blanking = 1;
-    mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_16M;
-
-  #elif defined(MOONHUB_S3_PINOUT)
-    DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - T7 S3, MOONHUB pinout");
-    // HUB75_I2S_CFG::i2s_pins _pins={R1_PIN, G1_PIN, B1_PIN, R2_PIN, G2_PIN, B2_PIN, A_PIN, B_PIN, C_PIN, D_PIN, E_PIN, LAT_PIN, OE_PIN, CLK_PIN};
-    mxconfig.gpio = { 1, 5, 6, 7, 13, 9, 16, 48, 47, 21, 38, 8, 4, 18 };
-
-  #elif defined(WAVESHARE_S3_PINOUT)
-    DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - Waveshare S3, Waveshare pinout");
-    // HUB75_I2S_CFG::i2s_pins _pins={R1_PIN, G1_PIN, B1_PIN, R2_PIN, G2_PIN, B2_PIN, A_PIN, B_PIN, C_PIN, D_PIN, E_PIN, LAT_PIN, OE_PIN, CLK_PIN};
-    mxconfig.gpio = {4, 5, 6, 7, 15, 16, 18, 8, 3, 42, 9, 40, 2, 41};
-
-  #elif defined(SEENGREAT_V1_S3_PINOUT)
-    DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - S3 devKit-C, SEENGREAT_V1 pinout");
-    // https://seengreat.com/wiki/186
-    mxconfig.gpio = { 37, 6, 36,         // R1_PIN, G1_PIN, B1_PIN,
-                      35, 5,  0,         // R2_PIN, G2_PIN, B2_PIN,
-                      45, 1, 48,  2, 4,  //  A_PIN,  B_PIN,  C_PIN,  D_PIN,  E_PIN,
-                      38, 21, 47 };      // LAT_PIN, OE_PIN,CLK_PIN
-
-  #elif defined(SEENGREAT_V2_S3_PINOUT)
-    DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - S3 devKit-C, SEENGREAT_V2 pinout");
-    // https://seengreat.com/wiki/186
-    mxconfig.gpio = { 18, 8, 17,         // R1_PIN, G1_PIN, B1_PIN,
-                      16, 1, 15,         // R2_PIN, G2_PIN, B2_PIN,
-                      7, 48, 6, 47, 2,   //  A_PIN,  B_PIN,  C_PIN,  D_PIN,  E_PIN,
-                      21, 4, 5 };        // LAT_PIN, OE_PIN,CLK_PIN
-
-  #elif defined(SEENGREAT_MATRIX_S3_PINOUT)
-    DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - Seengreat RGB Matrix HUB75 S3 pinout");
-    // https://seengreat.com/wiki/214 (dedicated HUB75 board, SKU 260612 - NOT the same board/pinout as SEENGREAT_V1/V2_S3_PINOUT above)
-    mxconfig.gpio = {  5,  4,  6,        // R1_PIN, G1_PIN, B1_PIN,
-                      15,  7, 17,        // R2_PIN, G2_PIN, B2_PIN,
-                      8, 18, 10,  9, 16,//  A_PIN,  B_PIN,  C_PIN,  D_PIN,  E_PIN,
-                      11, 13, 12 };      // LAT_PIN, OE_PIN,CLK_PIN
-
+#if defined(CONFIG_IDF_TARGET_ESP32S3) && (defined(ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_SM16208S) || defined(ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CHIP_ICN2038S))
+  // Retain the existing validated chipset/timing settings.
+  #ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__DRIVER_SHIFTREG
+    mxconfig.driver = HUB75_I2S_CFG::SHIFTREG;
   #else
-    DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - S3 generic pinout");
-    // HUB75_I2S_CFG::i2s_pins _pins={R1_PIN, G1_PIN, B1_PIN, R2_PIN, G2_PIN, B2_PIN, A_PIN, B_PIN, C_PIN, D_PIN, E_PIN, LAT_PIN, OE_PIN, CLK_PIN};
-    mxconfig.gpio = {1, 2, 42, 41, 40, 39, 45, 48, 47, 21, 38, 8, 3, 18};
-  #endif // CONFIG_IDF_TARGET_ESP32S3
-
-#elif defined(CONFIG_IDF_TARGET_ESP32)
-
-  // generic ESP32 pinouts
-  #if defined(BOARD_HAS_PSRAM) // all ESP32 pinouts require gpio 16 or 17, which are controlling PSRAM
-    #warning "ESP32 HUB75 pinout is not compatible with PSRAM boards."
+    mxconfig.driver = HUB75_I2S_CFG::ICN2038S;
   #endif
-  #if defined(ESP32_FORUM_PINOUT) || defined(FORUM_ESP32_PINOUT) // Common format for boards designed for SmartMatrix
-    DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - ESP32_FORUM_PINOUT");
-    /*
-      ESP32 with SmartMatrix's default pinout - ESP32_FORUM_PINOUT
-      https://github.com/pixelmatix/SmartMatrix/blob/teensylc/src/MatrixHardware_ESP32_V0.h
-      Can use a board like https://github.com/rorosaurus/esp32-hub75-driver
-    */
-    mxconfig.gpio = { 2, 15, 4, 16, 27, 17, 5, 18, 19, 21, 12, 26, 25, 22 };
-
-  #elif defined(SEENGREAT_V1_ESP32_PINOUT)
-    DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - EP32-DevKitC V4, SEENGREAT_V1 pinout");
-    // https://seengreat.com/wiki/186
-    mxconfig.gpio = { 18, 25, 5,         // R1_PIN, G1_PIN, B1_PIN,
-                      17, 33, 16,        // R2_PIN, G2_PIN, B2_PIN,
-                      4,  3, 0, 21, 32, //  A_PIN,  B_PIN,  C_PIN,  D_PIN,  E_PIN,
-                      19, 15, 2};        // LAT_PIN, OE_PIN,CLK_PIN
-
-  #elif defined(SEENGREAT_V2_ESP32_PINOUT)
-    DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - EP32-DevKitC V4, SEENGREAT_V2 pinout, Latch pin IO2");
-    // https://seengreat.com/wiki/186
-    mxconfig.gpio = { 18, 17, 19,        // R1_PIN, G1_PIN, B1_PIN,
-                      21, 23, 27,        // R2_PIN, G2_PIN, B2_PIN,
-                      26, 16, 25, 4, 22, //  A_PIN,  B_PIN,  C_PIN,  D_PIN,  E_PIN,
-                      2, 32, 33};       // LAT_PIN, OE_PIN,CLK_PIN
-
+  #ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CLOCK_PHASE_TRUE
+    mxconfig.clkphase = true;
   #else
-    DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA - ESP32 Default pins");
-    /*
-      https://github.com/mrfaptastic/ESP32-HUB75-MatrixPanel-DMA?tab=readme-ov-file
-
-      Boards
-
-      https://esp32trinity.com/
-      https://www.electrodragon.com/product/rgb-matrix-panel-drive-interface-board-for-esp32-dma/
-    */
-    mxconfig.gpio = { 25, 26, 27, 14, 12, 13, 23, 19, 5, 17, 18, 4, 15, 16 };
-  #endif // CONFIG_IDF_TARGET_ESP32
-
-#else
-  #error "unknown or unsupported HUB75 board."
+    mxconfig.clkphase = false;
+  #endif
+  #ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__LATCH_BLANKING_2
+    mxconfig.latch_blanking = 2;
+  #else
+    mxconfig.latch_blanking = 1;
+  #endif
+  #ifdef ENABLE_DEVFEATURE_LIGHTS__HUB75_CONFIG__CLOCK_10MHZ
+    mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_10M;
+  #else
+    mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_16M;
+  #endif
 #endif
 
-  // PulSar currently handles HUB75 pin ownership separately from WLED PinManager.
+  // Colour order remaps the driver's pins, never the stored physical wiring.
 if (bc.colorOrder == COL_ORDER_RGB) {
   DEBUGBUS_PRINTLN("MatrixPanel_I2S_DMA = color order RGB");
 }
@@ -1524,7 +1431,7 @@ else {
 
 
 
-void IRAM_ATTR BusHub75Matrix::setPixelColor(unsigned pix, uint32_t c) {
+void IRAM_ATTR BusHub75Matrix::setPixelColor(uint32_t pix, uint32_t c) {
   if (!_valid) return; // note: no need to check pix >= _len as that is checked in containsPixel()
   // if (_cct >= 1900) c = colorBalanceFromKelvin(_cct, c); //color correction from CCT
 
@@ -1555,7 +1462,7 @@ void IRAM_ATTR BusHub75Matrix::setPixelColor(unsigned pix, uint32_t c) {
   }
 }
 
-uint32_t BusHub75Matrix::getPixelColor(unsigned pix) const {
+uint32_t BusHub75Matrix::getPixelColor(uint32_t pix) const {
   if (!_valid) return IS_BLACK; // note: no need to check pix >= _len as that is checked in containsPixel()
   if (_ledBuffer)
     return uint32_t(_ledBuffer[pix]);  // fastled-slim already returns RGB, no need to mask out the upper byte
@@ -1652,16 +1559,20 @@ std::vector<LEDType> BusHub75Matrix::getLEDTypes() {
 
 uint8_t BusHub75Matrix::getPins(uint8_t* pinArray) const
 {
-  if (pinArray)
-  {
-    pinArray[0] = _isQuadScan ? mxconfig.mx_width / 2 : mxconfig.mx_width;
-    pinArray[1] = _isQuadScan ? mxconfig.mx_height * 2 : mxconfig.mx_height;
-    pinArray[2] = mxconfig.chain_length;
-    pinArray[3] = _rows;
-    pinArray[4] = _cols;
-  }
+  if (!_valid) return 0;
+  if (pinArray) memcpy(pinArray, _physicalPins, PIN_COUNT);
+  return PIN_COUNT;
+}
 
-  return 5;
+bool BusHub75Matrix::getHub75Geometry(Hub75Geometry& geometry) const
+{
+  if (!_valid) return false;
+  geometry.width = _isQuadScan ? mxconfig.mx_width / 2 : mxconfig.mx_width;
+  geometry.height = _isQuadScan ? mxconfig.mx_height * 2 : mxconfig.mx_height;
+  geometry.chainLength = mxconfig.chain_length;
+  geometry.rows = _rows;
+  geometry.cols = _cols;
+  return true;
 }
 
 #endif
@@ -1697,10 +1608,13 @@ BusPlaceholder::BusPlaceholder(const BusConfig &bc)
 , _text(bc.text)
 {
   memcpy(_pins, bc.pins, sizeof(_pins));
+#ifdef USE_MODULE_LIGHTS_HUB75
+  _hub75 = bc.hub75;
+#endif
 }
 
 uint8_t BusPlaceholder::getPins(uint8_t* pinArray) const {
-  size_t nPins = Bus::getNumberOfPins(_type);
+  size_t nPins = std::min<size_t>(Bus::getNumberOfPins(_type), BUSCONFIG_MAX_PINS);
   if (pinArray) {
     for (size_t i = 0; i < nPins; i++) pinArray[i] = _pins[i];
   }
@@ -1725,6 +1639,10 @@ size_t BusConfig::memUsage() const {
   } else if (Bus::isDigital(type)) {
     // if any of digital buses uses I2S, there is additional common I2S DMA buffer not accounted for here
     mem += sizeof(BusDigital) + PolyBus::memUsage(count + skipAmount, iType);
+  #ifdef USE_MODULE_LIGHTS_HUB75
+  } else if (Bus::isHub75(type)) {
+    mem += sizeof(BusHub75Matrix) + count * sizeof(CRGB) + (count + 7u) / 8u;
+  #endif
   } else if (Bus::isOnOff(type)) {
     mem += sizeof(BusOnOff);
   } else {
@@ -1743,6 +1661,9 @@ uint8_t BusManager::getI(uint8_t busType, const uint8_t* pins, uint8_t driverPre
 
 int BusManager::add(const BusConfig &bc, bool placeholder) 
 {
+#ifndef USE_MODULE_LIGHTS_HUB75
+  if (Bus::isHub75(bc.type)) return -1;
+#endif
 
   DEBUG_PRINTF_P(PSTR("Bus: Adding bus (p:%d v:%d)\n"), getNumBusses(), getNumVirtualBusses());
 
@@ -1976,7 +1897,7 @@ void BusManager::applyABL() {
 }
 
 
-void IRAM_ATTR BusManager::setPixelColor(unsigned pix, uint32_t c) {
+void IRAM_ATTR BusManager::setPixelColor(uint32_t pix, uint32_t c) {
   for (auto &bus : busses) {
     if (!bus->containsPixel(pix)) continue;
     bus->setPixelColor(pix - bus->getStart(), c);
@@ -1984,7 +1905,7 @@ void IRAM_ATTR BusManager::setPixelColor(unsigned pix, uint32_t c) {
 }
 
 
-uint32_t BusManager::getPixelColor(unsigned pix) {
+uint32_t BusManager::getPixelColor(uint32_t pix) {
   for (auto &bus : busses) {
     if (!bus->containsPixel(pix)) continue;
     return bus->getPixelColor(pix - bus->getStart());

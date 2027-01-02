@@ -12,6 +12,7 @@
 //--------------------------------[Enable Device]-------------------------------------
 
 // #define DEVICE_TESTBED__SENSORS_NEXTION
+// #define DEVICE_TESTBED__SENSORS_NEXTION2
 // #define DEVICE_TESTBED__MOTION_AUDIO
 // #define DEVICE_TESTBED__HVAC_X1
 // #define DEVICE_TESTBED__SWITCHES_BUTTONS
@@ -516,6 +517,233 @@
   "}";
 
 #endif
+
+/**
+ * testbed__sensors_nextion2 - original upper/controller board of office_hvac_desk.
+ * The former lower CAT6/RJ45 power daughterboard (4 PZEM + 4 relays) is now
+ * cm_office__4_energy_socket. The heater is separately cm_office__hvac1x__desk.
+ * This is a second sensors/displays testbed, not the original small
+ * testbed__sensors_nextion board; keep their identities and pinouts distinct.
+ * Name is intentionally provisional pending hardware review.
+ * Retain the old board's sensors, LED buses, OLED and Nextion mappings.
+ * The old TFT page/object map is preserved for testing, without local HVAC,
+ * four-channel relay control, PZEM serial or obsolete HVAC MQTT subscriptions.
+ * Original full rig: Git history d65274446f31.
+ */
+#ifdef DEVICE_TESTBED__SENSORS_NEXTION2
+  #ifndef DEVICENAME_CTR
+    #define DEVICENAME_CTR "testbed__sensors_nextion2"
+  #endif
+  #ifndef DEVICENAME_FRIENDLY_CTR
+    #define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
+  #endif
+  #ifndef DEVICENAME_DESCRIPTION_CTR
+    #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
+  #endif
+  #ifndef DEVICENAME_ROOMHINT_CTR
+    #define DEVICENAME_ROOMHINT_CTR "testbeds"
+  #endif
+
+  #define USE_MODULE_DRIVERS_INTERFACE
+  #define USE_MODULE_DRIVERS_LEDS
+  #define ENABLE_DRIVERS_LEDS__STATUS_LED
+
+  #define USE_MODULE_SENSORS_INTERFACE
+  #define USE_DEVFEATURE_INTERNALISE_UNIFIED_SENSOR_INTERFACE_COLOUR_HEATMAP
+  #define USE_MODULE_SENSORS_DS18X20
+  #define DS18X20_MAX_SENSORS 20
+  #define USE_MODULE_SENSORS_BME
+  #define USE_MODULE_SENSORS_BH1750
+  #define USE_MODULE_SENSORS_PIR
+  #define USE_MODULE_SENSORS_BUTTONS
+  #define USE_MODULE_SENSORS_SUN_TRACKING
+  #define USE_MODULE_SENSORS_SUN_TRACKING__ANGLES
+  #define USE_MODULE_SENSORS_SUN_TRACKING__SOLAR_TIMES_TODAY
+  #define USE_MODULE_SENSORS_SUN_TRACKING__SOLAR_TIMES_FULL
+  #define USE_MODULE_SENSORS_SUN_TRACKING__ADVANCED
+
+  // INA219 belongs to the upper board (LED-strip current), not the PZEM board.
+  #define USE_MODULE_ENERGY_INTERFACE
+  #define USE_MODULE_ENERGY_INA219
+  #define MAX_ENERGY_SENSORS 1
+
+  #define USE_MODULE_DISPLAYS_INTERFACE
+  #define USE_MODULE_DISPLAYS_OLED_SH1106
+  #define SHOW_SPLASH
+  #define USE_MODULE_DISPLAYS_NEXTION
+  #define NEXTION_DEFAULT_PAGE_NUMBER 6
+  #define ENABLE_FEATURE_NEXTION__WEB_OTA_TFT_DISPLAY_UPDATE
+  #define ENABLE_FEATURE_NEXTION__WEB_HTTP_TFT_DISPLAY_UPDATE
+  #define ENABLE_DEVFEATURE_NEXTION_DISPLAY
+  #define ENABLE_DEVFEATURE_NEXTION_WEBUI
+  #define ENABLE_DEVFEATURE_NEXTION__TEMPORARY_FIX_SERIAL_PORT_NUMBER 1
+  #define ENABLE_DEVFEATURE_NEEXTION_SWITCH_TO_GLOBAL_WEBSERVER
+  #define ENABLE_DEVFEATURE_NEXTION__TEMPORARY_FIX_SERIAL_PORT_NUMBER_SERIAL1_HVAC_DESK
+  #define ENABLE_DEVFEATURE_NEXTION__BAUDRETE_DEFAULT 115200
+  #define USE_MODULE_CONTROLLER_CUSTOM__DESK_SENSORS_ON_OLED
+
+  // Original board wiring; independent of external four-channel power board.
+  #define USE_MODULE_TEMPLATE
+  DEFINE_PGM_CTR(MODULE_TEMPLATE)
+  "{"
+    "\"" D_NAME "\":\"" DEVICENAME_CTR "\","
+    "\"" D_FRIENDLYNAME "\":\"" DEVICENAME_FRIENDLY_CTR "\","
+    "\"" D_GPIOC "\":{"
+      "\"33\":\"" D_GPIO_DS18X20_1_CTR "\","
+      "\"22\":\"" D_GPIO_I2C_SCL_CTR "\","
+      "\"21\":\"" D_GPIO_I2C_SDA_CTR "\","
+      "\"18\":\"" D_GPIO_NEXTION_TX_CTR "\","
+      "\"19\":\"" D_GPIO_NEXTION_RX_CTR "\","
+      "\"15\":\"" D_GPIO_PIR_1_CTR "\","
+      "\"0\":\"" D_GPIO_KEY1_INV_CTR "\","
+      "\"2\":\"" D_GPIO_LED1_INV_CTR "\""
+    "},"
+    "\"" D_BASE "\":\"" D_MODULE_NAME_USERMODULE_CTR "\","
+    "\"" D_ROOMHINT "\":\"" DEVICENAME_ROOMHINT_CTR "\""
+  "}";
+
+  #define D_DEVICE_SENSOR_DB18S20_01_NAME "MainBoard-1"
+  #define D_DEVICE_SENSOR_DB18S20_01_ADDRESS "[40,165,161,47,0,0,0,189]"
+  #define D_DEVICE_SENSOR_DB18S20_02_NAME "MainBoard-2"
+  #define D_DEVICE_SENSOR_DB18S20_02_ADDRESS "[40,233,112,49,0,0,0,11]"
+  #define D_DEVICE_SENSOR_DB18S20_03_NAME "MainBoard-3"
+  #define D_DEVICE_SENSOR_DB18S20_03_ADDRESS "[40,140,131,47,0,0,0,230]"
+  #define D_DEVICE_SENSOR_DB18S20_04_NAME "MainBoard-4"
+  #define D_DEVICE_SENSOR_DB18S20_04_ADDRESS "[40,18,77,49,0,0,0,233]"
+  #define D_DEVICE_SENSOR_BME_280_NAME "BME280"
+  #define D_DEVICE_SENSOR_BME_680_NAME "BME680"
+  #define D_DEVICE_SENSOR_BH1750_NAME "Ambient"
+  #define D_DEVICE_SENSOR_CURRENT "LEDStrip"
+  #define USE_FUNCTION_TEMPLATE
+  DEFINE_PGM_CTR(FUNCTION_TEMPLATE)
+  "{"
+    "\"" D_DEVICENAME "\":{"
+      "\"" D_MODULE__SENSORS__PIR__CTR "\":[\"Desk\"],"
+      "\"" D_MODULE__SENSORS__BUTTONS__CTR "\":[\"ResetGPIO0\"],"
+      "\"" D_MODULE__SENSORS__DB18S20__CTR "\":["
+        "\"" D_DEVICE_SENSOR_DB18S20_01_NAME "\","
+        "\"" D_DEVICE_SENSOR_DB18S20_02_NAME "\","
+        "\"" D_DEVICE_SENSOR_DB18S20_03_NAME "\","
+        "\"" D_DEVICE_SENSOR_DB18S20_04_NAME "\""
+      "],"
+      "\"" D_MODULE__SENSORS__SUN_TRACKING__CTR "\":[\"Desk\"],"
+      "\"" D_MODULE__SENSORS__BME__CTR "\":["
+        "\"" D_DEVICE_SENSOR_BME_280_NAME "\","
+        "\"" D_DEVICE_SENSOR_BME_680_NAME "\""
+      "],"
+      "\"" D_MODULE__SENSORS__BH1750__CTR "\":[\"" D_DEVICE_SENSOR_BH1750_NAME "\"],"
+      "\"" D_MODULE__ENERGY__INA219__CTR "\":[\"" D_DEVICE_SENSOR_CURRENT "\"],"
+      "\"" D_MODULE__ENERGY__INTERFACE__CTR "\":[\"" D_DEVICE_SENSOR_CURRENT "\"]"
+    "},"
+    "\"" D_SENSORADDRESS "\":{"
+      "\"" D_MODULE__SENSORS__DB18S20__CTR "\":{"
+        "\"" D_DEVICE_SENSOR_DB18S20_01_NAME "\":" D_DEVICE_SENSOR_DB18S20_01_ADDRESS ","
+        "\"" D_DEVICE_SENSOR_DB18S20_02_NAME "\":" D_DEVICE_SENSOR_DB18S20_02_ADDRESS ","
+        "\"" D_DEVICE_SENSOR_DB18S20_03_NAME "\":" D_DEVICE_SENSOR_DB18S20_03_ADDRESS ","
+        "\"" D_DEVICE_SENSOR_DB18S20_04_NAME "\":" D_DEVICE_SENSOR_DB18S20_04_ADDRESS
+      "}"
+    "},"
+    "\"" D_MODULE__NETWORK__MQTT__CTR "\":{\"IfChanged\":10,\"TelePeriod\":60,\"ConfigPeriod\":120}"
+  "}";
+
+  DEFINE_PGM_CTR(DISPLAY_TEMPLATE)
+      R"=====(
+      {
+        "PageNames": [
+          "boot_flash",
+          "boot",
+          "message",
+          "multiline",
+          "logger",
+          "heating",
+          "hvacdesk",
+          "main"
+        ],
+        "DefaultPageName":"hvacdesk",
+        "DefaultBaud":115200,
+        "TargetBaud":115200,
+        "ObjectNameID": {
+          "hdIconHAI": 2,
+          "hdTimeHAI": 6,
+          "hdBoostHAI": 11,
+          "hdAutoHAI": 16,
+          "powHAI": 21,
+          "hdIconFLR": 3,
+          "hdTimeFLR": 7,
+          "hdBoostFLR": 12,
+          "hdAutoFLR": 17,
+          "powFLR": 22,
+          "hdIconFAN": 4,
+          "hdTimeFAN": 8,
+          "hdBoostFAN": 13,
+          "hdAutoFAN": 18,
+          "powFAN": 23,
+          "hdIconOIL": 5,
+          "hdTimeOIL": 9,
+          "hdBoostOIL": 14,
+          "hdAutoOIL": 19,
+          "powOIL": 24
+        }
+      }
+      )=====";
+
+  #define USE_LIGHTING_TEMPLATE
+  DEFINE_PGM_CTR(LIGHTING_TEMPLATE) 
+    R"=====(
+    {
+      "BusConfig":[        
+        {
+          "Pin":23,
+          "ColourOrder":"GRBC",
+          "BusType":"SK6812_RGBW",
+          "Start":0,
+          "Length":144
+        },
+        {
+          "Pin":4,
+          "ColourOrder":"GRBC",
+          "BusType":"SK6812_RGBW",
+          "Start":144,
+          "Length":4
+        },
+        {
+          "Pin":32,
+          "ColourOrder":"GRBC",
+          "BusType":"SK6812_RGBW",
+          "Start":148,
+          "Length":44
+        },
+        {
+          "Pin":25,
+          "ColourOrder":"GRBC",
+          "BusType":"SK6812_RGBW",
+          "Start":192,
+          "Length":100
+        }
+      ],
+      "Segment0": {
+        "PixelRange": [
+          0,
+          292
+        ],
+        "ColourPalette":"Snowy 02",
+        "Effects": {
+          "Function":"Randomise Gradient",
+          "Speed":1,
+          "Intensity":127,
+          "RateMs": 25
+        },
+        "BrightnessRGB": 100
+      },
+      "BrightnessRGB": 100,
+      "BrightnessCCT": 0
+    }
+    )=====";
+
+#endif // DEVICE_TESTBED__SENSORS_NEXTION2
+
+
+
 
 
 
@@ -1938,8 +2166,8 @@ new 26GHz radar sensor
   #ifdef ENABLE_TEMPLATE_SECTION__LIGHTING
 
     #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL2_FLASHING_BASIC        // ie shimmering. Used around house all year
-    #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_FLASHING_EXTENDED     // ie christmas. Seasonal, flashing
-    #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL4_FLASHING_COMPLETE     // ie all options
+
+    #define ENABLE_FEATURE_LIGHTING__EFFECTS__GENERAL_LEVEL3_COMPLETE     // ie all options
 
     #define ENABLE_FEATURE_LIGHTING__EFFECTS__SPECIAL_EXTERNAL_MODULE_CONTROL
 

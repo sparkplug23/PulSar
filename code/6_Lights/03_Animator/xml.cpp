@@ -326,9 +326,10 @@ void mAnimatorLight::getSettingsJS(byte subPage, Print& settingsScript)
       char la[4] = "LA"; la[2] = offset+s; la[3] = 0; //LED current
       char ma[4] = "MA"; ma[2] = offset+s; ma[3] = 0; //max per-port PSU current
       settingsScript.print(F("addLEDs(1);"));
-      uint8_t pins[5];
+      uint8_t pins[BUSCONFIG_MAX_PINS];
       int nPins = bus->getPins(pins);
-      for (int i = 0; i < nPins; i++) {
+      // Legacy settings form only supports five single-digit pin fields; HUB75 uses BusConfig JSON.
+      for (int i = 0; i < nPins && i < 5 && !Bus::isHub75(bus->getType()); i++) {
         lp[1] = '0' + i;
         if (1/*PinManager::isPinOk(pins[i])*/ || bus->isVirtual()) printSetFormValue(settingsScript,lp,pins[i]);
       }

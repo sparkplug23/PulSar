@@ -284,16 +284,16 @@ void mAnimatorLight::setUpMatrix()
     {
       const Bus *bus = BusManager::getBus(0);
       const Panel &p = panel[0];
-      uint8_t pins[5] = {0};
+      Hub75Geometry geometry;
       if (bus && bus->isOk() && bus->getType() == TYPE_HUB75MATRIX_HS &&
-          bus->getStart() == 0 && bus->getPins(pins) == 5 && pins[2] == 1 &&
+          bus->getStart() == 0 && bus->getHub75Geometry(geometry) && geometry.chainLength == 1 &&
           p.xOffset == 0 && p.yOffset == 0 &&
-          (p.vertical ? p.height : p.width) <= pins[0] &&
-          (p.vertical ? p.width : p.height) <= pins[1] &&
+          (p.vertical ? p.height : p.width) <= geometry.width &&
+          (p.vertical ? p.width : p.height) <= geometry.height &&
           matrixSize < bus->getLength())
       {
-        physicalRowStride = pins[0];
-        ALOG_INF(PSTR("Matrix HUB75 crop: logical=%ux%u physical=%ux%u"), static_cast<unsigned>(p.width), static_cast<unsigned>(p.height), static_cast<unsigned>(pins[0]), static_cast<unsigned>(pins[1]));
+        physicalRowStride = geometry.width;
+        ALOG_INF(PSTR("Matrix HUB75 crop: logical=%ux%u physical=%ux%u"), static_cast<unsigned>(p.width), static_cast<unsigned>(p.height), static_cast<unsigned>(geometry.width), static_cast<unsigned>(geometry.height));
       }
     }
     #endif

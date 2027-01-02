@@ -1,6 +1,14 @@
 #ifndef _CONFIG__FIRMWARE_GROUP__HVAC
 #define _CONFIG__FIRMWARE_GROUP__HVAC
 
+// 2027 HVAC roadmap: reusable X1, X2 and X4 heating-zone templates, separate
+// from named physical devices. Retain testbed__hvac_x1 (Firmware__Testbeds.h)
+// as an existing bench build pending consolidation; the purchased-board
+// office__hvac1x__desk is the long-running real-heater X1 testbed. X2 and X4
+// are planned template variants, not new validated builds in this change.
+// The former desk four-channel power board is now an energy socket testbed,
+// NOT the HVAC X4 template. Reuse common HVAC control logic across the family.
+
 /*********************************************************************************************\
  * Developing/Testbeds: 
  *  ** Only devices that are unique with lighting
@@ -384,12 +392,18 @@
 
 /**
  * @brief 
- * New aliexpress bought 30A relay esp32 boards. To be used for electric heaters.
- * Button on top will toggle power, hold = 30 minutes.
+ * Office HVAC1X desk - long-term self-contained HVAC testbed (2027-01-01).
+ * Uses one of the purchased ESP32 + 30 A relay boards with a real heater.
+ * This is the new office desk heater, used for cycling the office heat.
+ * Separate from testbed__sensors_nextion2 (old upper controller board) and
+ * office__4_energy_socket (old lower power board). Keep its own device identity.
+ * Current implementation is relay-only; local temperature/control and button
+ * toggle / 30-minute hold behaviour are future work, not yet implemented.
+ * Validate heater safeguards and board wiring before unattended use.
  */
 #ifdef DEVICE_MEADOWS__OFFICE__HVAC1X_DESK
 #ifndef DEVICENAME_CTR
-#define DEVICENAME_CTR          "template"
+#define DEVICENAME_CTR          "office__hvac1x__desk"
 #endif
 #ifndef DEVICENAME_FRIENDLY_CTR
 #define DEVICENAME_FRIENDLY_CTR DEVICENAME_CTR
@@ -397,8 +411,12 @@
 #ifndef DEVICENAME_DESCRIPTION_CTR
 #define DEVICENAME_DESCRIPTION_CTR DEVICENAME_FRIENDLY_CTR
 #endif
-#define DEVICENAME_ROOMHINT_CTR "testgroup"
+#ifndef DEVICENAME_ROOMHINT_CTR
+#define DEVICENAME_ROOMHINT_CTR "Office"
+#endif
+#ifndef MQTT_HOST
 #define MQTT_HOST   "192.168.3.70"
+#endif
    
  /***********************************
   * SECTION: Features
