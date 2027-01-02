@@ -16,13 +16,13 @@ import sys
 import uuid
 
 # ======================== CONFIGURATION ========================
-# src_preset_file = r"lighting_library\device_collections\Christmas2026_Shared_9Nov26\presets.json"
-# src_preset_file = r"lighting_library\device_collections\Christmas2026_Shared_20Dec26\presets.json"
-# src_preset_file = r"lighting_library\device_collections\Christmas2026_Shared_21Dec26_MultiSeg\presets.json"
+# src_preset_file = r"lighting_library\preset_playlist_jsons\Pre_2026_OldDesigns\Christmas2026_Shared_9Nov26\presets.json"
+# src_preset_file = r"lighting_library\preset_playlist_jsons\Pre_2026_OldDesigns\Christmas2026_Shared_20Dec26\presets.json"
+# src_preset_file = r"lighting_library\preset_playlist_jsons\Pre_2026_OldDesigns\Christmas2026_Shared_21Dec26_MultiSeg\presets.json"
 
 
 
-src_preset_file = r"lighting_library\device_collections\Christmas2026\MeadowsFrontTree\presets.json"
+src_preset_file = r"lighting_library\preset_playlist_jsons\Christmas2026\MeadowsFrontTree\presets.json"
 
 
 # dest_devices = [

@@ -1,6 +1,6 @@
 # Lighting library
 
-- `device_collections/`: complete device or seasonal presets.json collections, including their playlists and preserved historical upload snapshots.
+- `preset_playlist_jsons/`: complete device or seasonal presets.json collections, including their playlists and preserved historical upload snapshots.
 - `designer/`: editable preset/playlist template arrays and older designer library format.
 - `pixel_maps/`: maintained maps, independent of the generator scripts.
 

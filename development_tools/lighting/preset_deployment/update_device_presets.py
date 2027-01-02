@@ -19,14 +19,14 @@ import uuid
 # Each row: [device IP / hostname, source presets.json]
 # Reusing a source uploads the same timestamped contents to every matching device.
 device_presets = [
-    # ["192.168.0.174", r"lighting_library\device_collections\Christmas2026_CO_1D\presets.json"],
-    # ["192.168.0.168", r"lighting_library\device_collections\Christmas2026_CO_1D\presets.json"],
-    # ["192.168.0.160", r"lighting_library\device_collections\Christmas2026_CO_2D\presets.json"],
-    ["192.168.0.170", r"lighting_library\device_collections\Christmas2026_CO_1D\presets.json"],  # Whitehall
-    ["192.168.0.172", r"lighting_library\device_collections\Christmas2026_CO_1D\presets.json"],  # Meadows front
-    ["192.168.0.173", r"lighting_library\device_collections\Christmas2026_CO_1D\presets.json"],  # Meadows side
-    # ["192.168.0.162", r"lighting_library\device_collections\Christmas2026_CO_1D\presets.json"],  # Serial tester
-    ["192.168.0.168", r"lighting_library\device_collections\Christmas2026_CO_1D\presets.json"],  # S3 serial tester
+    # ["192.168.0.174", r"lighting_library\preset_playlist_jsons\Pre_2026_OldDesigns\Christmas2026_CO_1D\presets.json"],
+    # ["192.168.0.168", r"lighting_library\preset_playlist_jsons\Pre_2026_OldDesigns\Christmas2026_CO_1D\presets.json"],
+    # ["192.168.0.160", r"lighting_library\preset_playlist_jsons\Pre_2026_OldDesigns\Christmas2026_CO_2D\presets.json"],
+    ["192.168.0.170", r"lighting_library\preset_playlist_jsons\Pre_2026_OldDesigns\Christmas2026_CO_1D\presets.json"],  # Whitehall
+    ["192.168.0.172", r"lighting_library\preset_playlist_jsons\Pre_2026_OldDesigns\Christmas2026_CO_1D\presets.json"],  # Meadows front
+    ["192.168.0.173", r"lighting_library\preset_playlist_jsons\Pre_2026_OldDesigns\Christmas2026_CO_1D\presets.json"],  # Meadows side
+    # ["192.168.0.162", r"lighting_library\preset_playlist_jsons\Pre_2026_OldDesigns\Christmas2026_CO_1D\presets.json"],  # Serial tester
+    ["192.168.0.168", r"lighting_library\preset_playlist_jsons\Pre_2026_OldDesigns\Christmas2026_CO_1D\presets.json"],  # S3 serial tester
 ]
 filesystem_path = "/presets.json"
 

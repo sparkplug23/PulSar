@@ -18,7 +18,7 @@ import uuid
 
 # ======================== CONFIGURATION ========================
 repo_root = Path(__file__).resolve().parents[3]
-preset_root = repo_root / "lighting_library" / "device_collections" / "Christmas2026"
+preset_root = repo_root / "lighting_library" / "preset_playlist_jsons" / "Christmas2026"
 
 flag_forced_overwrite = True
 flag_backup = True  # Save existing device presets before upload.
